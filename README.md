@@ -29,6 +29,7 @@
 - [高层架构总览](Docs/ARCHITECTURE.md)
 - [固件底层实现详解](Docs/FIRMWARE_INTERNALS.md)
 - [USB-C MIDI 控制参考](Docs/MIDI.md)
+- [Tools/Bin 二进制格式与魔改指南](Docs/BIN_FORMATS.md)
 - [依赖校验清单](Docs/mcu-local-dependencies.sha256)
 
 ### 依赖说明
@@ -93,6 +94,7 @@ This repository makes the two Keil application projects and the USB firmware pac
 - [High-Level Technical Architecture](Docs/ARCHITECTURE.md)
 - [Detailed Low-Level Firmware Internals](Docs/FIRMWARE_INTERNALS.md)
 - [USB-C MIDI Reference](Docs/MIDI.md)
+- [Tools/Bin Binary Formats & Hacking Guide](Docs/BIN_FORMATS.md)
 - [Dependency Checksums](Docs/mcu-local-dependencies.sha256)
 
 ### Dependencies
