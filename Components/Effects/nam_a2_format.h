@@ -30,6 +30,10 @@
 
 /* Header flags */
 #define NAM_A2_FLAG_FP16_WEIGHTS     (1U << 0)
+#define NAM_A2_FLAG_RESAMPLE_48K     (1U << 1)
+
+/* Portable C99 compile-time assertion (compatible with GCC and Keil ARMCC5) */
+#define NAM_A2_STATIC_ASSERT(name, cond) typedef char nam_a2_static_assert_##name[(cond) ? 1 : -1]
 
 /* Activation IDs (matches NAM v0.5 / v0.6 / A2 WaveNet activations) */
 typedef enum
@@ -88,6 +92,9 @@ typedef struct
 
 #define NAM_A2_HEADER_SIZE   264U
 #define NAM_A2_CRC_OFFSET    68U
+
+NAM_A2_STATIC_ASSERT(array_desc_size, sizeof(NamA2LayerArrayDesc_t) == 48U);
+NAM_A2_STATIC_ASSERT(header_size, sizeof(NamA2Header_t) == NAM_A2_HEADER_SIZE);
 
 /* Pure software IEEE 802.3 CRC-32 (zero table RAM footprint) */
 static inline uint32_t nam_a2_crc32_update(uint32_t crc, const uint8_t *data, uint32_t len)

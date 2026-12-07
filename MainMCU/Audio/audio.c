@@ -788,6 +788,7 @@ void AudioInit(HardwareParamter_t *HardwareParamter, Fun_t Fun)
 
 void Reset_ADSP(HardwareParamter_t *HardwareParamter, Fun_t Fun)
 {
+	InvalidateNamA2Cache();
 	hintProcess(NULL);
 
 	uint32_t timeout;
@@ -1317,6 +1318,10 @@ void SetAlgor(uint16_t AlgorType, uint16_t Algor, uint16_t OFFON)
 	}
 	else if(((AlgorType == FX1_ALGOR_NUM) || ((AlgorType == FX2_DRV_ALGOR_NUM)) || (AlgorType == AMP_ALGOR_NUM)) )
 	{
+		if(AlgorType == AMP_ALGOR_NUM)
+		{
+			InvalidateNamA2Cache();
+		}
 		if((Algor >= AMP_CLONE_BASE) && (Algor < AMP_NAM_A2_BASE))
 		{
 			SetCloneNamNum(AlgorType,Algor,OFFON);
@@ -1553,6 +1558,10 @@ void SetNamA2Slot(uint16_t Algor, uint16_t OFFON)
 	}
 	else
 	{
+		if (s_nam_a2_loaded_slot != 0xFFU)
+		{
+			ADSP_ClearNamA2Data();
+		}
 		s_nam_a2_loaded_slot = 0xFFU;
 	}
 }
@@ -1590,6 +1599,10 @@ void AlgorOFFON(uint16_t AlgorType, uint16_t Algor, uint16_t OFFON)
 	}
 	else if(((AlgorType == FX1_ALGOR_NUM) || ((AlgorType == FX2_DRV_ALGOR_NUM)) || (AlgorType == AMP_ALGOR_NUM)) )
 	{
+		if(AlgorType == AMP_ALGOR_NUM)
+		{
+			InvalidateNamA2Cache();
+		}
 		if((Algor >= AMP_CLONE_BASE) && (Algor < AMP_NAM_A2_BASE))
 		{
 			SetCloneNamNum(AlgorType,Algor,OFFON);
@@ -2045,14 +2058,18 @@ uint8_t PresetParaChange(PresetPara_t *PresetData)
 		GetAlgor(AMP_ALGOR_NUM, &ModuleAlgor, &ModuleOffon);
 		SetNamA2Slot(PresetData->LoadAlgorNum[AMP_ALGOR_NUM], ModuleOffon);
 	}
-	else if(PresetData->LoadAlgorNum[AMP_ALGOR_NUM] >= AMP_CLONE_BASE)
+	else
 	{
-		if (PresetData->FileNum != PresetData->LoadAlgorNum[AMP_ALGOR_NUM])
+		InvalidateNamA2Cache();
+		if(PresetData->LoadAlgorNum[AMP_ALGOR_NUM] >= AMP_CLONE_BASE)
 		{
-			PresetData->FileNum = PresetData->LoadAlgorNum[AMP_ALGOR_NUM];
+			if (PresetData->FileNum != PresetData->LoadAlgorNum[AMP_ALGOR_NUM])
+			{
+				PresetData->FileNum = PresetData->LoadAlgorNum[AMP_ALGOR_NUM];
+			}
+			GetAlgor(AMP_ALGOR_NUM, &ModuleAlgor, &ModuleOffon);
+			SetCloneNamNum(AMP_ALGOR_NUM,PresetData->FileNum,ModuleOffon);
 		}
-		GetAlgor(AMP_ALGOR_NUM, &ModuleAlgor, &ModuleOffon);
-		SetCloneNamNum(AMP_ALGOR_NUM,PresetData->FileNum,ModuleOffon);
 	}
 
 	if(ADSP_SetPresetPara(ADSPSharePara)==0)

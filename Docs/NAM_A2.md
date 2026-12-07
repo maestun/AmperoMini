@@ -48,6 +48,8 @@ The native C engine (`Components/Effects/nam_a2_engine.c`) supports standard **N
 - **Activations**: `Tanh`, `HardTanh`, `FastTanh`, `ReLU`, `LeakyReLU` (with custom slope), `SiLU`, `Sigmoid`, `HardSwish`, `GELU`, `Identity`
 - **Projections**: `rechannel`, `input_mixin`, optional `layer1x1`, optional `head1x1`, `head_rechannel` (with optional `head_bias`), `head_scale`
 - **Weights**: up to `16,000` weights (`32,000 B` in `fp16` + `264 B` header <= `32 KiB` Flash slot; `fp32` also supported for smaller models <= ~8,100 weights)
+- **48 kHz Capture Support (Automatic Cubic SRC)**: Most community `.nam` captures are trained at `48 kHz`, while Ampero Mini runs at `44.1 kHz`. `Tools/nam_tool.py` automatically sets `NAM_A2_FLAG_RESAMPLE_48K` for `48 kHz` models, activating a lightweight exact-rational (`147/160`) 4-point Catmull-Rom cubic-Hermite resampler on `MainDSP` (~45 µs latency, ~1–2% DSP overhead, zero phase drift). Pass `--no-resample` to disable it if desired.
+- **Cortex-M7 Real-Time Optimizations**: `nam_a2_engine.c` compiles at `-O3`, splits causal ring-buffer reads into non-wrapping linear spans with 4×-unrolled `VFMA.F32`-friendly MAC loops, caches Gain/VOL/EQ/Gate coefficients so `powf()` is only called when a knob moves, and uses `__DMB()` memory barriers for ISR-safe live slot hot-reloading.
 
 ### Recommended Capture Sizes for 44.1 kHz Real-Time DSP
 
@@ -76,7 +78,7 @@ Run `python3 Tools/nam_tool.py inspect <file.nam>` to check exact weight count, 
 
 ### `.nama2` Header (`264` bytes, little-endian — `Components/Effects/nam_a2_format.h`)
 
-- `0x00`: `magic` (`'NMA2'` = `0x32414D4E`), `format_ver` (`1`), `flags` (`bit 0 = fp16 weights`)
+- `0x00`: `magic` (`'NMA2'` = `0x32414D4E`), `format_ver` (`1`), `flags` (`bit 0 = fp16 weights`, `bit 1 = 44.1↔48 kHz cubic SRC`)
 - `0x08`: `name[32]` (NUL-terminated ASCII display name shown on Ampero Mini screen)
 - `0x28`: `sample_rate`, `input_gain`, `output_gain`, `head_scale`
 - `0x38`: `num_arrays` (`1..4`), `reserved[3]`, `num_weights`, `payload_bytes`, `crc32` (IEEE 802.3 CRC-32 over entire blob with `crc32 = 0`)
@@ -90,8 +92,14 @@ Run `python3 Tools/nam_tool.py inspect <file.nam>` to check exact weight count, 
 `Tools/nam_tool.py` uses pure Python 3 stdlib for conversion, inspection, and offline WAV rendering. For USB-C MIDI upload/list/delete, install `mido` + `python-rtmidi` (`pip install mido python-rtmidi`), or use ALSA `amidi` (`alsa-utils`) on Linux.
 
 ```bash
-# 1. Convert a .nam capture to compact .nama2 (fp16 weights by default)
-python3 Tools/nam_tool.py convert my_jcm800_a2_lite.nam -o jcm800.nama2 --name "JCM800 A2"
+# 1. Convert a .nam capture to compact .nama2 (fp16 weights by default; auto-enables 48 kHz SRC if SR=48000)
+python3 Tools/nam_tool.py convert my_jcm800_a2_lite.nam -o jcm800.nama2 --name "JCM800 A2" --normalize-loudness
+
+# Optional calibration / resampling flags (supported on both `convert` and `upload`):
+#   --input-gain-db <dB>    Pre-model input trim
+#   --output-gain-db <dB>   Post-model output trim
+#   --normalize-loudness    Auto-trim output to -18 LUFS using .nam metadata.loudness
+#   --no-resample           Disable 44.1<->48 kHz cubic resampler for 48 kHz captures
 
 # 2. Inspect any .nam or .nama2 file and estimate MainDSP Cortex-M7 CPU load
 python3 Tools/nam_tool.py inspect jcm800.nama2

@@ -841,6 +841,10 @@ static int Process1(msg_struct *msg)
             {
                 nam_a2_dsp_stage_commit(payload[0]);
             }
+            else if (cmd_idx == 0xFFFDU)
+            {
+                nam_a2_dsp_invalidate();
+            }
             else
             {
                 nam_a2_dsp_stage_chunk(cmd_idx, payload, byte_len);

@@ -3662,6 +3662,11 @@ void SysExSendDeal(MidiCmd_t *midiCmd)
 				if ((slot < NAM_A2_MAX_SLOTS) && (DeleteFlashNamA2Data(slot) == 0))
 				{
 					InvalidateNamA2Cache();
+					GetAlgor(AMP_ALGOR_NUM, &ModuleAlgor, &ModuleOffon);
+					if (ModuleAlgor == (AMP_NAM_A2_BASE + slot))
+					{
+						ADSP_ClearNamA2Data();
+					}
 					SetImportToneClone(1);
 					ok = 1U;
 				}

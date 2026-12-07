@@ -61,6 +61,7 @@ NAM_A2_BLOCK_SIZE = 64
 NAM_A2_HEADER_SIZE = 264
 NAM_A2_CRC_OFFSET = 68
 NAM_A2_FLAG_FP16_WEIGHTS = 1 << 0
+NAM_A2_FLAG_RESAMPLE_48K = 1 << 1
 
 # Activation enum (must match NamA2Activation_t in nam_a2_format.h)
 ACT_NAME_TO_ID = {
@@ -240,10 +241,13 @@ def estimate_dsp_load(hdr: dict) -> dict:
         if not arr["head1x1_active"]:
             macs += head_sz * b
 
-    # Approximate Cortex-M7 @ 600 MHz cost: ~2.8 cycles/MAC (SDRAM-cached weights + loop overhead)
-    # plus ~22 cycles/activation (fast Padé tanh/sigmoid). Budget at 44.1 kHz = 13,605 cycles/sample.
-    cycles_per_sample = macs * 2.8 + activations * 22.0 + 180.0
-    cycles_budget = 600_000_000.0 / float(sr)
+    # Cortex-M7 @ 600 MHz (-O3, 4x-unrolled linear MACs): ~1.8 cycles/MAC + ~18 cycles/act.
+    # If 48 kHz SRC is active, WaveNet runs 48000/44100 = 1.0884x samples + ~200 cycles/sample SRC.
+    resample_48k = bool(hdr.get("flags", 0) & NAM_A2_FLAG_RESAMPLE_48K)
+    rate_mult = (48000.0 / 44100.0) if resample_48k else 1.0
+    src_cycles = 200.0 if resample_48k else 0.0
+    cycles_per_sample = (macs * 1.8 + activations * 18.0 + 160.0) * rate_mult + src_cycles
+    cycles_budget = 600_000_000.0 / 44100.0
     cpu_pct = 100.0 * cycles_per_sample / cycles_budget
 
     w_count = expected_weights(arrays)
@@ -301,30 +305,46 @@ def _parse_bool_block(val, default=True) -> bool:
     return bool(val)
 
 
-def _extract_level_gains(doc: dict) -> tuple:
-    """Compute (input_gain, output_gain) from NAM metadata if present."""
+def _extract_level_gains(
+    doc: dict,
+    input_gain_db: float = 0.0,
+    output_gain_db: float = 0.0,
+    normalize_loudness: bool = False,
+) -> tuple:
+    """Compute (input_gain, output_gain) from NAM metadata + optional user trim/normalization."""
     meta = doc.get("metadata") or {}
-    in_gain = 1.0
-    out_gain = 1.0
-    # Optional explicit linear gains (custom/test models)
-    if "input_gain" in meta:
-        in_gain = float(meta["input_gain"])
-    if "output_gain" in meta:
-        out_gain = float(meta["output_gain"])
-    # Optional loudness calibration: do not over-attenuate unless explicitly requested;
-    # keep unity by default so captures match standard NAM plugin level.
+    in_gain = float(meta.get("input_gain", 1.0))
+    out_gain = float(meta.get("output_gain", 1.0))
+    if normalize_loudness and meta.get("loudness") is not None:
+        # Target standard -18.0 LUFS, clamped to [-24, +24] dB for safety
+        delta_db = max(-24.0, min(24.0, -18.0 - float(meta["loudness"])))
+        out_gain *= 10.0 ** (delta_db / 20.0)
+    if input_gain_db != 0.0:
+        in_gain *= 10.0 ** (input_gain_db / 20.0)
+    if output_gain_db != 0.0:
+        out_gain *= 10.0 ** (output_gain_db / 20.0)
     return in_gain, out_gain
 
 
-def parse_nam_json(doc: dict, name_override: str = None) -> tuple:
+def parse_nam_json(
+    doc: dict,
+    name_override: str = None,
+    input_gain_db: float = 0.0,
+    output_gain_db: float = 0.0,
+    normalize_loudness: bool = False,
+    resample_48k: bool = None,
+) -> tuple:
     """Parse a loaded .nam JSON dict into (header_dict, weights_list)."""
     arch = str(doc.get("architecture", ""))
     if arch.lower() != "wavenet":
         raise ValueError(
-            f"Unsupported NAM architecture {arch!r}. Only 'WaveNet' (including NAM A2 / A2 Lite) is supported."
+            f"Unsupported NAM architecture {arch!r}. Only 'WaveNet' (including NAM A1 / A2 / A2 Lite) is supported."
         )
 
     cfg = doc.get("config") or {}
+    if cfg.get("slimmable"):
+        raise ValueError("Slimmable NAM models are not yet supported; export a fixed-width A2 Lite capture.")
+
     raw_layers = cfg.get("layers_configs") or cfg.get("layers")
     if not raw_layers or not isinstance(raw_layers, list):
         raise ValueError("Missing 'config.layers' or 'config.layers_configs' in .nam file.")
@@ -333,6 +353,30 @@ def parse_nam_json(doc: dict, name_override: str = None) -> tuple:
 
     arrays = []
     for idx, lc in enumerate(raw_layers):
+        for unsupported_key in (
+            "conv_pre_film",
+            "conv_post_film",
+            "input_mixin_pre_film",
+            "input_mixin_post_film",
+            "activation_pre_film",
+            "activation_post_film",
+            "layer1x1_post_film",
+            "head1x1_post_film",
+        ):
+            val = lc.get(unsupported_key)
+            if isinstance(val, dict) and val.get("active"):
+                raise ValueError(
+                    f"Array {idx}: FiLM conditioning ({unsupported_key}) is not supported on Ampero Mini; "
+                    f"use a non-FiLM WaveNet A1 / A2 Lite capture."
+                )
+
+        l1x1_spec = lc.get("layer1x1")
+        if isinstance(l1x1_spec, dict) and int(l1x1_spec.get("groups", 1)) > 1:
+            raise ValueError(f"Array {idx}: grouped layer1x1 (groups={l1x1_spec['groups']}) is not supported.")
+        h1x1_spec = lc.get("head1x1")
+        if isinstance(h1x1_spec, dict) and int(h1x1_spec.get("groups", 1)) > 1:
+            raise ValueError(f"Array {idx}: grouped head1x1 (groups={h1x1_spec['groups']}) is not supported.")
+
         dilations = [int(d) for d in lc.get("dilations", [])]
         if not dilations:
             raise ValueError(f"Array {idx} has no dilations.")
@@ -349,13 +393,12 @@ def parse_nam_json(doc: dict, name_override: str = None) -> tuple:
         kernel_size = int(lc.get("kernel_size", 3))
         gated = 1 if lc.get("gated", False) else 0
         head_bias = 1 if lc.get("head_bias", False) else 0
-        layer1x1_active = 1 if _parse_bool_block(lc.get("layer1x1"), default=True) else 0
-        head1x1_active = 1 if _parse_bool_block(lc.get("head1x1"), default=False) else 0
+        layer1x1_active = 1 if _parse_bool_block(l1x1_spec, default=True) else 0
+        head1x1_active = 1 if _parse_bool_block(h1x1_spec, default=False) else 0
         groups_input = int(lc.get("groups_input", 1))
         act_id, leaky_slope = _parse_activation(lc.get("activation", "Tanh"))
 
         if lc.get("secondary_activation") is not None:
-            # A2 gated models default secondary activation to Sigmoid; warn if custom
             sec = str(lc["secondary_activation"]).strip().lower()
             if sec not in ("sigmoid", "none", ""):
                 raise ValueError(f"Array {idx}: unsupported gated secondary_activation {sec!r} (only Sigmoid supported).")
@@ -389,7 +432,6 @@ def parse_nam_json(doc: dict, name_override: str = None) -> tuple:
 
     head_scale = float(cfg.get("head_scale", 1.0))
     if len(weights) == exp_w + 1:
-        # Standard NeuralAmpModelerCore export appends head_scale as the final weight
         head_scale = weights[-1]
         weights = weights[:-1]
     elif len(weights) != exp_w:
@@ -409,12 +451,20 @@ def parse_nam_json(doc: dict, name_override: str = None) -> tuple:
     clean_name = (clean_name or "NAM A2 Capture")[: NAM_A2_NAME_LEN - 1]
 
     sample_rate = int(doc.get("sample_rate") or cfg.get("sample_rate") or 44100)
-    in_gain, out_gain = _extract_level_gains(doc)
+    in_gain, out_gain = _extract_level_gains(
+        doc,
+        input_gain_db=input_gain_db,
+        output_gain_db=output_gain_db,
+        normalize_loudness=normalize_loudness,
+    )
+
+    use_resample = (sample_rate == 48000) if resample_48k is None else bool(resample_48k)
+    flags = NAM_A2_FLAG_FP16_WEIGHTS | (NAM_A2_FLAG_RESAMPLE_48K if use_resample else 0)
 
     hdr = {
         "magic": NAM_A2_MAGIC,
         "format_ver": NAM_A2_FORMAT_VERSION,
-        "flags": NAM_A2_FLAG_FP16_WEIGHTS,
+        "flags": flags,
         "name": clean_name,
         "sample_rate": sample_rate,
         "input_gain": in_gain,
@@ -442,7 +492,7 @@ def pack_nama2(hdr: dict, weights: list, fp16: bool = True) -> bytes:
     if not stats["fits_dsp"]:
         raise ValueError("Model does not fit MainDSP limits: " + "; ".join(stats["warnings"]))
 
-    flags = NAM_A2_FLAG_FP16_WEIGHTS if fp16 else 0
+    flags = (hdr.get("flags", 0) & ~NAM_A2_FLAG_FP16_WEIGHTS) | (NAM_A2_FLAG_FP16_WEIGHTS if fp16 else 0)
     if fp16:
         payload = struct.pack(f"<{len(weights)}H", *(fp32_to_fp16(w) for w in weights))
     else:
@@ -999,29 +1049,61 @@ class MidiTransport:
 # CLI Helpers & Subcommands
 # ---------------------------------------------------------------------------
 
-def load_any_model(path: str, name_override: str = None, fp16: bool = True) -> tuple:
+def load_any_model(
+    path: str,
+    name_override: str = None,
+    fp16: bool = True,
+    input_gain_db: float = 0.0,
+    output_gain_db: float = 0.0,
+    normalize_loudness: bool = False,
+    resample_48k: bool = None,
+) -> tuple:
     """Load either a .nam JSON file or an existing .nama2 binary -> (hdr, weights, blob)."""
     with open(path, "rb") as f:
         raw = f.read()
     if len(raw) >= 4 and struct.unpack_from("<I", raw, 0)[0] == NAM_A2_MAGIC:
         hdr, weights = unpack_nama2(raw)
+        modified = False
         if name_override:
             hdr["name"] = name_override[: NAM_A2_NAME_LEN - 1]
+            modified = True
+        if input_gain_db != 0.0:
+            hdr["input_gain"] *= 10.0 ** (input_gain_db / 20.0)
+            modified = True
+        if output_gain_db != 0.0:
+            hdr["output_gain"] *= 10.0 ** (output_gain_db / 20.0)
+            modified = True
+        if resample_48k is not None:
+            if resample_48k:
+                hdr["flags"] |= NAM_A2_FLAG_RESAMPLE_48K
+            else:
+                hdr["flags"] &= ~NAM_A2_FLAG_RESAMPLE_48K
+            modified = True
+        if modified:
             blob = pack_nama2(hdr, weights, fp16=bool(hdr["flags"] & NAM_A2_FLAG_FP16_WEIGHTS))
             return hdr, weights, blob
         return hdr, weights, raw
     doc = json.loads(raw.decode("utf-8"))
     default_name = name_override or os.path.splitext(os.path.basename(path))[0]
-    hdr, weights = parse_nam_json(doc, name_override=default_name)
+    hdr, weights = parse_nam_json(
+        doc,
+        name_override=default_name,
+        input_gain_db=input_gain_db,
+        output_gain_db=output_gain_db,
+        normalize_loudness=normalize_loudness,
+        resample_48k=resample_48k,
+    )
     blob = pack_nama2(hdr, weights, fp16=fp16)
     return hdr, weights, blob
 
 
 def print_model_summary(hdr: dict, blob_len: int = None):
     stats = estimate_dsp_load(hdr)
-    fp_str = "fp16" if (hdr.get("flags", NAM_A2_FLAG_FP16_WEIGHTS) & NAM_A2_FLAG_FP16_WEIGHTS) else "fp32"
+    flags = hdr.get("flags", NAM_A2_FLAG_FP16_WEIGHTS)
+    fp_str = "fp16" if (flags & NAM_A2_FLAG_FP16_WEIGHTS) else "fp32"
+    src_str = "48 kHz <-> 44.1 kHz cubic SRC" if (flags & NAM_A2_FLAG_RESAMPLE_48K) else "44.1 kHz native (no SRC)"
     print(f"Model Name   : {hdr['name']}")
-    print(f"Sample Rate  : {hdr['sample_rate']} Hz")
+    print(f"Sample Rate  : {hdr['sample_rate']} Hz ({src_str})")
     print(f"Weights      : {stats['weights']} ({fp_str})" + (f", {blob_len} bytes" if blob_len else ""))
     print(f"Gains        : input={hdr['input_gain']:.4f}, output={hdr['output_gain']:.4f}, head_scale={hdr['head_scale']:.5f}")
     print(f"Layer Arrays : {len(hdr['arrays'])}")
@@ -1046,7 +1128,15 @@ def print_model_summary(hdr: dict, blob_len: int = None):
 
 
 def cmd_convert(args):
-    hdr, weights, blob = load_any_model(args.input, name_override=args.name, fp16=not args.fp32)
+    hdr, weights, blob = load_any_model(
+        args.input,
+        name_override=args.name,
+        fp16=not args.fp32,
+        input_gain_db=args.input_gain_db,
+        output_gain_db=args.output_gain_db,
+        normalize_loudness=args.normalize_loudness,
+        resample_48k=(False if args.no_resample else None),
+    )
     out_path = args.out or (os.path.splitext(args.input)[0] + ".nama2")
     with open(out_path, "wb") as f:
         f.write(blob)
@@ -1093,7 +1183,15 @@ def cmd_render(args):
 def cmd_upload(args):
     if not (0 <= args.slot < NAM_A2_MAX_SLOTS):
         raise ValueError(f"--slot must be 0..{NAM_A2_MAX_SLOTS - 1}")
-    hdr, _weights, blob = load_any_model(args.input, name_override=args.name, fp16=not args.fp32)
+    hdr, _weights, blob = load_any_model(
+        args.input,
+        name_override=args.name,
+        fp16=not args.fp32,
+        input_gain_db=args.input_gain_db,
+        output_gain_db=args.output_gain_db,
+        normalize_loudness=args.normalize_loudness,
+        resample_48k=(False if args.no_resample else None),
+    )
     print_model_summary(hdr, blob_len=len(blob))
 
     midi = MidiTransport(port_hint=args.port, timeout=args.timeout)
@@ -1173,6 +1271,10 @@ def main():
     p_conv.add_argument("-o", "--out", help="Output .nama2 path")
     p_conv.add_argument("--name", help="Override display name (max 31 ASCII chars)")
     p_conv.add_argument("--fp32", action="store_true", help="Store weights as fp32 instead of fp16 (uses 2x Flash)")
+    p_conv.add_argument("--no-resample", action="store_true", help="Disable automatic 44.1<->48 kHz cubic resampler for 48 kHz captures")
+    p_conv.add_argument("--input-gain-db", type=float, default=0.0, help="Pre-model calibration gain trim in dB")
+    p_conv.add_argument("--output-gain-db", type=float, default=0.0, help="Post-model calibration gain trim in dB")
+    p_conv.add_argument("--normalize-loudness", action="store_true", help="Auto-normalize output level to -18 LUFS using .nam metadata.loudness")
     p_conv.set_defaults(func=cmd_convert)
 
     p_insp = sub.add_parser("inspect", help="Inspect a .nam or .nama2 file and estimate MainDSP load")
@@ -1190,6 +1292,10 @@ def main():
     p_up.add_argument("--slot", type=int, required=True, help="Target NAM A2 slot (0..7 -> AMP #60..#67)")
     p_up.add_argument("--name", help="Override display name (max 31 ASCII chars)")
     p_up.add_argument("--fp32", action="store_true", help="Upload fp32 weights instead of fp16")
+    p_up.add_argument("--no-resample", action="store_true", help="Disable automatic 44.1<->48 kHz cubic resampler for 48 kHz captures")
+    p_up.add_argument("--input-gain-db", type=float, default=0.0, help="Pre-model calibration gain trim in dB")
+    p_up.add_argument("--output-gain-db", type=float, default=0.0, help="Post-model calibration gain trim in dB")
+    p_up.add_argument("--normalize-loudness", action="store_true", help="Auto-normalize output level to -18 LUFS using .nam metadata.loudness")
     p_up.add_argument("--port", help="MIDI port substring (auto-detects Ampero Mini if omitted)")
     p_up.add_argument("--timeout", type=float, default=2.0, help="SysEx reply timeout in seconds")
     p_up.set_defaults(func=cmd_upload)

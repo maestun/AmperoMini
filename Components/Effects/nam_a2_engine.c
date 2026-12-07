@@ -1,7 +1,11 @@
 /*
  * NAM A2 Lite 原生 C/FPU 实时推理引擎实现。
- * Native C/FPU real-time WaveNet A1/A2/A2-Lite inference engine + 3-band tone stack & gate.
+ * Native C/FPU real-time WaveNet A1/A2/A2-Lite inference engine + 48 kHz resampler + 3-band tone stack & gate.
  */
+
+#if defined(__GNUC__) && !defined(__ARMCC_VERSION)
+#pragma GCC optimize("O3")
+#endif
 
 #include "nam_a2_engine.h"
 #include <math.h>
@@ -14,6 +18,86 @@
 #ifndef M_PI_F
 #define M_PI_F 3.14159265358979323846f
 #endif
+
+#if defined(__ARM_ARCH) || defined(__arm__)
+#define NAM_A2_DMB() __asm volatile("dmb" ::: "memory")
+#elif defined(__GNUC__)
+#define NAM_A2_DMB() __sync_synchronize()
+#else
+#define NAM_A2_DMB() do {} while (0)
+#endif
+
+/* ------------------------------------------------------------------------- */
+/* 4x-Unrolled Vector MAC Primitives (Cortex-M7 FPv5-SP VFMA.F32 friendly)   */
+/* ------------------------------------------------------------------------- */
+
+static inline void vec_set_mul_4x(float *dst, const float *src, float w, uint32_t n)
+{
+	uint32_t i = 0U;
+	uint32_t n4 = n & ~3U;
+	for (; i < n4; i += 4U)
+	{
+		dst[i]      = w * src[i];
+		dst[i + 1U] = w * src[i + 1U];
+		dst[i + 2U] = w * src[i + 2U];
+		dst[i + 3U] = w * src[i + 3U];
+	}
+	for (; i < n; i++)
+	{
+		dst[i] = w * src[i];
+	}
+}
+
+static inline void vec_mac_4x(float *dst, const float *src, float w, uint32_t n)
+{
+	uint32_t i = 0U;
+	uint32_t n4 = n & ~3U;
+	for (; i < n4; i += 4U)
+	{
+		dst[i]      += w * src[i];
+		dst[i + 1U] += w * src[i + 1U];
+		dst[i + 2U] += w * src[i + 2U];
+		dst[i + 3U] += w * src[i + 3U];
+	}
+	for (; i < n; i++)
+	{
+		dst[i] += w * src[i];
+	}
+}
+
+static inline void vec_add_scalar_4x(float *dst, float c, uint32_t n)
+{
+	uint32_t i = 0U;
+	uint32_t n4 = n & ~3U;
+	for (; i < n4; i += 4U)
+	{
+		dst[i]      += c;
+		dst[i + 1U] += c;
+		dst[i + 2U] += c;
+		dst[i + 3U] += c;
+	}
+	for (; i < n; i++)
+	{
+		dst[i] += c;
+	}
+}
+
+static inline void vec_add_4x(float *dst, const float *src, uint32_t n)
+{
+	uint32_t i = 0U;
+	uint32_t n4 = n & ~3U;
+	for (; i < n4; i += 4U)
+	{
+		dst[i]      += src[i];
+		dst[i + 1U] += src[i + 1U];
+		dst[i + 2U] += src[i + 2U];
+		dst[i + 3U] += src[i + 3U];
+	}
+	for (; i < n; i++)
+	{
+		dst[i] += src[i];
+	}
+}
 
 /* ------------------------------------------------------------------------- */
 /* Fast branchless activation functions (optimized for Cortex-M7 FPv5-SP)    */
@@ -71,6 +155,20 @@ static inline float apply_activation(float x, uint8_t act, float leaky_slope)
 	default:
 		return x;
 	}
+}
+
+/* ------------------------------------------------------------------------- */
+/* 4-Point Catmull-Rom Cubic-Hermite Resampler (44.1 kHz <-> 48.0 kHz)       */
+/* Exact rational ratio 44100/48000 = 147/160 -> zero phase drift forever    */
+/* ------------------------------------------------------------------------- */
+
+static inline float catmull_rom(float y0, float y1, float y2, float y3, float t)
+{
+	float c0 = y1;
+	float c1 = 0.5f * (y2 - y0);
+	float c2 = y0 - 2.5f * y1 + 2.0f * y2 - 0.5f * y3;
+	float c3 = 0.5f * (y3 - y0) + 1.5f * (y1 - y2);
+	return ((c3 * t + c2) * t + c1) * t + c0;
 }
 
 /* ------------------------------------------------------------------------- */
@@ -175,6 +273,7 @@ int nam_a2_engine_bind(NamA2Engine_t *eng, void *sdram_buf, uint32_t sdram_bytes
 	eng->sdram->model_loaded = 0U;
 	eng->sdram->loaded_slot = 0xFFU;
 	eng->sdram->raw_expected_len = 0U;
+	NAM_A2_DMB();
 	nam_a2_engine_reset_state(eng);
 	return 0;
 }
@@ -194,14 +293,27 @@ void nam_a2_engine_reset_state(NamA2Engine_t *eng)
 			eng->sdram->arrays[a].layers[l].write_pos = 0U;
 		}
 	}
+	memset(eng->dtcm->src_in_hist, 0, sizeof(eng->dtcm->src_in_hist));
+	memset(eng->dtcm->src_out_hist, 0, sizeof(eng->dtcm->src_out_hist));
+	memset(eng->dtcm->src_dn_fifo, 0, sizeof(eng->dtcm->src_dn_fifo));
+	eng->dtcm->src_up_num = 0U;
+	eng->dtcm->src_dn_num = 0U;
+	eng->dtcm->src_dn_fifo_len = 0U;
+
 	biquad_reset(&eng->dtcm->eq_bass);
 	biquad_reset(&eng->dtcm->eq_mid);
 	biquad_reset(&eng->dtcm->eq_treble);
 	eng->dtcm->gate_env = 0.0f;
 	eng->dtcm->gate_gain = 1.0f;
+	eng->dtcm->cached_in_gain = 1.0f;
+	eng->dtcm->cached_out_gain = 1.0f;
+	eng->dtcm->cached_gate_thresh = 0.0f;
 	eng->dtcm->last_eq_knob[0] = 0xFFFFU;
 	eng->dtcm->last_eq_knob[1] = 0xFFFFU;
 	eng->dtcm->last_eq_knob[2] = 0xFFFFU;
+	eng->dtcm->last_gain_knob = 0xFFFFU;
+	eng->dtcm->last_vol_knob  = 0xFFFFU;
+	eng->dtcm->last_gate_knob = 0xFFFFU;
 }
 
 int nam_a2_engine_load(NamA2Engine_t *eng, const uint8_t *blob, uint32_t len)
@@ -221,6 +333,7 @@ int nam_a2_engine_load(NamA2Engine_t *eng, const uint8_t *blob, uint32_t len)
 	}
 
 	eng->sdram->model_loaded = 0U;
+	NAM_A2_DMB();
 
 	if ((len < NAM_A2_HEADER_SIZE) || (len > NAM_A2_SLOT_BYTES))
 	{
@@ -351,118 +464,78 @@ int nam_a2_engine_load(NamA2Engine_t *eng, const uint8_t *blob, uint32_t len)
 
 	eng->sdram->hdr = hdr;
 	nam_a2_engine_reset_state(eng);
+	NAM_A2_DMB();
 	eng->sdram->model_loaded = 1U;
 	return 0;
 }
 
 /* ------------------------------------------------------------------------- */
-/* Block-Oriented WaveNet A1/A2/A2-Lite Real-Time Forward Pass               */
+/* Cached Parameter / Tone-Stack Update (zero powf() unless knob changes)    */
 /* ------------------------------------------------------------------------- */
 
-static void update_tone_stack(NamA2DtcmArena_t *dtcm, const uint16_t *knobs)
+static void update_knobs_cached(NamA2DtcmArena_t *dtcm, const uint16_t *knobs)
 {
-	uint16_t k_bass = knobs[2];
-	uint16_t k_mid  = knobs[3];
-	uint16_t k_treb = knobs[4];
-
-	if (k_bass != dtcm->last_eq_knob[0])
+	if (knobs[0] != dtcm->last_gain_knob)
 	{
-		float db = ((float)k_bass - 50.0f) * 0.24f; /* -12 .. +12 dB */
+		float in_db = ((float)knobs[0] - 50.0f) * 0.24f; /* -12 .. +12 dB */
+		dtcm->cached_in_gain = powf(10.0f, in_db * 0.05f);
+		dtcm->last_gain_knob = knobs[0];
+	}
+	if (knobs[1] != dtcm->last_vol_knob)
+	{
+		float out_db = ((float)knobs[1] - 67.0f) * 0.36f; /* -24 .. +12 dB */
+		dtcm->cached_out_gain = powf(10.0f, out_db * 0.05f);
+		dtcm->last_vol_knob = knobs[1];
+	}
+	if (knobs[2] != dtcm->last_eq_knob[0])
+	{
+		float db = ((float)knobs[2] - 50.0f) * 0.24f;
 		biquad_set_lowshelf(&dtcm->eq_bass, 120.0f, db);
-		dtcm->last_eq_knob[0] = k_bass;
+		dtcm->last_eq_knob[0] = knobs[2];
 	}
-	if (k_mid != dtcm->last_eq_knob[1])
+	if (knobs[3] != dtcm->last_eq_knob[1])
 	{
-		float db = ((float)k_mid - 50.0f) * 0.24f;
+		float db = ((float)knobs[3] - 50.0f) * 0.24f;
 		biquad_set_peaking(&dtcm->eq_mid, 750.0f, 0.8f, db);
-		dtcm->last_eq_knob[1] = k_mid;
+		dtcm->last_eq_knob[1] = knobs[3];
 	}
-	if (k_treb != dtcm->last_eq_knob[2])
+	if (knobs[4] != dtcm->last_eq_knob[2])
 	{
-		float db = ((float)k_treb - 50.0f) * 0.24f;
+		float db = ((float)knobs[4] - 50.0f) * 0.24f;
 		biquad_set_highshelf(&dtcm->eq_treble, 3200.0f, db);
-		dtcm->last_eq_knob[2] = k_treb;
+		dtcm->last_eq_knob[2] = knobs[4];
+	}
+	if (knobs[5] != dtcm->last_gate_knob)
+	{
+		if (knobs[5] > 0U)
+		{
+			float thresh_db = -80.0f + ((float)knobs[5] * 0.55f); /* -80 .. -25 dB */
+			dtcm->cached_gate_thresh = powf(10.0f, thresh_db * 0.05f);
+		}
+		else
+		{
+			dtcm->cached_gate_thresh = 0.0f;
+		}
+		dtcm->last_gate_knob = knobs[5];
 	}
 }
 
-static void process_subblock(NamA2Engine_t *eng, const float *in, float *out,
-                             uint32_t N, const uint16_t *knobs)
+/* ------------------------------------------------------------------------- */
+/* Block-Oriented WaveNet A1/A2/A2-Lite Core Forward Pass (N <= 64)          */
+/* ------------------------------------------------------------------------- */
+
+static void run_wavenet_core(NamA2Engine_t *eng, const float *in_sig, float *out_sig, uint32_t N)
 {
 	NamA2SdramArena_t *sd = eng->sdram;
 	NamA2DtcmArena_t  *dt = eng->dtcm;
 	const NamA2Header_t *hdr = &sd->hdr;
 	const float *W = sd->weights;
-
-	float user_in_gain  = 1.0f;
-	float user_out_gain = 1.0f;
-	uint16_t gate_knob  = 0U;
 	uint32_t n;
 	uint8_t a, l;
 
-	if (knobs)
-	{
-		float in_db  = ((float)knobs[0] - 50.0f) * 0.24f;        /* -12 .. +12 dB */
-		float out_db = ((float)knobs[1] - 67.0f) * 0.36f;        /* -24 .. +12 dB */
-		user_in_gain  = powf(10.0f, in_db * 0.05f);
-		user_out_gain = powf(10.0f, out_db * 0.05f);
-		gate_knob = knobs[5];
-		update_tone_stack(dt, knobs);
-	}
-
-	/* Input gain + optional lightweight envelope noise gate */
-	if (gate_knob > 0U)
-	{
-		float thresh_db = -80.0f + ((float)gate_knob * 0.55f); /* -80 .. -25 dB */
-		float thresh = powf(10.0f, thresh_db * 0.05f);
-		float env = dt->gate_env;
-		float gg  = dt->gate_gain;
-		for (n = 0; n < N; n++)
-		{
-			float s = in[n];
-			float mag = fabsf(s);
-			float target = (env >= thresh) ? 1.0f : 0.0f;
-			env = (mag > env) ? (0.15f * mag + 0.85f * env) : (0.002f * mag + 0.998f * env);
-			gg += (target - gg) * ((env >= thresh) ? 0.05f : 0.003f);
-			dt->cond_buf[n] = s * gg * user_in_gain;
-		}
-		dt->gate_env  = env;
-		dt->gate_gain = gg;
-	}
-	else
-	{
-		for (n = 0; n < N; n++)
-		{
-			dt->cond_buf[n] = in[n] * user_in_gain;
-		}
-	}
-
-	/* Safe clean passthrough if no capture is loaded in this slot */
-	if (!sd->model_loaded)
-	{
-		for (n = 0; n < N; n++)
-		{
-			float y = dt->cond_buf[n];
-			if (knobs)
-			{
-				y = biquad_tick(&dt->eq_bass, y);
-				y = biquad_tick(&dt->eq_mid, y);
-				y = biquad_tick(&dt->eq_treble, y);
-			}
-			out[n] = y * user_out_gain;
-		}
-		return;
-	}
-
 	/* Apply model calibration input gain */
-	{
-		float ig = hdr->input_gain;
-		for (n = 0; n < N; n++)
-		{
-			float s = dt->cond_buf[n] * ig;
-			dt->cond_buf[n] = s;
-			sd->layer_next[n] = s; /* array 0 input_size = 1 */
-		}
-	}
+	vec_set_mul_4x(dt->cond_buf, in_sig, hdr->input_gain, N);
+	memcpy(sd->layer_next, dt->cond_buf, (size_t)N * sizeof(float));
 
 	/* Clear final head accumulator for array 0 */
 	memset(sd->head_accum, 0, (size_t)hdr->arrays[0].head_size * NAM_A2_BLOCK_SIZE * sizeof(float));
@@ -490,20 +563,10 @@ static void process_subblock(NamA2Engine_t *eng, const float *in, float *out,
 			{
 				float *dst = &dt->x_buf[c * NAM_A2_BLOCK_SIZE];
 				const float *wc = &w_rc[c * c_in];
-				float w0 = wc[0];
-				const float *src0 = &sd->layer_next[0];
-				for (n = 0; n < N; n++)
-				{
-					dst[n] = w0 * src0[n];
-				}
+				vec_set_mul_4x(dst, &sd->layer_next[0], wc[0], N);
 				for (ic = 1U; ic < c_in; ic++)
 				{
-					float wi = wc[ic];
-					const float *srci = &sd->layer_next[ic * NAM_A2_BLOCK_SIZE];
-					for (n = 0; n < N; n++)
-					{
-						dst[n] += wi * srci[n];
-					}
+					vec_mac_4x(dst, &sd->layer_next[ic * NAM_A2_BLOCK_SIZE], wc[ic], N);
 				}
 			}
 		}
@@ -520,10 +583,6 @@ static void process_subblock(NamA2Engine_t *eng, const float *in, float *out,
 				memcpy(sd->arr_head_sum, sd->head_accum, (size_t)B * NAM_A2_BLOCK_SIZE * sizeof(float));
 			}
 		}
-		else if (a > 0U)
-		{
-			/* When head1x1_active, head_accum already carries previous array's head */
-		}
 
 		/* Step 2: Dilated causal layers */
 		for (l = 0; l < arr->num_layers; l++)
@@ -533,29 +592,50 @@ static void process_subblock(NamA2Engine_t *eng, const float *in, float *out,
 			uint32_t mask = rt_l->ring_mask;
 			uint32_t rlen = mask + 1U;
 			uint32_t wp = rt_l->write_pos;
+			uint32_t wp_seg1 = rlen - wp;
 			float *ring_base = &sd->ring_pool[rt_l->ring_offset];
 			const float *w_conv = &W[rt_l->w_conv];
 			const float *b_conv = &W[rt_l->b_conv];
 			const float *w_mix  = &W[rt_l->w_mixin];
 
-			/* Push current x_buf[0..C-1][0..N-1] into causal ring buffer */
-			for (c = 0; c < C; c++)
+			/* Push current x_buf[0..C-1][0..N-1] into causal ring buffer (1 or 2 linear spans) */
+			if (wp_seg1 >= N)
 			{
-				const float *xc = &dt->x_buf[c * NAM_A2_BLOCK_SIZE];
-				float *rc = &ring_base[c * rlen];
-				for (n = 0; n < N; n++)
+				for (c = 0; c < C; c++)
 				{
-					rc[(wp + n) & mask] = xc[n];
+					memcpy(&ring_base[c * rlen + wp],
+					       &dt->x_buf[c * NAM_A2_BLOCK_SIZE],
+					       (size_t)N * sizeof(float));
+				}
+			}
+			else
+			{
+				uint32_t wp_seg2 = N - wp_seg1;
+				for (c = 0; c < C; c++)
+				{
+					const float *xc = &dt->x_buf[c * NAM_A2_BLOCK_SIZE];
+					float *rc = &ring_base[c * rlen];
+					memcpy(&rc[wp], xc, (size_t)wp_seg1 * sizeof(float));
+					memcpy(rc, xc + wp_seg1, (size_t)wp_seg2 * sizeof(float));
 				}
 			}
 
-			/* Dilated Conv1D + bias + input_mixin */
+			/* Dilated Conv1D + bias + input_mixin (linear non-wrapping 4x-unrolled MACs) */
 			for (o = 0; o < conv_out; o++)
 			{
 				float *out_o = &sd->conv_buf[o * NAM_A2_BLOCK_SIZE];
 				float bias_o = b_conv[o];
 				float wm = w_mix[o * arr->condition_size];
-				for (n = 0; n < N; n++)
+				uint32_t n4 = N & ~3U;
+
+				for (n = 0; n < n4; n += 4U)
+				{
+					out_o[n]      = bias_o + wm * dt->cond_buf[n];
+					out_o[n + 1U] = bias_o + wm * dt->cond_buf[n + 1U];
+					out_o[n + 2U] = bias_o + wm * dt->cond_buf[n + 2U];
+					out_o[n + 3U] = bias_o + wm * dt->cond_buf[n + 3U];
+				}
+				for (; n < N; n++)
 				{
 					out_o[n] = bias_o + wm * dt->cond_buf[n];
 				}
@@ -571,9 +651,15 @@ static void process_subblock(NamA2Engine_t *eng, const float *in, float *out,
 						float wval = wk[k];
 						uint32_t lag = (K - 1U - k) * dil;
 						uint32_t rpos = (wp - lag) & mask;
-						for (n = 0; n < N; n++)
+						uint32_t seg1 = rlen - rpos;
+						if (seg1 >= N)
 						{
-							out_o[n] += wval * rc[(rpos + n) & mask];
+							vec_mac_4x(out_o, &rc[rpos], wval, N);
+						}
+						else
+						{
+							vec_mac_4x(out_o, &rc[rpos], wval, seg1);
+							vec_mac_4x(out_o + seg1, rc, wval, N - seg1);
 						}
 					}
 				}
@@ -616,19 +702,10 @@ static void process_subblock(NamA2Engine_t *eng, const float *in, float *out,
 				{
 					float *xc = &dt->x_buf[c * NAM_A2_BLOCK_SIZE];
 					const float *wc = &w1[c * B];
-					float bc = b1[c];
-					for (n = 0; n < N; n++)
-					{
-						xc[n] += bc;
-					}
+					vec_add_scalar_4x(xc, b1[c], N);
 					for (b = 0; b < B; b++)
 					{
-						float wb = wc[b];
-						const float *zb = &sd->conv_buf[b * NAM_A2_BLOCK_SIZE];
-						for (n = 0; n < N; n++)
-						{
-							xc[n] += wb * zb[n];
-						}
+						vec_mac_4x(xc, &sd->conv_buf[b * NAM_A2_BLOCK_SIZE], wc[b], N);
 					}
 				}
 			}
@@ -636,12 +713,8 @@ static void process_subblock(NamA2Engine_t *eng, const float *in, float *out,
 			{
 				for (c = 0; c < C; c++)
 				{
-					float *xc = &dt->x_buf[c * NAM_A2_BLOCK_SIZE];
-					const float *zc = &sd->conv_buf[c * NAM_A2_BLOCK_SIZE];
-					for (n = 0; n < N; n++)
-					{
-						xc[n] += zc[n];
-					}
+					vec_add_4x(&dt->x_buf[c * NAM_A2_BLOCK_SIZE],
+					           &sd->conv_buf[c * NAM_A2_BLOCK_SIZE], N);
 				}
 			}
 
@@ -654,19 +727,10 @@ static void process_subblock(NamA2Engine_t *eng, const float *in, float *out,
 				{
 					float *ha = &sd->head_accum[h * NAM_A2_BLOCK_SIZE];
 					const float *wh_row = &wh[h * B];
-					float bval = bh[h];
-					for (n = 0; n < N; n++)
-					{
-						ha[n] += bval;
-					}
+					vec_add_scalar_4x(ha, bh[h], N);
 					for (b = 0; b < B; b++)
 					{
-						float wb = wh_row[b];
-						const float *zb = &sd->conv_buf[b * NAM_A2_BLOCK_SIZE];
-						for (n = 0; n < N; n++)
-						{
-							ha[n] += wb * zb[n];
-						}
+						vec_mac_4x(ha, &sd->conv_buf[b * NAM_A2_BLOCK_SIZE], wh_row[b], N);
 					}
 				}
 			}
@@ -674,12 +738,8 @@ static void process_subblock(NamA2Engine_t *eng, const float *in, float *out,
 			{
 				for (b = 0; b < B; b++)
 				{
-					float *hs = &sd->arr_head_sum[b * NAM_A2_BLOCK_SIZE];
-					const float *zb = &sd->conv_buf[b * NAM_A2_BLOCK_SIZE];
-					for (n = 0; n < N; n++)
-					{
-						hs[n] += zb[n];
-					}
+					vec_add_4x(&sd->arr_head_sum[b * NAM_A2_BLOCK_SIZE],
+					           &sd->conv_buf[b * NAM_A2_BLOCK_SIZE], N);
 				}
 			}
 		}
@@ -700,12 +760,7 @@ static void process_subblock(NamA2Engine_t *eng, const float *in, float *out,
 				}
 				for (b = 0; b < B; b++)
 				{
-					float wb = wh[b];
-					const float *hs = &sd->arr_head_sum[b * NAM_A2_BLOCK_SIZE];
-					for (n = 0; n < N; n++)
-					{
-						dst[n] += wb * hs[n];
-					}
+					vec_mac_4x(dst, &sd->arr_head_sum[b * NAM_A2_BLOCK_SIZE], wh[b], N);
 				}
 			}
 		}
@@ -717,22 +772,184 @@ static void process_subblock(NamA2Engine_t *eng, const float *in, float *out,
 		}
 	}
 
-	/* Final scaling + 3-band tone stack + output safety limiter */
+	vec_set_mul_4x(out_sig, sd->head_accum, hdr->head_scale * hdr->output_gain, N);
+}
+
+/* ------------------------------------------------------------------------- */
+/* Subblock Wrapper: Pre-Gain/Gate -> [48kHz SRC] -> WaveNet -> EQ/Limiter   */
+/* ------------------------------------------------------------------------- */
+
+static void process_subblock(NamA2Engine_t *eng, const float *in, float *out,
+                             uint32_t N, const uint16_t *knobs)
+{
+	NamA2SdramArena_t *sd = eng->sdram;
+	NamA2DtcmArena_t  *dt = eng->dtcm;
+	float pre_buf[NAM_A2_BLOCK_SIZE];
+	float wet_buf[NAM_A2_BLOCK_SIZE];
+	float user_in_gain  = 1.0f;
+	float user_out_gain = 1.0f;
+	float gate_thresh   = 0.0f;
+	uint32_t n;
+
+	if (knobs)
 	{
-		float total_out_gain = hdr->head_scale * hdr->output_gain * user_out_gain;
+		update_knobs_cached(dt, knobs);
+		user_in_gain  = dt->cached_in_gain;
+		user_out_gain = dt->cached_out_gain;
+		gate_thresh   = dt->cached_gate_thresh;
+	}
+
+	/* Input gain + optional lightweight envelope noise gate */
+	if (gate_thresh > 0.0f)
+	{
+		float env = dt->gate_env;
+		float gg  = dt->gate_gain;
 		for (n = 0; n < N; n++)
 		{
-			float y = sd->head_accum[n] * total_out_gain;
+			float s = in[n];
+			float mag = fabsf(s);
+			float target;
+			env = (mag > env) ? (0.15f * mag + 0.85f * env) : (0.002f * mag + 0.998f * env);
+			target = (env >= gate_thresh) ? 1.0f : 0.0f;
+			gg += (target - gg) * ((env >= gate_thresh) ? 0.05f : 0.003f);
+			pre_buf[n] = s * gg * user_in_gain;
+		}
+		dt->gate_env  = env;
+		dt->gate_gain = gg;
+	}
+	else
+	{
+		vec_set_mul_4x(pre_buf, in, user_in_gain, N);
+	}
+
+	/* Safe clean passthrough if no capture is loaded in this slot */
+	if (!sd->model_loaded)
+	{
+		for (n = 0; n < N; n++)
+		{
+			float y = pre_buf[n];
 			if (knobs)
 			{
 				y = biquad_tick(&dt->eq_bass, y);
 				y = biquad_tick(&dt->eq_mid, y);
 				y = biquad_tick(&dt->eq_treble, y);
 			}
-			if (y >  2.0f) y =  2.0f;
-			if (y < -2.0f) y = -2.0f;
-			out[n] = y;
+			out[n] = y * user_out_gain;
 		}
+		return;
+	}
+
+	if (sd->hdr.flags & NAM_A2_FLAG_RESAMPLE_48K)
+	{
+		/* 1. Upsample N samples @ 44.1 kHz -> M samples (69..70 for N=64) @ 48 kHz */
+		uint32_t m = 0U;
+		uint16_t up_num = dt->src_up_num;
+		float *ih = dt->src_in_hist;
+
+		for (n = 0; n < N; n++)
+		{
+			ih[0] = ih[1];
+			ih[1] = ih[2];
+			ih[2] = ih[3];
+			ih[3] = pre_buf[n];
+			while ((up_num < 160U) && (m < NAM_A2_UP_MAX_BLOCK))
+			{
+				dt->src_up_buf[m++] = catmull_rom(ih[0], ih[1], ih[2], ih[3],
+				                                  (float)up_num * (1.0f / 160.0f));
+				up_num = (uint16_t)(up_num + 147U);
+			}
+			up_num = (uint16_t)(up_num - 160U);
+		}
+		dt->src_up_num = up_num;
+
+		/* 2. Run WaveNet at native 48 kHz in chunks <= NAM_A2_BLOCK_SIZE */
+		{
+			uint32_t pos = 0U;
+			while (pos < m)
+			{
+				uint32_t blk = m - pos;
+				if (blk > NAM_A2_BLOCK_SIZE)
+				{
+					blk = NAM_A2_BLOCK_SIZE;
+				}
+				run_wavenet_core(eng, &dt->src_up_buf[pos], &dt->src_dn_buf[pos], blk);
+				pos += blk;
+			}
+		}
+
+		/* 3. Downsample M samples @ 48 kHz -> exact N samples @ 44.1 kHz via 1-sample FIFO */
+		{
+			uint32_t produced = 0U;
+			uint32_t k;
+			uint16_t dn_num = dt->src_dn_num;
+			float *oh = dt->src_out_hist;
+			uint8_t fifo_len = dt->src_dn_fifo_len;
+
+			for (k = 0; (k < fifo_len) && (produced < N); k++)
+			{
+				wet_buf[produced++] = dt->src_dn_fifo[k];
+			}
+			if (k < fifo_len)
+			{
+				uint8_t rem = (uint8_t)(fifo_len - k);
+				memmove(dt->src_dn_fifo, &dt->src_dn_fifo[k], (size_t)rem * sizeof(float));
+				fifo_len = rem;
+			}
+			else
+			{
+				fifo_len = 0U;
+			}
+
+			for (k = 0; k < m; k++)
+			{
+				oh[0] = oh[1];
+				oh[1] = oh[2];
+				oh[2] = oh[3];
+				oh[3] = dt->src_dn_buf[k];
+				while (dn_num < 147U)
+				{
+					float sample = catmull_rom(oh[0], oh[1], oh[2], oh[3],
+					                           (float)dn_num * (1.0f / 147.0f));
+					if (produced < N)
+					{
+						wet_buf[produced++] = sample;
+					}
+					else if (fifo_len < 4U)
+					{
+						dt->src_dn_fifo[fifo_len++] = sample;
+					}
+					dn_num = (uint16_t)(dn_num + 160U);
+				}
+				dn_num = (uint16_t)(dn_num - 147U);
+			}
+			while (produced < N)
+			{
+				float fill = (produced > 0U) ? wet_buf[produced - 1U] : 0.0f;
+				wet_buf[produced] = fill;
+				produced++;
+			}
+			dt->src_dn_num = dn_num;
+			dt->src_dn_fifo_len = fifo_len;
+		}
+	}
+	else
+	{
+		run_wavenet_core(eng, pre_buf, wet_buf, N);
+	}
+
+	/* Post-NAM output level + 3-band tone stack + safety limiter */
+	for (n = 0; n < N; n++)
+	{
+		float y = wet_buf[n] * user_out_gain;
+		if (knobs)
+		{
+			y = biquad_tick(&dt->eq_bass, y);
+			y = biquad_tick(&dt->eq_mid, y);
+			y = biquad_tick(&dt->eq_treble, y);
+		}
+		if (y >  2.0f) y =  2.0f;
+		if (y < -2.0f) y = -2.0f;
+		out[n] = y;
 	}
 }
 
@@ -789,6 +1006,7 @@ void nam_a2_dsp_stage_begin(uint32_t total_len)
 		return;
 	}
 	g_dsp_nam_engine.sdram->model_loaded = 0U;
+	NAM_A2_DMB();
 	g_dsp_nam_engine.sdram->raw_expected_len = total_len;
 	memset(g_dsp_nam_engine.sdram->raw_staging, 0, total_len);
 }
@@ -826,6 +1044,7 @@ void nam_a2_dsp_invalidate(void)
 	{
 		g_dsp_nam_engine.sdram->model_loaded = 0U;
 		g_dsp_nam_engine.sdram->loaded_slot = 0xFFU;
+		NAM_A2_DMB();
 	}
 }
 

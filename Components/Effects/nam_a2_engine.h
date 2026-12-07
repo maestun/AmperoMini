@@ -10,8 +10,9 @@
 #include "nam_a2_format.h"
 
 #define NAM_A2_BLOCK_SIZE   64U
+#define NAM_A2_UP_MAX_BLOCK 72U
 #define NAM_A2_SDRAM_REQ    (248U * 1024U)
-#define NAM_A2_DTCM_REQ     (5U * 1024U)
+#define NAM_A2_DTCM_REQ     (6U * 1024U)
 
 typedef struct
 {
@@ -53,22 +54,40 @@ typedef struct
 	NamA2Header_t       hdr;
 	NamA2ArrayRuntime_t arrays[NAM_A2_MAX_ARRAYS];
 	uint32_t raw_expected_len;
-	uint8_t  model_loaded;
+	volatile uint8_t model_loaded;
 	uint8_t  loaded_slot;
 	uint8_t  reserved[2];
 } NamA2SdramArena_t;
 
 typedef struct
 {
-	float x_buf[NAM_A2_MAX_CHANNELS * NAM_A2_BLOCK_SIZE]; /* 4 KB hot block buffer */
-	float cond_buf[NAM_A2_BLOCK_SIZE];                    /* 256 B */
-	NamA2Biquad_t eq_bass;
-	NamA2Biquad_t eq_mid;
-	NamA2Biquad_t eq_treble;
+	float x_buf[NAM_A2_MAX_CHANNELS * NAM_A2_BLOCK_SIZE]; /* 4096 B hot block buffer */
+	float cond_buf[NAM_A2_BLOCK_SIZE];                    /*  256 B */
+	float src_up_buf[NAM_A2_UP_MAX_BLOCK];                /*  288 B 44.1->48 kHz scratch */
+	float src_dn_buf[NAM_A2_UP_MAX_BLOCK];                /*  288 B 48->44.1 kHz scratch */
+	float src_in_hist[4];                                 /*   16 B cubic-Hermite up history */
+	float src_out_hist[4];                                /*   16 B cubic-Hermite down history */
+	float src_dn_fifo[4];                                 /*   16 B 0..1 sample rational phase FIFO */
+	uint16_t src_up_num;                                  /*    2 B exact mod-160 up phase */
+	uint16_t src_dn_num;                                  /*    2 B exact mod-147 down phase */
+	uint8_t  src_dn_fifo_len;                             /*    1 B */
+	uint8_t  src_pad[3];                                  /*    3 B */
+	NamA2Biquad_t eq_bass;                                /*   28 B */
+	NamA2Biquad_t eq_mid;                                 /*   28 B */
+	NamA2Biquad_t eq_treble;                              /*   28 B */
 	float gate_env;
 	float gate_gain;
+	float cached_in_gain;
+	float cached_out_gain;
+	float cached_gate_thresh;
 	uint16_t last_eq_knob[3];
+	uint16_t last_gain_knob;
+	uint16_t last_vol_knob;
+	uint16_t last_gate_knob;
 } NamA2DtcmArena_t;
+
+NAM_A2_STATIC_ASSERT(sdram_arena_fits_256k, sizeof(NamA2SdramArena_t) <= (256U * 1024U));
+NAM_A2_STATIC_ASSERT(dtcm_arena_fits_6k, sizeof(NamA2DtcmArena_t) <= (6U * 1024U));
 
 typedef struct
 {

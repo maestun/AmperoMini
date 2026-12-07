@@ -421,6 +421,171 @@ class TestNamA2(unittest.TestCase):
         self.assertIn("CLI Amp", res2.stdout)
         self.assertIn("CRC-32", res2.stdout)
 
+    def test_large_dilation_ring_wraparound_1024_samples(self):
+        if self.exe is None:
+            self.skipTest("No host C compiler available")
+        doc = _make_synthetic_nam(
+            [
+                {
+                    "input_size": 1,
+                    "condition_size": 1,
+                    "head_size": 1,
+                    "channels": 4,
+                    "bottleneck": 4,
+                    "kernel_size": 3,
+                    "dilations": [1, 2, 4, 8, 16, 32, 64, 128, 256],
+                    "activation": "Tanh",
+                    "gated": False,
+                    "head_bias": True,
+                }
+            ],
+            seed=505,
+        )
+        hdr, weights = nam_tool.parse_nam_json(doc)
+        blob = nam_tool.pack_nama2(hdr, weights, fp16=False)
+        hdr_u, weights_u = nam_tool.unpack_nama2(blob)
+
+        # 1024 samples = 16 blocks of 64 -> wraps every layer's ring buffer multiple times
+        samples = [
+            0.3 * math.sin(2.0 * math.pi * 196.0 * n / 44100.0)
+            + 0.2 * math.cos(2.0 * math.pi * 587.0 * n / 44100.0)
+            for n in range(1024)
+        ]
+        ref_out = nam_tool.render_nama2(hdr_u, weights_u, samples)
+
+        model_path = Path(self.tmpdir.name) / "wrap.nama2"
+        in_path = Path(self.tmpdir.name) / "wrap_in.f32"
+        out_path = Path(self.tmpdir.name) / "wrap_out.f32"
+        model_path.write_bytes(blob)
+        in_path.write_bytes(struct.pack(f"<{len(samples)}f", *samples))
+
+        res = subprocess.run(
+            [str(self.exe), str(model_path), str(in_path), str(out_path), "0"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(res.returncode, 0, res.stderr)
+        c_out = list(struct.unpack(f"<{len(samples)}f", out_path.read_bytes()))
+        esr = _compute_esr(ref_out, c_out)
+        self.assertLess(esr, 1e-5, f"Ring wraparound ESR {esr:.3e} >= 1e-5")
+
+    def test_48khz_cubic_resampler_phase_continuity(self):
+        if self.exe is None:
+            self.skipTest("No host C compiler available")
+        # Construct an exact unity-gain 48 kHz identity WaveNet:
+        # rechannel=[1], conv=[0,0,1], b_conv=[0], mixin=[0], layer1x1=[0]+[0], head_rechannel=[1]
+        doc = {
+            "version": "0.5.4",
+            "architecture": "WaveNet",
+            "sample_rate": 48000,
+            "metadata": {"name": "48k Identity"},
+            "config": {
+                "layers": [
+                    {
+                        "input_size": 1,
+                        "condition_size": 1,
+                        "head_size": 1,
+                        "channels": 1,
+                        "kernel_size": 3,
+                        "dilations": [1],
+                        "activation": "Identity",
+                        "gated": False,
+                        "head_bias": False,
+                        "layer1x1": {"active": True},
+                    }
+                ],
+                "head_scale": 1.0,
+            },
+            # rechannel(1) + conv(3) + bias(1) + mixin(1) + l1x1_w(1) + l1x1_b(1) + head_rechannel(1)
+            "weights": [1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0],
+        }
+        hdr, weights = nam_tool.parse_nam_json(doc)
+        self.assertTrue(bool(hdr["flags"] & nam_tool.NAM_A2_FLAG_RESAMPLE_48K))
+        blob = nam_tool.pack_nama2(hdr, weights, fp16=False)
+
+        # Pure 440 Hz sine @ 44.1 kHz across 1024 samples (16 consecutive blocks)
+        freq = 440.0
+        sr = 44100.0
+        samples = [0.5 * math.sin(2.0 * math.pi * freq * n / sr) for n in range(1024)]
+
+        model_path = Path(self.tmpdir.name) / "src48.nama2"
+        in_path = Path(self.tmpdir.name) / "src48_in.f32"
+        out_path = Path(self.tmpdir.name) / "src48_out.f32"
+        model_path.write_bytes(blob)
+        in_path.write_bytes(struct.pack(f"<{len(samples)}f", *samples))
+
+        res = subprocess.run(
+            [str(self.exe), str(model_path), str(in_path), str(out_path), "0"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        self.assertEqual(res.returncode, 0, res.stderr)
+        c_out = list(struct.unpack(f"<{len(samples)}f", out_path.read_bytes()))
+
+        # Fit A*sin(w*n) + B*cos(w*n) on steady-state tail [64..1024] to verify pure frequency preservation
+        tail = c_out[64:]
+        s_vec = [math.sin(2.0 * math.pi * freq * n / sr) for n in range(64, 1024)]
+        c_vec = [math.cos(2.0 * math.pi * freq * n / sr) for n in range(64, 1024)]
+        a_coef = 2.0 * sum(y * s for y, s in zip(tail, s_vec)) / len(tail)
+        b_coef = 2.0 * sum(y * c for y, c in zip(tail, c_vec)) / len(tail)
+        amp = math.hypot(a_coef, b_coef)
+        fitted = [a_coef * s + b_coef * c for s, c in zip(s_vec, c_vec)]
+        thd_esr = _compute_esr(fitted, tail)
+
+        self.assertAlmostEqual(amp, 0.5, delta=0.01, msg=f"48k SRC amplitude drift: {amp}")
+        self.assertLess(thd_esr, 5e-4, f"48k SRC distortion/click ESR too high: {thd_esr:.3e}")
+
+    def test_unsupported_features_and_calibration_options(self):
+        # 1. LSTM architecture rejected clearly
+        with self.assertRaisesRegex(ValueError, "WaveNet"):
+            nam_tool.parse_nam_json({"architecture": "LSTM", "config": {}, "weights": []})
+
+        # 2. FiLM conditioning rejected clearly
+        with self.assertRaisesRegex(ValueError, "FiLM"):
+            nam_tool.parse_nam_json({
+                "architecture": "WaveNet",
+                "config": {
+                    "layers": [
+                        {
+                            "channels": 4,
+                            "dilations": [1],
+                            "conv_pre_film": {"active": True},
+                        }
+                    ]
+                },
+                "weights": [],
+            })
+
+        # 3. Calibration flags & --no-resample work cleanly
+        doc = _make_synthetic_nam(
+            [
+                {
+                    "input_size": 1,
+                    "condition_size": 1,
+                    "head_size": 1,
+                    "channels": 4,
+                    "kernel_size": 3,
+                    "dilations": [1, 2],
+                    "activation": "Tanh",
+                }
+            ],
+            seed=606,
+        )
+        doc["sample_rate"] = 48000
+        doc["metadata"]["loudness"] = -12.0  # 6 dB louder than -18 LUFS -> -6 dB trim
+        hdr, _w = nam_tool.parse_nam_json(
+            doc,
+            input_gain_db=6.0,
+            output_gain_db=0.0,
+            normalize_loudness=True,
+            resample_48k=False,
+        )
+        self.assertFalse(bool(hdr["flags"] & nam_tool.NAM_A2_FLAG_RESAMPLE_48K))
+        self.assertAlmostEqual(hdr["input_gain"], 10.0 ** (6.0 / 20.0), places=4)
+        self.assertAlmostEqual(hdr["output_gain"], 10.0 ** (-6.0 / 20.0), places=4)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -864,6 +864,16 @@ uint8_t ADSP_LoadNamA2Data(uint8_t SlotId, const uint8_t *Data, uint32_t Size)
     return ack;
 }
 
+uint8_t ADSP_ClearNamA2Data(void)
+{
+    uint8_t zero = 0U;
+    uint8_t ack;
+    StopTouchRead();
+    ack = adsp_send_nam_a2_packet(0xFFFDU, &zero, 1U);
+    StartTouchRead();
+    return ack;
+}
+
 uint8_t ADSP_ReadCloneData(uint8_t *CloneData, uint32_t *Size)
 {
     uint8_t ack = 0;
