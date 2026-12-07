@@ -4,6 +4,7 @@
  */
 
 #include "MidiProcess.h"
+#include "MidiMapping.h"
 #include "audio.h"
 #include "UsartMidi.h"
 
@@ -43,12 +44,10 @@ uint8_t MidiCmdOUTProcess(uint8_t * Message)
 				{
 					GetUSBMIDI_CH(CH);
 
-					if(CH[0] == (midiCmd->MidiCmdData_p[0]&0x0f) || (CH[0] == 0))
+					if(MidiChannelMatches(CH[0], dataType))
 					{
-						temp = midiCmd->MidiCmdData_p[1];
-						if((temp >= (TOTAL_BANK_NUM/2)))
-							temp = USER_BANK_NUM_MAX;
-						ReadParaSet(temp + CC0command*99, 
+						temp = MidiCalcPatchIndex(CC0command, midiCmd->MidiCmdData_p[1]);
+						ReadParaSet(temp, 
 												1, 
 												(PresetPara_t *)&HardwareParamter.PresetPara);
 					}
@@ -58,11 +57,12 @@ uint8_t MidiCmdOUTProcess(uint8_t * Message)
 				{
 					GetUSBMIDI_CH(CH);
 
-					if(CH[0] == (midiCmd->MidiCmdData_p[0]&0x0f) || (CH[0] == 0))
+					if(MidiChannelMatches(CH[0], dataType))
 					{
-						if(midiCmd->MidiCmdData_p[1] == CC_BANK_SELECT)
+						if((midiCmd->MidiCmdData_p[1] == MIDI_CC_BANK_SELECT_MSB) ||
+						   (midiCmd->MidiCmdData_p[1] == MIDI_CC_BANK_SELECT_LSB))
 						{
-							CC0command = !midiCmd->MidiCmdData_p[2];
+							CC0command = (midiCmd->MidiCmdData_p[2] != 0U) ? 1U : 0U;
 						}
 						else
 						{
@@ -106,26 +106,25 @@ uint8_t UART_MidiCmdOUTProcess(uint8_t * Message)
 		dataType = midiCmd->MidiCmdData_p[0];
 		GetUSBMIDI_CH(CH);
 
-		if((CH[0] == (midiCmd->MidiCmdData_p[0]&0x0f)+1) || (CH[0] == 0))
+		if(MidiChannelMatches(CH[0], dataType))
 		{
 			switch(dataType & 0xf0)
 			{
 				case PC_DATA:
 					{
-						temp = midiCmd->MidiCmdData_p[1];
-						if((temp >= (TOTAL_BANK_NUM/2)))
-							temp = USER_BANK_NUM_MAX;
+						temp = MidiCalcPatchIndex(CC0command, midiCmd->MidiCmdData_p[1]);
 
-						ReadParaSet(temp + CC0command*99, 
+						ReadParaSet(temp, 
 												1, 
 												(PresetPara_t *)&HardwareParamter.PresetPara);
 					}
 					break;
 				case CC_DATA:
 					{
-						if(midiCmd->MidiCmdData_p[1] == CC_BANK_SELECT)
+						if((midiCmd->MidiCmdData_p[1] == MIDI_CC_BANK_SELECT_MSB) ||
+						   (midiCmd->MidiCmdData_p[1] == MIDI_CC_BANK_SELECT_LSB))
 						{
-							CC0command = !midiCmd->MidiCmdData_p[2];
+							CC0command = (midiCmd->MidiCmdData_p[2] != 0U) ? 1U : 0U;
 						}
 						else
 						{

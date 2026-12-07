@@ -1932,6 +1932,59 @@ void EXP_MIDI_Process(uint16_t controlmidiValue, uint16_t EXP_Num)
 }
 
 uint16_t controlValue;
+static uint8_t s_midi_selected_block = AMP_ALGOR_NUM;
+
+static void MidiSelectBlockEffect(uint8_t block, uint8_t effect_idx)
+{
+	uint16_t cur_algor[1];
+	uint16_t cur_onoff[1];
+	uint16_t max_effects;
+
+	if (block >= MIDI_BLOCK_COUNT)
+	{
+		return;
+	}
+	max_effects = MidiGetBlockEffectCount(block);
+	if ((uint16_t)effect_idx >= max_effects)
+	{
+		return;
+	}
+
+	GetAlgor(block, cur_algor, cur_onoff);
+	SetAlgor(block, effect_idx, cur_onoff[0]);
+}
+
+static void MidiSetSelectedBlockParamCC(uint8_t block, uint8_t param_idx, uint8_t cc_val)
+{
+	uint16_t cur_algor[1];
+	uint16_t cur_onoff[1];
+	uint16_t param_count;
+	uint16_t min_val;
+	uint16_t max_val;
+	uint16_t scaled_val;
+
+	if (block >= MIDI_BLOCK_COUNT)
+	{
+		return;
+	}
+
+	GetAlgor(block, cur_algor, cur_onoff);
+	if (cur_algor[0] >= MidiGetBlockEffectCount(block))
+	{
+		return;
+	}
+
+	param_count = GetPareNum(block, cur_algor[0]);
+	if ((uint16_t)param_idx >= param_count)
+	{
+		return;
+	}
+
+	min_val = GetParaMainVal(block, cur_algor[0], param_idx);
+	max_val = GetParaMaxVal(block, cur_algor[0], param_idx);
+	scaled_val = MidiScaleCC7ToParam(cc_val, min_val, max_val);
+	SetPara(block, cur_algor[0], param_idx, scaled_val);
+}
 
 void CCControlDeal(MidiCmd_t *midiCmd)
 {
@@ -2220,7 +2273,38 @@ void CCControlDeal(MidiCmd_t *midiCmd)
 				SetDrumBpmVal(BpmVal);
 			}
 			break;
-		default :break;
+
+		case MIDI_CC_SET_CHANNEL:
+			if (MidiIsValidChannel((uint8_t)controlValue))
+			{
+				SetUSBMIDI_CH(controlValue);
+			}
+			break;
+
+		case MIDI_CC_SELECT_BLOCK:
+			if (controlValue < MIDI_BLOCK_COUNT)
+			{
+				s_midi_selected_block = (uint8_t)controlValue;
+			}
+			break;
+
+		case MIDI_CC_SELECT_EFFECT:
+			MidiSelectBlockEffect(s_midi_selected_block, (uint8_t)controlValue);
+			break;
+
+		case MIDI_CC_BLOCK_BYPASS:
+			MidiSetModuleONOFF(s_midi_selected_block, controlValue / 64U);
+			break;
+
+		default:
+			if ((controllerNumber >= MIDI_CC_PARAM_BASE) && (controllerNumber <= MIDI_CC_PARAM_LAST))
+			{
+				MidiSetSelectedBlockParamCC(
+					s_midi_selected_block,
+					(uint8_t)(controllerNumber - MIDI_CC_PARAM_BASE),
+					(uint8_t)controlValue);
+			}
+			break;
 	} 
 }
 
@@ -2534,6 +2618,14 @@ void SysExRequestDeal(MidiCmd_t *midiCmd)
 			}
 			break;
 
+		case GLOBAL_MIDI_CHANNEL:
+			{
+				GetUSBMIDI_CH(DealVaule16);
+				SendDataBuff[0] = (uint8_t)DealVaule16[0];
+				SysExRequestSend(midiAddr, SendDataBuff, 1);
+			}
+			break;
+
 		default:break;
 	}
 }
@@ -2741,7 +2833,10 @@ void SysExSendDeal(MidiCmd_t *midiCmd)
 
 		case GLOBAL_MIDI_CHANNEL:
 			{
-				SetUSBMIDI_CH(midiCmd->MidiCmdData_p[DATA_MSB]);
+				if (MidiIsValidChannel(midiCmd->MidiCmdData_p[DATA_MSB]))
+				{
+					SetUSBMIDI_CH(midiCmd->MidiCmdData_p[DATA_MSB]);
+				}
 			}
 			break;
 

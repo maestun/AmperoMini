@@ -7,6 +7,7 @@
 #define _MIDIDEAL_H_
 
 #include "MidiProcess.h"
+#include "MidiMapping.h"
 #include "audio.h"
 #include "SyncTab.h"
 
