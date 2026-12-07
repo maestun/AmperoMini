@@ -7,6 +7,7 @@
 #define __CONFIG_H
 
 #include "fsl_device_registers.h"
+#include "nam_a2_format.h"
 #include "ui_text_and_theme.h"
 
 #define DEV_TYPE_MP100  		0
@@ -134,7 +135,7 @@
 
 #define FX1_ALGOR_AMOUNT		(7+13+13+14+3+4+1+5)
 #define FX2_DRV_ALGOR_AMOUNT	(13+7+13+14+3+4+1+5)
-#define AMP_ALGOR_AMOUNT		(8+19+18+5+2+2+1+5)
+#define AMP_ALGOR_AMOUNT		(8+19+18+5+2+2+1+5+8)
 #define NR_ALGOR_AMOUNT			(2)
 #define IR_CAB_ALGOR_AMOUNT		(50+10+10)
 #define EQ_ALGOR_AMOUNT			(7)

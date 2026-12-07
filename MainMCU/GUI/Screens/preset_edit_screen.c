@@ -937,7 +937,7 @@ void EditDataChangeFunc(uint8_t DataIndex, uint8_t Flag)
                 uint8_t is_fx_amp_module = (currentModule == MODULE_FX1 || 
                                           currentModule == MODULE_FX2 || 
                                           currentModule == MODULE_AMP);
-                if (is_fx_amp_module && (para + 1) >= (AMP_ALGOR_AMOUNT - AMP_CLONE_NUM_MIN))
+                if (is_fx_amp_module && (para + 1) >= AMP_CLONE_BASE && (para + 1) < AMP_NAM_A2_BASE)
                 {
                     uint8_t other_has_high_algor = 0;
                     for (int i = 0; i < 3; i++)
@@ -946,7 +946,7 @@ void EditDataChangeFunc(uint8_t DataIndex, uint8_t Flag)
                         uint16_t other_algor;
                         uint16_t other_onoff;
                         GetAlgor(i, &other_algor, &other_onoff);
-                        if (other_algor >= (AMP_ALGOR_AMOUNT - AMP_CLONE_NUM_MIN))
+                        if (other_algor >= AMP_CLONE_BASE && other_algor < AMP_NAM_A2_BASE)
                         {
                             other_has_high_algor = 1;
                             break;
@@ -1001,7 +1001,7 @@ void EditDataChangeFunc(uint8_t DataIndex, uint8_t Flag)
                                           currentModule == MODULE_FX2 || 
                                           currentModule == MODULE_AMP);
 
-                if (is_fx_amp_module && para >= (AMP_ALGOR_AMOUNT - AMP_CLONE_NUM_MIN))
+                if (is_fx_amp_module && para >= AMP_CLONE_BASE && para < AMP_NAM_A2_BASE)
                 {
                     uint8_t other_has_high_algor = 0;
 
@@ -1013,7 +1013,7 @@ void EditDataChangeFunc(uint8_t DataIndex, uint8_t Flag)
                         uint16_t other_onoff;
                         GetAlgor(i, &other_algor, &other_onoff);
 
-                        if (other_algor >= (AMP_ALGOR_AMOUNT - AMP_CLONE_NUM_MIN))
+                        if (other_algor >= AMP_CLONE_BASE && other_algor < AMP_NAM_A2_BASE)
                         {
                             other_has_high_algor = 1;
                             break;
@@ -1432,7 +1432,7 @@ static void _cbDialog(WM_MESSAGE *pMsg)
 				uint8_t is_fx_amp_module = (currentModule == MODULE_FX1 || 
 										currentModule == MODULE_FX2 || 
 										currentModule == MODULE_AMP);
-				if (is_fx_amp_module && newAlgor >= (AMP_ALGOR_AMOUNT - AMP_CLONE_NUM_MIN))
+				if (is_fx_amp_module && newAlgor >= AMP_CLONE_BASE && newAlgor < AMP_NAM_A2_BASE)
 				{
 					uint8_t other_has_high_algor = 0;
 					for (int i = 0; i < 3; i++)
@@ -1443,7 +1443,7 @@ static void _cbDialog(WM_MESSAGE *pMsg)
 						uint16_t other_onoff;
 						GetAlgor(i, &other_algor, &other_onoff);
 
-						if (other_algor >= (AMP_ALGOR_AMOUNT - AMP_CLONE_NUM_MIN))
+						if (other_algor >= AMP_CLONE_BASE && other_algor < AMP_NAM_A2_BASE)
 						{
 							other_has_high_algor = 1;
 							break;
@@ -1824,7 +1824,7 @@ static void _cbDialog1(WM_MESSAGE *pMsg)
 				if (AlgorEditId == MODULE_FX1 || AlgorEditId == MODULE_FX2 || AlgorEditId == MODULE_AMP) {
 					is_fx_amp_module = 1;
 				}
-				if (Algor >= (AMP_ALGOR_AMOUNT - AMP_CLONE_NUM_MIN) && is_fx_amp_module && Algor < algorCun[AlgorEditId])
+				if (Algor >= AMP_CLONE_BASE && Algor < AMP_NAM_A2_BASE && is_fx_amp_module && Algor < algorCun[AlgorEditId])
 				{
 					uint8_t other_has_high_algor = 0;
 
@@ -1834,7 +1834,7 @@ static void _cbDialog1(WM_MESSAGE *pMsg)
 						uint16_t other_algor;
 						uint16_t other_onoff;
 						GetAlgor(i, &other_algor, &other_onoff);
-						if (other_algor >= (AMP_ALGOR_AMOUNT - AMP_CLONE_NUM_MIN))
+						if (other_algor >= AMP_CLONE_BASE && other_algor < AMP_NAM_A2_BASE)
 						{
 							other_has_high_algor = 1;
 							break;

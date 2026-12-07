@@ -57,7 +57,7 @@ int main(void) {
     /* 4. Block effect counts */
     assert(MidiGetBlockEffectCount(0) == 60);  /* FX1 */
     assert(MidiGetBlockEffectCount(1) == 60);  /* FX2 */
-    assert(MidiGetBlockEffectCount(2) == 60);  /* AMP */
+    assert(MidiGetBlockEffectCount(2) == 68);  /* AMP (55 built-in + 5 clone + 8 NAM A2 Lite) */
     assert(MidiGetBlockEffectCount(3) == 2);   /* NR */
     assert(MidiGetBlockEffectCount(4) == 70);  /* CAB */
     assert(MidiGetBlockEffectCount(5) == 7);   /* EQ */

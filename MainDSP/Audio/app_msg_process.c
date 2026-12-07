@@ -5,6 +5,7 @@
 
 #include "app.h"
 #include "lpspi1_dma_slave.h"
+#include "nam_a2_engine.h"
 
 sys_param_struct _param;
 
@@ -804,6 +805,48 @@ static int Process1(msg_struct *msg)
                 Clone_Tick++;
             }
             break;
+        case ADDR_LOAD_NAM_A2_DATA:
+        {
+            uint16_t cmd_idx = 0;
+            uint8_t byte_len = 0;
+            uint8_t payload[28];
+            uint8_t k;
+
+            cmd_idx  = (uint16_t)(msg->msg_buff[count++] & 0x0FU);
+            cmd_idx |= (uint16_t)((msg->msg_buff[count++] & 0x0FU) << 4);
+            cmd_idx |= (uint16_t)((msg->msg_buff[count++] & 0x0FU) << 8);
+            cmd_idx |= (uint16_t)((msg->msg_buff[count++] & 0x0FU) << 12);
+
+            byte_len  = (uint8_t)(msg->msg_buff[count++] & 0x0FU);
+            byte_len |= (uint8_t)((msg->msg_buff[count++] & 0x0FU) << 4);
+            if (byte_len > 28U)
+            {
+                byte_len = 28U;
+            }
+            for (k = 0; k < byte_len; k++)
+            {
+                payload[k]  = (uint8_t)(msg->msg_buff[count++] & 0x0FU);
+                payload[k] |= (uint8_t)((msg->msg_buff[count++] & 0x0FU) << 4);
+            }
+
+            if (cmd_idx == 0xFFFFU && byte_len >= 4U)
+            {
+                uint32_t total_len = (uint32_t)payload[0]
+                                   | ((uint32_t)payload[1] << 8)
+                                   | ((uint32_t)payload[2] << 16)
+                                   | ((uint32_t)payload[3] << 24);
+                nam_a2_dsp_stage_begin(total_len);
+            }
+            else if (cmd_idx == 0xFFFEU && byte_len >= 1U)
+            {
+                nam_a2_dsp_stage_commit(payload[0]);
+            }
+            else
+            {
+                nam_a2_dsp_stage_chunk(cmd_idx, payload, byte_len);
+            }
+            break;
+        }
         case ADDR_SET_PRESET_PARA :
             tmp_id = msg->msg_buff[count++];
             if(tmp_id == 1)

@@ -563,6 +563,14 @@ enum {
 	AMP_TYPE_Sound_Clone8_PC_Encode,
 	AMP_TYPE_Sound_Clone9_PC_Encode,
 	AMP_TYPE_Sound_Clone10_PC_Encode,
+	AMP_TYPE_NAM_A2_1_PC_Encode = 0x0200,
+	AMP_TYPE_NAM_A2_2_PC_Encode,
+	AMP_TYPE_NAM_A2_3_PC_Encode,
+	AMP_TYPE_NAM_A2_4_PC_Encode,
+	AMP_TYPE_NAM_A2_5_PC_Encode,
+	AMP_TYPE_NAM_A2_6_PC_Encode,
+	AMP_TYPE_NAM_A2_7_PC_Encode,
+	AMP_TYPE_NAM_A2_8_PC_Encode,
 };
 
 enum {

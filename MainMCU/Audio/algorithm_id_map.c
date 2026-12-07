@@ -194,6 +194,14 @@ const uint16_t AMP_TYPE_Encode[AMP_ALGOR_AMOUNT] = {
 	AMP_TYPE_Sound_Clone8_PC_Encode,
 	AMP_TYPE_Sound_Clone9_PC_Encode,
 	AMP_TYPE_Sound_Clone10_PC_Encode,
+	AMP_TYPE_NAM_A2_1_PC_Encode,
+	AMP_TYPE_NAM_A2_2_PC_Encode,
+	AMP_TYPE_NAM_A2_3_PC_Encode,
+	AMP_TYPE_NAM_A2_4_PC_Encode,
+	AMP_TYPE_NAM_A2_5_PC_Encode,
+	AMP_TYPE_NAM_A2_6_PC_Encode,
+	AMP_TYPE_NAM_A2_7_PC_Encode,
+	AMP_TYPE_NAM_A2_8_PC_Encode,
 };
 
 const uint16_t NR_TYPE_Encode[NR_ALGOR_AMOUNT] = {

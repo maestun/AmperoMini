@@ -73,7 +73,7 @@ These controls use the MIDI 1.0 Undefined range (`CC 102..119`) so they do not c
 | :---: | :--- | :--- | :---: | :---: |
 | `0` | `FX1` | Pre-FX (Comp, Wah, Pitch, Filter, Clones) | `0..59` | 60 |
 | `1` | `FX2` | Drive / Overdrive / Distortion / Clones | `0..59` | 60 |
-| `2` | `AMP` | Guitar / Bass / Acoustic Amps & Clones *(default)* | `0..59` | 60 |
+| `2` | `AMP` | Guitar / Bass / Acoustic Amps (`0..54`), Clones (`55..59`), & **NAM A2 Lite** (`60..67`) *(default)* | `0..67` | 68 |
 | `3` | `NR` | Noise Gate | `0..1` | 2 |
 | `4` | `CAB` | Factory Cab IRs (`0..49`, `60..69`) & User IRs (`50..59`) | `0..69` | 70 |
 | `5` | `EQ` | Equalizer | `0..6` | 7 |

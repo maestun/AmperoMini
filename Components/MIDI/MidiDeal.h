@@ -249,6 +249,11 @@ extern Password_t Password;
 #define DELET_IR_FILE       	0x00020621
 
 #define CLONE_RENAME         	0x00020520
+
+#define NAM_A2_UPLOAD_BEGIN     0x00021800
+#define NAM_A2_UPLOAD_CHUNK     0x00021801
+#define NAM_A2_UPLOAD_COMMIT    0x00021802
+#define NAM_A2_DELETE_SLOT      0x00021803
 #define DELET_CLONE_FILE       	0x00020521
 
 #define MIDI_CLONE_DATA     0x00020500

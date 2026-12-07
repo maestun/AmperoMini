@@ -32,7 +32,7 @@ static inline uint16_t MidiGetBlockEffectCount(uint8_t block)
 	{
 	case 0U: return 60U;  /* FX1 */
 	case 1U: return 60U;  /* FX2 / DRV */
-	case 2U: return 60U;  /* AMP */
+	case 2U: return 68U;  /* AMP (55 built-in + 5 Sound Clones + 8 NAM A2 Lite) */
 	case 3U: return 2U;   /* NR */
 	case 4U: return 70U;  /* CAB / IR */
 	case 5U: return 7U;   /* EQ */

@@ -94,6 +94,7 @@ uint8_t ADSP_LoadIRData(uint8_t *IRData, uint32_t Size);
 uint8_t ADSP_ReadIRData(uint8_t *IRData, uint32_t *Size);
 uint8_t ADSP_LoadCloneData(uint8_t *IRData, uint32_t Size);
 uint8_t ADSP_ReadCloneData(uint8_t *IRData, uint32_t *Size);
+uint8_t ADSP_LoadNamA2Data(uint8_t SlotId, const uint8_t *Data, uint32_t Size);
 uint8_t ADSP_GetAlgorOFFON(__IO uint16_t *ModelOFFON);
 uint8_t ADSP_SetPresetPara(ADSPSharePara_t PresetData);
 uint8_t ADSP_GetPresetPara(ADSPSharePara_t *PresetData);

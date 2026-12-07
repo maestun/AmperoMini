@@ -18,6 +18,11 @@ uint8_t WriteUserFlashCloneData(uint32_t FileNum, CloneNam_t *CloneNam);
 uint8_t ReadCloneName(uint32_t FileNum, uint32_t *CloneName);
 uint8_t DeleUserFlashCloneData(uint32_t FileNum);
 
+uint8_t ReadFlashNamA2Data(uint32_t Slot, uint8_t *Buf, uint32_t MaxLen, uint32_t *OutLen);
+uint8_t ReadFlashNamA2Name(uint32_t Slot, char *NameOut);
+uint8_t WriteFlashNamA2Data(uint32_t Slot, const uint8_t *Buf, uint32_t Len);
+uint8_t DeleteFlashNamA2Data(uint32_t Slot);
+
 uint8_t ReadFlashIRData(uint32_t FileNum, IRWav_t *IRWav);
 uint8_t WriteUserFlashIRData(uint32_t FileNum, IRWav_t *IRWav);
 uint8_t ReadIRName(uint32_t FileNum, uint32_t *IRName);

@@ -840,6 +840,11 @@
               <FilePath>..\..\Components\Effects\cabinet_ir.c</FilePath>
             </File>
             <File>
+              <FileName>nam_a2_engine.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Components\Effects\nam_a2_engine.c</FilePath>
+            </File>
+            <File>
               <FileName>TestAlgorithm.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\Components\Effects\TestAlgorithm.c</FilePath>

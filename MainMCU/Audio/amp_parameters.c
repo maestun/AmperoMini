@@ -190,6 +190,9 @@ const uint8_t * AMP_Sound_Clone9_Name[] = {
 const uint8_t * AMP_Sound_Clone10_Name[] = {
 (uint8_t*)"Gain",(uint8_t*)"VOL",(uint8_t*)"Bass",(uint8_t*)"Middle",(uint8_t*)"Treble"
 };
+const uint8_t * AMP_NAM_A2_Name[] = {
+(uint8_t*)"Gain",(uint8_t*)"VOL",(uint8_t*)"Bass",(uint8_t*)"Middle",(uint8_t*)"Treble",(uint8_t*)"Gate"
+};
 
 const uint8_t **AMP_AlgorParaName[AMP_ALGOR_AMOUNT] = {
 	AMP_Tweed_Lux_Name,
@@ -253,6 +256,14 @@ const uint8_t **AMP_AlgorParaName[AMP_ALGOR_AMOUNT] = {
 	AMP_Sound_Clone8_Name,
 	AMP_Sound_Clone9_Name,
 	AMP_Sound_Clone10_Name,
+	AMP_NAM_A2_Name,
+	AMP_NAM_A2_Name,
+	AMP_NAM_A2_Name,
+	AMP_NAM_A2_Name,
+	AMP_NAM_A2_Name,
+	AMP_NAM_A2_Name,
+	AMP_NAM_A2_Name,
+	AMP_NAM_A2_Name,
 };
 
 #define AMP_GET_PARA_NUM(x)	(sizeof((x))/sizeof((x)[0]))
@@ -319,6 +330,14 @@ const uint8_t AMP_AlgorParaNum[AMP_ALGOR_AMOUNT] = {
 	AMP_GET_PARA_NUM(AMP_Sound_Clone8_Name),
 	AMP_GET_PARA_NUM(AMP_Sound_Clone9_Name),
 	AMP_GET_PARA_NUM(AMP_Sound_Clone10_Name),
+	AMP_GET_PARA_NUM(AMP_NAM_A2_Name),
+	AMP_GET_PARA_NUM(AMP_NAM_A2_Name),
+	AMP_GET_PARA_NUM(AMP_NAM_A2_Name),
+	AMP_GET_PARA_NUM(AMP_NAM_A2_Name),
+	AMP_GET_PARA_NUM(AMP_NAM_A2_Name),
+	AMP_GET_PARA_NUM(AMP_NAM_A2_Name),
+	AMP_GET_PARA_NUM(AMP_NAM_A2_Name),
+	AMP_GET_PARA_NUM(AMP_NAM_A2_Name),
 };
 
 const uint8_t *GetParaNameAMP(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
@@ -477,17 +496,23 @@ const uint8_t *AMP_AlgorName[AMP_ALGOR_AMOUNT] = {
 };
 
 uint32_t CLONE_AMP_NAME[CLONE_NAME_MAX_NUM>>2];
+static char NAM_A2_AMP_NAME[NAM_A2_NAME_LEN];
+
+static const char *const NAM_A2_DEFAULT_NAMES[AMP_NAM_A2_COUNT] = {
+	"NAM A2 1", "NAM A2 2", "NAM A2 3", "NAM A2 4",
+	"NAM A2 5", "NAM A2 6", "NAM A2 7", "NAM A2 8",
+};
 
 const uint8_t *GetAlgorNameAMP(uint16_t algorType, uint16_t algor)
 {
-	int SoundCloneName = (algor - (AMP_ALGOR_AMOUNT - AMP_CLONE_NUM_MIN)) + AMP_CLONE_NUM_MIN;
+	int SoundCloneName = (algor - AMP_CLONE_BASE) + AMP_CLONE_NUM_MIN;
 	if(algorType == AMP_ALGOR_NUM)
 	{
-		if(algor < (AMP_ALGOR_AMOUNT - AMP_CLONE_NUM_MIN))
+		if(algor < AMP_CLONE_BASE)
 		{
 			return AMP_AlgorName[algor];
 		}
-		else if(algor >= (AMP_ALGOR_AMOUNT - AMP_CLONE_NUM_MIN))
+		else if(algor < AMP_NAM_A2_BASE)
 		{
 			ReadCloneName(SoundCloneName, CLONE_AMP_NAME);
 			if(*(((uint8_t *)CLONE_AMP_NAME)) == 0xff)
@@ -519,6 +544,15 @@ const uint8_t *GetAlgorNameAMP(uint16_t algorType, uint16_t algor)
 					(*(((uint8_t *)CLONE_AMP_NAME)+i) = 0x0);
 			}
 			return (const uint8_t *)CLONE_AMP_NAME;	
+		}
+		else if(algor < AMP_ALGOR_AMOUNT)
+		{
+			uint32_t slot = (uint32_t)(algor - AMP_NAM_A2_BASE);
+			if ((ReadFlashNamA2Name(slot, NAM_A2_AMP_NAME) == 0) && (NAM_A2_AMP_NAME[0] != '\0'))
+			{
+				return (const uint8_t *)NAM_A2_AMP_NAME;
+			}
+			return (const uint8_t *)NAM_A2_DEFAULT_NAMES[slot];
 		}
 		else
 		{

@@ -30,6 +30,7 @@
 - [固件底层实现详解](Docs/FIRMWARE_INTERNALS.md)
 - [USB-C MIDI 控制参考](Docs/MIDI.md)
 - [Tools/Bin 二进制格式与魔改指南](Docs/BIN_FORMATS.md)
+- [NAM A2 Lite 音箱捕获支持指南](Docs/NAM_A2.md)
 - [依赖校验清单](Docs/mcu-local-dependencies.sha256)
 
 ### 依赖说明
@@ -95,6 +96,7 @@ This repository makes the two Keil application projects and the USB firmware pac
 - [Detailed Low-Level Firmware Internals](Docs/FIRMWARE_INTERNALS.md)
 - [USB-C MIDI Reference](Docs/MIDI.md)
 - [Tools/Bin Binary Formats & Hacking Guide](Docs/BIN_FORMATS.md)
+- [NAM A2 Lite Capture Support](Docs/NAM_A2.md)
 - [Dependency Checksums](Docs/mcu-local-dependencies.sha256)
 
 ### Dependencies

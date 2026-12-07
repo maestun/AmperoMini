@@ -85,6 +85,7 @@ typedef enum _SPI_CMD_ADDR
     ADDR_SET_GLOBAL_EQ,
     ADDR_GET_GLOBAL_EQ,
     ADDR_SET_PAL_POSITION,
+    ADDR_LOAD_NAM_A2_DATA = 0x30010050,
 
     ADDR_GET_LOOP_PLAY_VOL = 0x30020001,
     ADDR_SET_LOOP_PLAY_VOL,
@@ -771,6 +772,95 @@ uint8_t ADSP_LoadCloneData(uint8_t *CloneData, uint32_t Size)
 
 	StartTouchRead();
 
+    return ack;
+}
+
+static uint8_t adsp_send_nam_a2_packet(uint16_t cmd_idx, const uint8_t *payload, uint8_t len)
+{
+    uint8_t ack = 0;
+    uint8_t cnt = 10;
+
+    while (cnt)
+    {
+        uint16_t count = MIDI_HEAD_SIZE;
+        uint8_t j;
+        cnt--;
+        memset(SPI_SendPack, 0, SPI_BUFF_LEN);
+        memset(SPI_RecPack, 0, SPI_BUFF_LEN);
+
+        SPI_SendPack[count++] = (uint8_t)(cmd_idx & 0x0FU);
+        SPI_SendPack[count++] = (uint8_t)((cmd_idx >> 4) & 0x0FU);
+        SPI_SendPack[count++] = (uint8_t)((cmd_idx >> 8) & 0x0FU);
+        SPI_SendPack[count++] = (uint8_t)((cmd_idx >> 12) & 0x0FU);
+
+        SPI_SendPack[count++] = (uint8_t)(len & 0x0FU);
+        SPI_SendPack[count++] = (uint8_t)((len >> 4) & 0x0FU);
+
+        for (j = 0; j < len; j++)
+        {
+            SPI_SendPack[count++] = (uint8_t)(payload[j] & 0x0FU);
+            SPI_SendPack[count++] = (uint8_t)((payload[j] >> 4) & 0x0FU);
+        }
+
+        SPI_PackageData(SPI_SendPack, MIDI_REQUEST_DATA, ADDR_LOAD_NAM_A2_DATA, SPI_BUFF_LEN);
+
+        if (SPI_SendData(SPI_SendPack, SPI_BUFF_LEN, 1))
+            return 0;
+
+        SPI_delay(100);
+        if (SPI_StartRxData(SPI_RecPack, SPI_BUFF_LEN, 1))
+            return 0;
+
+        ack = SPI_RecPack[MIDI_HEAD_SIZE];
+        if (!SPI_ParseData(SPI_RecPack, ADDR_LOAD_NAM_A2_DATA, SPI_BUFF_LEN) || !ack)
+        {
+            ack = 0;
+            SPI_delay(1000);
+        }
+        else
+        {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+uint8_t ADSP_LoadNamA2Data(uint8_t SlotId, const uint8_t *Data, uint32_t Size)
+{
+    uint8_t hdr_bytes[4];
+    uint32_t offset = 0;
+    uint16_t chunk_idx = 0;
+    uint8_t ack = 1;
+
+    if (!Data || (Size < NAM_A2_HEADER_SIZE) || (Size > NAM_A2_SLOT_BYTES))
+    {
+        return 0;
+    }
+
+    StopTouchRead();
+
+    hdr_bytes[0] = (uint8_t)(Size & 0xFFU);
+    hdr_bytes[1] = (uint8_t)((Size >> 8) & 0xFFU);
+    hdr_bytes[2] = (uint8_t)((Size >> 16) & 0xFFU);
+    hdr_bytes[3] = (uint8_t)((Size >> 24) & 0xFFU);
+    ack = adsp_send_nam_a2_packet(0xFFFFU, hdr_bytes, 4U);
+
+    while (ack && (offset < Size))
+    {
+        uint32_t remain = Size - offset;
+        uint8_t chunk = (remain > 28U) ? 28U : (uint8_t)remain;
+        ack = adsp_send_nam_a2_packet(chunk_idx, Data + offset, chunk);
+        offset += chunk;
+        chunk_idx++;
+        SPI_delay(50);
+    }
+
+    if (ack)
+    {
+        ack = adsp_send_nam_a2_packet(0xFFFEU, &SlotId, 1U);
+    }
+
+    StartTouchRead();
     return ack;
 }
 

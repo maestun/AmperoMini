@@ -343,6 +343,8 @@ const uint16_t AMP_Sound_Clone8_ParaDefaultValue[] = {50, 50, 50, 50, 50};
 const uint16_t AMP_Sound_Clone9_ParaDefaultValue[] = {50, 50, 50, 50, 50};
 const uint16_t AMP_Sound_Clone10_ParaDefaultValue[] = {50, 50, 50, 50, 50};
 
+const uint16_t AMP_NAM_A2_ParaDefaultValue[] = {50, 67, 50, 50, 50, 0};
+
 const uint16_t *const AMP_ParaDefaultValue[] = {
 	AMP_Tweed_Lux_ParaDefaultValue,
 	AMP_Baseman_Norm_ParaDefaultValue,
@@ -409,6 +411,14 @@ const uint16_t *const AMP_ParaDefaultValue[] = {
 	AMP_Sound_Clone8_ParaDefaultValue,
 	AMP_Sound_Clone9_ParaDefaultValue,
 	AMP_Sound_Clone10_ParaDefaultValue,
+	AMP_NAM_A2_ParaDefaultValue,
+	AMP_NAM_A2_ParaDefaultValue,
+	AMP_NAM_A2_ParaDefaultValue,
+	AMP_NAM_A2_ParaDefaultValue,
+	AMP_NAM_A2_ParaDefaultValue,
+	AMP_NAM_A2_ParaDefaultValue,
+	AMP_NAM_A2_ParaDefaultValue,
+	AMP_NAM_A2_ParaDefaultValue,
 };
 
 const uint16_t NR_Smart_Gate_ParaDefaultValue[] = {20};

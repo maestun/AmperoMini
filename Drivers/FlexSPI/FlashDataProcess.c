@@ -95,6 +95,88 @@ void ClearAllUserCloneData(uint32_t cun)
 		EraseSectorRT(FLASH_RSER_CLONE_NAM_DATA_START_ADDER+(8*1024*cun));
 }
 
+uint8_t ReadFlashNamA2Name(uint32_t Slot, char *NameOut)
+{
+	NamA2Header_t hdr;
+	uint32_t read_addr;
+
+	if ((Slot >= NAM_A2_MAX_SLOTS) || !NameOut)
+	{
+		return 1;
+	}
+	read_addr = FLASH_USER_NAM_A2_DATA_START_ADDER + (Slot * NAM_A2_SLOT_BYTES);
+	PageRead(read_addr, sizeof(NamA2Header_t), (uint8_t *)&hdr);
+	if ((hdr.magic != NAM_A2_MAGIC) || (hdr.format_ver != NAM_A2_FORMAT_VERSION))
+	{
+		return 1;
+	}
+	memcpy(NameOut, hdr.name, NAM_A2_NAME_LEN);
+	NameOut[NAM_A2_NAME_LEN - 1] = '\0';
+	return 0;
+}
+
+uint8_t ReadFlashNamA2Data(uint32_t Slot, uint8_t *Buf, uint32_t MaxLen, uint32_t *OutLen)
+{
+	NamA2Header_t hdr;
+	uint32_t read_addr;
+	uint32_t total_len;
+
+	if ((Slot >= NAM_A2_MAX_SLOTS) || !Buf || (MaxLen < NAM_A2_HEADER_SIZE))
+	{
+		return 1;
+	}
+	read_addr = FLASH_USER_NAM_A2_DATA_START_ADDER + (Slot * NAM_A2_SLOT_BYTES);
+	PageRead(read_addr, sizeof(NamA2Header_t), (uint8_t *)&hdr);
+	if ((hdr.magic != NAM_A2_MAGIC) || (hdr.format_ver != NAM_A2_FORMAT_VERSION))
+	{
+		return 1;
+	}
+	total_len = NAM_A2_HEADER_SIZE + hdr.payload_bytes;
+	if ((total_len > NAM_A2_SLOT_BYTES) || (total_len > MaxLen))
+	{
+		return 1;
+	}
+	PageRead(read_addr, total_len, Buf);
+	if (nam_a2_compute_blob_crc32(Buf, total_len) != hdr.crc32)
+	{
+		return 1;
+	}
+	if (OutLen)
+	{
+		*OutLen = total_len;
+	}
+	return 0;
+}
+
+uint8_t WriteFlashNamA2Data(uint32_t Slot, const uint8_t *Buf, uint32_t Len)
+{
+	uint32_t base_addr;
+	uint32_t s;
+
+	if ((Slot >= NAM_A2_MAX_SLOTS) || !Buf || (Len < NAM_A2_HEADER_SIZE) || (Len > NAM_A2_SLOT_BYTES))
+	{
+		return 1;
+	}
+	base_addr = FLASH_USER_NAM_A2_DATA_START_ADDER + (Slot * NAM_A2_SLOT_BYTES);
+	for (s = 0; s < (NAM_A2_SLOT_BYTES / (4U * 1024U)); s++)
+	{
+		EraseSectorRT(base_addr + (s * 4U * 1024U));
+	}
+	return FlashAnyWrite(Buf, base_addr, Len);
+}
+
+uint8_t DeleteFlashNamA2Data(uint32_t Slot)
+{
+	uint32_t base_addr;
+	if (Slot >= NAM_A2_MAX_SLOTS)
+	{
+		return 1;
+	}
+	base_addr = FLASH_USER_NAM_A2_DATA_START_ADDER + (Slot * NAM_A2_SLOT_BYTES);
+	EraseSectorRT(base_addr);
+	return 0;
+}
+
 __attribute__((aligned(4))) uint8_t IRWavdata_temp[sizeof(IRWav_t)];
 
 uint8_t ReadFlashIRData(uint32_t FileNum, IRWav_t *IRWav)

@@ -1293,7 +1293,7 @@ void SetAlgor(uint16_t AlgorType, uint16_t Algor, uint16_t OFFON)
 	}
 	else if((AlgorType != IR_CAB_ALGOR_NUM))
 	{
-		if(!((AlgorType == FX1_ALGOR_NUM || AlgorType == FX2_DRV_ALGOR_NUM || AlgorType == AMP_ALGOR_NUM) && OldLoadAlgor >= 55))
+		if(!((AlgorType == FX1_ALGOR_NUM || AlgorType == FX2_DRV_ALGOR_NUM || AlgorType == AMP_ALGOR_NUM) && OldLoadAlgor >= AMP_CLONE_BASE))
 		{
 			if(HardwareParamter.PresetPara.AlgorOFFON[AlgorType] == OFFON)
 			{
@@ -1311,9 +1311,13 @@ void SetAlgor(uint16_t AlgorType, uint16_t Algor, uint16_t OFFON)
 			SetIRWavNum(Algor,OFFON);
 		}
 	}
-	if(((AlgorType == FX1_ALGOR_NUM) || ((AlgorType == FX2_DRV_ALGOR_NUM)) || (AlgorType == AMP_ALGOR_NUM)) )
+	if((AlgorType == AMP_ALGOR_NUM) && (Algor >= AMP_NAM_A2_BASE))
 	{
-		if(Algor >= (AMP_ALGOR_AMOUNT - AMP_CLONE_NUM_MIN))
+		SetNamA2Slot(Algor, OFFON);
+	}
+	else if(((AlgorType == FX1_ALGOR_NUM) || ((AlgorType == FX2_DRV_ALGOR_NUM)) || (AlgorType == AMP_ALGOR_NUM)) )
+	{
+		if((Algor >= AMP_CLONE_BASE) && (Algor < AMP_NAM_A2_BASE))
 		{
 			SetCloneNamNum(AlgorType,Algor,OFFON);
 		}
@@ -1453,7 +1457,7 @@ void SetCloneNamNum(uint16_t AlgorType,uint16_t CloneNamNum, uint16_t OFFON)
 		cloneAlgoIdx = CloneNamNum - (FX2_DRV_ALGOR_AMOUNT - AMP_CLONE_NUM_MIN);
 		break;
 	case AMP_ALGOR_NUM:
-		cloneAlgoIdx = (CloneNamNum + AMP_CLONE_NUM_MIN) - (AMP_ALGOR_AMOUNT - AMP_CLONE_NUM_MIN);
+		cloneAlgoIdx = (CloneNamNum + AMP_CLONE_NUM_MIN) - AMP_CLONE_BASE;
 		break;	
 	default:
 		break;
@@ -1503,6 +1507,56 @@ void SetCloneNamNum(uint16_t AlgorType,uint16_t CloneNamNum, uint16_t OFFON)
 	GlobalSave();
 }
 
+__attribute__((section("LOOP_MEMORY_SDRAM"), aligned(4)))
+static uint8_t s_nam_a2_scratch[NAM_A2_SLOT_BYTES];
+static uint8_t s_nam_a2_loaded_slot = 0xFFU;
+
+uint8_t *GetNamA2ScratchBuf(void)
+{
+	return s_nam_a2_scratch;
+}
+
+void InvalidateNamA2Cache(void)
+{
+	s_nam_a2_loaded_slot = 0xFFU;
+}
+
+void SetNamA2Slot(uint16_t Algor, uint16_t OFFON)
+{
+	uint32_t slot;
+	uint32_t blob_len = 0;
+
+	if (Algor < AMP_NAM_A2_BASE)
+	{
+		return;
+	}
+	slot = (uint32_t)(Algor - AMP_NAM_A2_BASE);
+	if (slot >= NAM_A2_MAX_SLOTS)
+	{
+		return;
+	}
+	if (!OFFON)
+	{
+		return;
+	}
+	if (s_nam_a2_loaded_slot == (uint8_t)slot)
+	{
+		return;
+	}
+
+	if (ReadFlashNamA2Data(slot, s_nam_a2_scratch, NAM_A2_SLOT_BYTES, &blob_len) == 0)
+	{
+		if (ADSP_LoadNamA2Data((uint8_t)slot, s_nam_a2_scratch, blob_len))
+		{
+			s_nam_a2_loaded_slot = (uint8_t)slot;
+		}
+	}
+	else
+	{
+		s_nam_a2_loaded_slot = 0xFFU;
+	}
+}
+
 void AlgorOFFON(uint16_t AlgorType, uint16_t Algor, uint16_t OFFON)
 {
 #line 2099
@@ -1530,9 +1584,13 @@ void AlgorOFFON(uint16_t AlgorType, uint16_t Algor, uint16_t OFFON)
 			SetIRWavNum(Algor,OFFON);
 		}
 	}
-	if(((AlgorType == FX1_ALGOR_NUM) || ((AlgorType == FX2_DRV_ALGOR_NUM)) || (AlgorType == AMP_ALGOR_NUM)) )
+	if((AlgorType == AMP_ALGOR_NUM) && (Algor >= AMP_NAM_A2_BASE))
 	{
-		if(Algor >= (AMP_ALGOR_AMOUNT - AMP_CLONE_NUM_MIN))
+		SetNamA2Slot(Algor, OFFON);
+	}
+	else if(((AlgorType == FX1_ALGOR_NUM) || ((AlgorType == FX2_DRV_ALGOR_NUM)) || (AlgorType == AMP_ALGOR_NUM)) )
+	{
+		if((Algor >= AMP_CLONE_BASE) && (Algor < AMP_NAM_A2_BASE))
 		{
 			SetCloneNamNum(AlgorType,Algor,OFFON);
 		}
@@ -1982,7 +2040,12 @@ uint8_t PresetParaChange(PresetPara_t *PresetData)
 		GetAlgor(FX2_DRV_ALGOR_NUM, &ModuleAlgor, &ModuleOffon);
 		SetCloneNamNum(FX2_DRV_ALGOR_NUM,PresetData->FileNum,ModuleOffon);
 	}
-	if(PresetData->LoadAlgorNum[AMP_ALGOR_NUM]>=(AMP_ALGOR_AMOUNT - AMP_CLONE_NUM_MIN))
+	if(PresetData->LoadAlgorNum[AMP_ALGOR_NUM] >= AMP_NAM_A2_BASE)
+	{
+		GetAlgor(AMP_ALGOR_NUM, &ModuleAlgor, &ModuleOffon);
+		SetNamA2Slot(PresetData->LoadAlgorNum[AMP_ALGOR_NUM], ModuleOffon);
+	}
+	else if(PresetData->LoadAlgorNum[AMP_ALGOR_NUM] >= AMP_CLONE_BASE)
 	{
 		if (PresetData->FileNum != PresetData->LoadAlgorNum[AMP_ALGOR_NUM])
 		{

@@ -5,6 +5,7 @@
 
 #include "app.h"
 #include "cabinet_ir.h"
+#include "nam_a2_engine.h"
 #include "namClo.c"
 
 #define ALGOR_FUNC_LOADADDR1     0x000B2000
@@ -168,8 +169,19 @@ void algorithm_list_load(void)
             algorithm_list[i].fun_init = IR_CAB_IR_init;
             algorithm_list[i].fun_process = IR_CAB_IR_process; 
         }
+        else if((i == ALG_AMP) && (Algor >= AMP_NAM_A2_BASE))
+        {
+            algorithm_list[i].fun_init = nam_a2_algor_init;
+            algorithm_list[i].fun_process = nam_a2_algor_process;
+            algorithm_list[i].fun_init_addr = (uint32_t)nam_a2_algor_init;
+            algorithm_list[i].fun_process_addr = (uint32_t)nam_a2_algor_process;
+        }
         else
         {    
+            if(i == ALG_AMP)
+            {
+                nam_a2_dsp_invalidate();
+            }
             AlgorFunctionInit_t AlgorFunctionInit; 
             AlgorFunction_t AlgorFunction;
             AlgorBinCopy(AlgorType, Algor, &AlgorFunctionInit, &AlgorFunction);
@@ -188,7 +200,7 @@ void algorithm_list_load(void)
             algorithm_list[i].fun_process = (algorithmProcess_t)(algorithm_list[i].fun_process_addr);
         }
 
-        if((i == ALG_FX1 && Algor >= 55)||(i == ALG_FX2 && Algor >= 55)||(i == ALG_AMP && Algor >= 55))
+        if((i == ALG_FX1 && Algor >= 55)||(i == ALG_FX2 && Algor >= 55)||(i == ALG_AMP && Algor >= 55 && Algor < AMP_NAM_A2_BASE))
         {
             extern uint32_t Clone_Nam_data[2048];
             (algorithm_list[i].fun_init)(algorithm_list[i].param_val, (uint16_t*)Clone_Nam_data); 

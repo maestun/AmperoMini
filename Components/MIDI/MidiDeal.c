@@ -2626,9 +2626,35 @@ void SysExRequestDeal(MidiCmd_t *midiCmd)
 			}
 			break;
 
+		case NAM_A2_UPLOAD_BEGIN:
+			{
+				uint8_t slot = midiCmd->MidiCmdData_p[DATA_MSB];
+				char nam_name[NAM_A2_NAME_LEN];
+				uint8_t k;
+				memset(nam_name, 0, sizeof(nam_name));
+				SendDataBuff[0] = slot;
+				if ((slot < NAM_A2_MAX_SLOTS) && (ReadFlashNamA2Name(slot, nam_name) == 0))
+				{
+					SendDataBuff[1] = 1U;
+				}
+				else
+				{
+					SendDataBuff[1] = 0U;
+				}
+				for (k = 0; k < NAM_A2_NAME_LEN; k++)
+				{
+					SendDataBuff[2U + k] = (uint8_t)(nam_name[k] & 0x7FU);
+				}
+				SysExRequestSend(midiAddr, SendDataBuff, 2U + NAM_A2_NAME_LEN);
+			}
+			break;
+
 		default:break;
 	}
 }
+
+static uint8_t  s_nam_up_slot = 0xFFU;
+static uint32_t s_nam_up_len  = 0U;
 
 void SysExSendDeal(MidiCmd_t *midiCmd)
 {
@@ -3077,7 +3103,7 @@ void SysExSendDeal(MidiCmd_t *midiCmd)
 						if(midiCmd->MidiCmdData_p[DATA_MSB] >= AMP_CLONE_NUM_MIN)
 						{
 							GetAlgor(AMP_ALGOR_NUM, &ModuleAlgor, &ModuleOffon);
-							SetCloneNamNum(AMP_ALGOR_NUM,(midiCmd->MidiCmdData_p[DATA_MSB]+(AMP_ALGOR_AMOUNT - CLONE_NAM_MAX_NUM)),ModuleOffon);
+							SetCloneNamNum(AMP_ALGOR_NUM,(midiCmd->MidiCmdData_p[DATA_MSB]+(AMP_CLONE_BASE - AMP_CLONE_NUM_MIN)),ModuleOffon);
 							SetAlgor(AMP_ALGOR_NUM, HardwareParamter.PresetPara.LoadAlgorNum[AMP_ALGOR_NUM], ModuleOffon);
 						}
 						SetImportToneClone(1);
@@ -3420,7 +3446,7 @@ void SysExSendDeal(MidiCmd_t *midiCmd)
 					if(midiCmd->MidiCmdData_p[DATA_MSB] >= AMP_CLONE_NUM_MIN)
 					{
 						GetAlgor(AMP_ALGOR_NUM, &ModuleAlgor, &ModuleOffon);
-						SetCloneNamNum(AMP_ALGOR_NUM,(midiCmd->MidiCmdData_p[DATA_MSB]+(AMP_ALGOR_AMOUNT - CLONE_NAM_MAX_NUM)),ModuleOffon);
+						SetCloneNamNum(AMP_ALGOR_NUM,(midiCmd->MidiCmdData_p[DATA_MSB]+(AMP_CLONE_BASE - AMP_CLONE_NUM_MIN)),ModuleOffon);
 
 						SetAlgor(AMP_ALGOR_NUM, HardwareParamter.PresetPara.LoadAlgorNum[AMP_ALGOR_NUM], ModuleOffon);
 					}
@@ -3522,6 +3548,126 @@ void SysExSendDeal(MidiCmd_t *midiCmd)
 				uint16_t para;
 				para = midiCmd->MidiCmdData_p[DATA_MSB+1]*128+midiCmd->MidiCmdData_p[DATA_MSB+2];
 				SetGlobalEQPara(midiCmd->MidiCmdData_p[DATA_MSB],para);
+			}
+			break;
+
+		case NAM_A2_UPLOAD_BEGIN:
+			{
+				uint8_t slot = midiCmd->MidiCmdData_p[DATA_MSB];
+				const uint8_t *p = &midiCmd->MidiCmdData_p[DATA_MSB + 1];
+				uint32_t total_len = ((uint32_t)(p[0] & 0x0FU) << 28)
+				                   | ((uint32_t)(p[1] & 0x0FU) << 24)
+				                   | ((uint32_t)(p[2] & 0x0FU) << 20)
+				                   | ((uint32_t)(p[3] & 0x0FU) << 16)
+				                   | ((uint32_t)(p[4] & 0x0FU) << 12)
+				                   | ((uint32_t)(p[5] & 0x0FU) << 8)
+				                   | ((uint32_t)(p[6] & 0x0FU) << 4)
+				                   | ((uint32_t)(p[7] & 0x0FU));
+				uint8_t ok = 0U;
+				if ((slot < NAM_A2_MAX_SLOTS) &&
+				    (total_len >= NAM_A2_HEADER_SIZE) &&
+				    (total_len <= NAM_A2_SLOT_BYTES))
+				{
+					s_nam_up_slot = slot;
+					s_nam_up_len = total_len;
+					memset(GetNamA2ScratchBuf(), 0, total_len);
+					ok = 1U;
+				}
+				else
+				{
+					s_nam_up_slot = 0xFFU;
+					s_nam_up_len = 0U;
+				}
+				SendDataBuff[0] = slot;
+				SendDataBuff[1] = ok;
+				SysExRequestSend(midiAddr, SendDataBuff, 2);
+			}
+			break;
+
+		case NAM_A2_UPLOAD_CHUNK:
+			{
+				uint8_t slot = midiCmd->MidiCmdData_p[DATA_MSB];
+				const uint8_t *p = &midiCmd->MidiCmdData_p[DATA_MSB + 1];
+				uint16_t chunk_idx = (uint16_t)(((uint16_t)(p[0] & 0x0FU) << 12)
+				                              | ((uint16_t)(p[1] & 0x0FU) << 8)
+				                              | ((uint16_t)(p[2] & 0x0FU) << 4)
+				                              | ((uint16_t)(p[3] & 0x0FU)));
+				uint8_t chunk_len = (uint8_t)(((p[4] & 0x0FU) << 4) | (p[5] & 0x0FU));
+				uint32_t offset = (uint32_t)chunk_idx * 24U;
+				uint8_t ok = 0U;
+
+				if ((slot == s_nam_up_slot) &&
+				    (chunk_len > 0U) && (chunk_len <= 24U) &&
+				    ((offset + (uint32_t)chunk_len) <= s_nam_up_len))
+				{
+					uint8_t *dst = GetNamA2ScratchBuf() + offset;
+					const uint8_t *nib = p + 6;
+					uint8_t k;
+					for (k = 0; k < chunk_len; k++)
+					{
+						dst[k] = (uint8_t)(((nib[2U * k] & 0x0FU) << 4) | (nib[2U * k + 1U] & 0x0FU));
+					}
+					ok = 1U;
+				}
+				SendDataBuff[0] = slot;
+				SendDataBuff[1] = (uint8_t)((chunk_idx >> 7) & 0x7FU);
+				SendDataBuff[2] = (uint8_t)(chunk_idx & 0x7FU);
+				SendDataBuff[3] = ok;
+				SysExRequestSend(midiAddr, SendDataBuff, 4);
+			}
+			break;
+
+		case NAM_A2_UPLOAD_COMMIT:
+			{
+				uint8_t slot = midiCmd->MidiCmdData_p[DATA_MSB];
+				uint8_t ok = 0U;
+				if ((slot == s_nam_up_slot) &&
+				    (s_nam_up_len >= NAM_A2_HEADER_SIZE) &&
+				    (s_nam_up_len <= NAM_A2_SLOT_BYTES))
+				{
+					const uint8_t *buf = GetNamA2ScratchBuf();
+					NamA2Header_t hdr;
+					memcpy(&hdr, buf, NAM_A2_HEADER_SIZE);
+					if ((hdr.magic == NAM_A2_MAGIC) &&
+					    (hdr.format_ver == NAM_A2_FORMAT_VERSION) &&
+					    ((NAM_A2_HEADER_SIZE + hdr.payload_bytes) == s_nam_up_len) &&
+					    (nam_a2_expected_weights(&hdr) == hdr.num_weights) &&
+					    (nam_a2_compute_blob_crc32(buf, s_nam_up_len) == hdr.crc32))
+					{
+						if (WriteFlashNamA2Data(slot, buf, s_nam_up_len) == 0)
+						{
+							InvalidateNamA2Cache();
+							GetAlgor(AMP_ALGOR_NUM, &ModuleAlgor, &ModuleOffon);
+							if (ModuleAlgor == (AMP_NAM_A2_BASE + slot))
+							{
+								SetNamA2Slot(ModuleAlgor, ModuleOffon);
+							}
+							SetImportToneClone(1);
+							ok = 1U;
+						}
+					}
+				}
+				s_nam_up_slot = 0xFFU;
+				s_nam_up_len = 0U;
+				SendDataBuff[0] = slot;
+				SendDataBuff[1] = ok;
+				SysExRequestSend(midiAddr, SendDataBuff, 2);
+			}
+			break;
+
+		case NAM_A2_DELETE_SLOT:
+			{
+				uint8_t slot = midiCmd->MidiCmdData_p[DATA_MSB];
+				uint8_t ok = 0U;
+				if ((slot < NAM_A2_MAX_SLOTS) && (DeleteFlashNamA2Data(slot) == 0))
+				{
+					InvalidateNamA2Cache();
+					SetImportToneClone(1);
+					ok = 1U;
+				}
+				SendDataBuff[0] = slot;
+				SendDataBuff[1] = ok;
+				SysExRequestSend(midiAddr, SendDataBuff, 2);
 			}
 			break;
 
