@@ -4,6 +4,7 @@
  */
 
 #include "app.h"
+#include "audio_pendsv.h"
 #include "cabinet_ir.h"
 #include "namClo.c"
 
@@ -476,6 +477,7 @@ void algorithm_process(int32_t *data)
     {
         _param.audio_process_time = 0;
         overload_cnt = 0;
+        DspLoadReset();
 
         if(_param.algorithm_init_flag != 1)
         {

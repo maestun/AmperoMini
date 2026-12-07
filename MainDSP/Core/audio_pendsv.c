@@ -25,9 +25,79 @@ void trigger_PendSV(void)
 
 uint64_t audioProcessTime = 0;
 
+static uint32_t dsp_window_peak_us = 0;
+static uint32_t dsp_smoothed_us = 0;
+static uint8_t  dsp_window_valid = 0;
+
+void DspLoadReset(void)
+{
+	dsp_window_peak_us = 0;
+	dsp_smoothed_us = 0;
+	dsp_window_valid = 0;
+}
+
+uint32_t DspLoadConsumeReportUs(void)
+{
+	if ((_param.audio_process_time == DSP_LOAD_OVERLOAD_US) || (overload_cnt >= 5))
+	{
+		return DSP_LOAD_OVERLOAD_US;
+	}
+
+	if (dsp_window_valid)
+	{
+		uint32_t peak = dsp_window_peak_us;
+		if (dsp_smoothed_us == 0)
+		{
+			dsp_smoothed_us = peak;
+		}
+		else
+		{
+			dsp_smoothed_us = (dsp_smoothed_us + (peak * 3U) + 2U) >> 2;
+		}
+		if (dsp_smoothed_us > DSP_LOAD_NORMAL_MAX_US)
+		{
+			dsp_smoothed_us = DSP_LOAD_NORMAL_MAX_US;
+		}
+		dsp_window_peak_us = 0;
+		dsp_window_valid = 0;
+		if (overload_cnt < 5)
+		{
+			_param.audio_process_time = dsp_smoothed_us;
+		}
+	}
+
+	return _param.audio_process_time;
+}
+
 void PendSV_Handler(void)
 {
 	uint64_t process_start_us = GetTimeCun_u64();
 	Processmain();
-	audioProcessTime = GetTimeCun_u64()-process_start_us;
+	uint64_t process_end_us = GetTimeCun_u64();
+
+	if (process_end_us >= process_start_us)
+	{
+		audioProcessTime = process_end_us - process_start_us;
+	}
+	else
+	{
+		audioProcessTime = 0;
+	}
+
+	if (!_param.input_gradual_step && !_param.output_gradual_step &&
+	    (_param.audio_process_time != DSP_LOAD_OVERLOAD_US) &&
+	    (overload_cnt < 5) &&
+	    (audioProcessTime < 10000ULL))
+	{
+		uint32_t frame_us = (uint32_t)audioProcessTime;
+		if (frame_us > DSP_LOAD_NORMAL_MAX_US)
+		{
+			frame_us = DSP_LOAD_NORMAL_MAX_US;
+		}
+		if (frame_us > dsp_window_peak_us)
+		{
+			dsp_window_peak_us = frame_us;
+		}
+		dsp_window_valid = 1;
+	}
 }
