@@ -71,8 +71,14 @@ static void EXP_ON_OFF(uint16_t HoldFlag, uint32_t tick);
 static void FS_CTRL_1(uint16_t HoldFlag, uint32_t tick);
 static void FS_CTRL_2(uint16_t HoldFlag, uint32_t tick);
 static void FS_CTRL_3(uint16_t HoldFlag, uint32_t tick);
+static void FS_SNAP_1(uint16_t HoldFlag, uint32_t tick);
+static void FS_SNAP_2(uint16_t HoldFlag, uint32_t tick);
+static void FS_SNAP_3(uint16_t HoldFlag, uint32_t tick);
+static void FS_SNAP_4(uint16_t HoldFlag, uint32_t tick);
+static void FS_SNAP_DEC(uint16_t HoldFlag, uint32_t tick);
+static void FS_SNAP_INC(uint16_t HoldFlag, uint32_t tick);
 
-FS_t FS_L_R_Fun_Click[FS_MAX_FUN] = {
+FS_t FS_L_R_Fun_Click[FS_L_R_MAX] = {
     FS_CTRL_1,
     FS_CTRL_2,
     FS_CTRL_3,
@@ -96,6 +102,12 @@ FS_t FS_L_R_Fun_Click[FS_MAX_FUN] = {
 	Fs_FX3OnOff,
 	Fs_DLYOnOff,
 	Fs_RVBOnOff,
+	FS_SNAP_1,
+	FS_SNAP_2,
+	FS_SNAP_3,
+	FS_SNAP_4,
+	FS_SNAP_DEC,
+	FS_SNAP_INC,
 };
 
 void FS_L_R_FUN_Proces(uint16_t HoldFlag, uint16_t FS_Num, uint32_t tick)
@@ -106,7 +118,10 @@ void FS_L_R_FUN_Proces(uint16_t HoldFlag, uint16_t FS_Num, uint32_t tick)
 
 	uint16_t FS_Fun = 0;
 	GetFS_Fun(FS_Num, &FS_Fun);
-	FS_L_R_Fun_Click[FS_Fun](HoldFlag, tick);
+	if (FS_Fun < FS_L_R_MAX)
+	{
+		FS_L_R_Fun_Click[FS_Fun](HoldFlag, tick);
+	}
 }
 
 void FS_FUN_Proces(uint16_t HoldFlag, uint16_t FS_Num, uint32_t tick)
@@ -802,4 +817,40 @@ static void FS_CTRL_3(uint16_t HoldFlag, uint32_t tick)
 	uint16_t CTRL3_FS_Fun;
     GetCTRL3_FS(&CTRL3_FS_Fun);
     SetCTRL3_FS(!CTRL3_FS_Fun);
+}
+
+static void FS_SNAP_1(uint16_t HoldFlag, uint32_t tick)
+{
+    (void)HoldFlag; (void)tick;
+    RecallSnapshot(0U);
+}
+
+static void FS_SNAP_2(uint16_t HoldFlag, uint32_t tick)
+{
+    (void)HoldFlag; (void)tick;
+    RecallSnapshot(1U);
+}
+
+static void FS_SNAP_3(uint16_t HoldFlag, uint32_t tick)
+{
+    (void)HoldFlag; (void)tick;
+    RecallSnapshot(2U);
+}
+
+static void FS_SNAP_4(uint16_t HoldFlag, uint32_t tick)
+{
+    (void)HoldFlag; (void)tick;
+    RecallSnapshot(3U);
+}
+
+static void FS_SNAP_DEC(uint16_t HoldFlag, uint32_t tick)
+{
+    (void)HoldFlag; (void)tick;
+    RecallSnapshotPrev();
+}
+
+static void FS_SNAP_INC(uint16_t HoldFlag, uint32_t tick)
+{
+    (void)HoldFlag; (void)tick;
+    RecallSnapshotNext();
 }

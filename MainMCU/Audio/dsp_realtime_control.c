@@ -86,6 +86,9 @@ typedef enum _SPI_CMD_ADDR
     ADDR_GET_GLOBAL_EQ,
     ADDR_SET_PAL_POSITION,
     ADDR_LOAD_NAM_A2_DATA = 0x30010050,
+    ADDR_SNAPSHOT_BEGIN   = 0x30010051,
+    ADDR_SNAPSHOT_DELTA   = 0x30010052,
+    ADDR_SNAPSHOT_COMMIT  = 0x30010053,
 
     ADDR_GET_LOOP_PLAY_VOL = 0x30020001,
     ADDR_SET_LOOP_PLAY_VOL,
@@ -870,6 +873,101 @@ uint8_t ADSP_ClearNamA2Data(void)
     uint8_t ack;
     StopTouchRead();
     ack = adsp_send_nam_a2_packet(0xFFFDU, &zero, 1U);
+    StartTouchRead();
+    return ack;
+}
+
+static uint8_t adsp_send_snapshot_frame(uint32_t addr, const uint8_t *nibbles, uint16_t nib_len)
+{
+    uint8_t retry;
+    for (retry = 0U; retry < 3U; retry++)
+    {
+        uint16_t count = MIDI_HEAD_SIZE;
+        uint16_t j;
+        uint8_t ack = 0U;
+
+        memset(SPI_SendPack, 0, sizeof(SPI_SendPack));
+        for (j = 0U; j < nib_len; j++)
+        {
+            SPI_SendPack[count++] = nibbles[j] & 0x0FU;
+        }
+        SPI_PackageData(SPI_SendPack, MIDI_REQUEST_DATA, addr, SPI_BUFF_LEN);
+
+        if (SPI_SendData(SPI_SendPack, SPI_BUFF_LEN, 1))
+            return 0U;
+
+        SPI_delay(80);
+        if (SPI_StartRxData(SPI_RecPack, SPI_BUFF_LEN, 1))
+            return 0U;
+
+        ack = SPI_RecPack[MIDI_HEAD_SIZE];
+        if (SPI_ParseData(SPI_RecPack, addr, SPI_BUFF_LEN) && ack)
+        {
+            return 1U;
+        }
+        SPI_delay(500);
+    }
+    return 0U;
+}
+
+uint8_t ADSP_ApplySnapshot(uint8_t SnapIdx, uint16_t BypassMask, uint16_t PatchVol,
+                           uint16_t TapTempoMs, const SnapshotDelta_t *Deltas, uint16_t DeltaCount)
+{
+    uint8_t nib[64];
+    uint16_t pos = 0U;
+    uint8_t ack;
+
+    StopTouchRead();
+
+    /* 1. BEGIN: bypass_mask, patch_vol, tap_tempo_ms */
+    nib[0]  = (uint8_t)(BypassMask & 0x0FU);
+    nib[1]  = (uint8_t)((BypassMask >> 4) & 0x0FU);
+    nib[2]  = (uint8_t)((BypassMask >> 8) & 0x0FU);
+    nib[3]  = (uint8_t)((BypassMask >> 12) & 0x0FU);
+    nib[4]  = (uint8_t)(PatchVol & 0x0FU);
+    nib[5]  = (uint8_t)((PatchVol >> 4) & 0x0FU);
+    nib[6]  = (uint8_t)((PatchVol >> 8) & 0x0FU);
+    nib[7]  = (uint8_t)((PatchVol >> 12) & 0x0FU);
+    nib[8]  = (uint8_t)(TapTempoMs & 0x0FU);
+    nib[9]  = (uint8_t)((TapTempoMs >> 4) & 0x0FU);
+    nib[10] = (uint8_t)((TapTempoMs >> 8) & 0x0FU);
+    nib[11] = (uint8_t)((TapTempoMs >> 12) & 0x0FU);
+    ack = adsp_send_snapshot_frame(ADDR_SNAPSHOT_BEGIN, nib, 12U);
+
+    /* 2. DELTA packets: up to 7 parameter tuples per SPI frame */
+    while (ack && Deltas && (pos < DeltaCount))
+    {
+        uint16_t remain = (uint16_t)(DeltaCount - pos);
+        uint8_t n = (remain > SNAPSHOT_DELTAS_PER_PACKET) ? SNAPSHOT_DELTAS_PER_PACKET : (uint8_t)remain;
+        uint16_t w = 0U;
+        uint8_t k;
+
+        nib[w++] = (uint8_t)(n & 0x0FU);
+        nib[w++] = (uint8_t)((n >> 4) & 0x0FU);
+        for (k = 0U; k < n; k++)
+        {
+            const SnapshotDelta_t *d = &Deltas[pos + k];
+            nib[w++] = (uint8_t)(d->slot & 0x0FU);
+            nib[w++] = (uint8_t)((d->slot >> 4) & 0x0FU);
+            nib[w++] = (uint8_t)(d->param_idx & 0x0FU);
+            nib[w++] = (uint8_t)((d->param_idx >> 4) & 0x0FU);
+            nib[w++] = (uint8_t)(d->value & 0x0FU);
+            nib[w++] = (uint8_t)((d->value >> 4) & 0x0FU);
+            nib[w++] = (uint8_t)((d->value >> 8) & 0x0FU);
+            nib[w++] = (uint8_t)((d->value >> 12) & 0x0FU);
+        }
+        ack = adsp_send_snapshot_frame(ADDR_SNAPSHOT_DELTA, nib, w);
+        pos = (uint16_t)(pos + n);
+    }
+
+    /* 3. COMMIT: atomic apply inside MainDSP PendSV */
+    if (ack)
+    {
+        nib[0] = (uint8_t)(SnapIdx & 0x0FU);
+        nib[1] = (uint8_t)((SnapIdx >> 4) & 0x0FU);
+        ack = adsp_send_snapshot_frame(ADDR_SNAPSHOT_COMMIT, nib, 2U);
+    }
+
     StartTouchRead();
     return ack;
 }

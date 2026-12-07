@@ -17,6 +17,7 @@
 /* Basic MIDI CC control map (zero conflict with stock Hotone CCs 0..88). */
 #define MIDI_CC_SET_CHANNEL      90U  /* 0 = Omni (all channels), 1..16 = Channel 1..16 (saved to Flash) */
 #define MIDI_CC_CLOCK_SYNC       91U  /* 0..63 = MIDI Clock Sync OFF, 64..127 = ON (saved to Flash) */
+#define MIDI_CC_SNAPSHOT         92U  /* 0..3 = Recall S1..S4, 126 = Prev, 127 = Next (zero-latency) */
 #define MIDI_MAX_CHANNEL         16U
 
 /* MIDI Real-Time status bytes */

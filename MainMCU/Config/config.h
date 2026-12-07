@@ -236,7 +236,13 @@
 #define FS_L_R_FX3_ONOFF		20
 #define FS_L_R_DLY_ONOFF		21
 #define FS_L_R_RVB_ONOFF		22
-#define FS_L_R_MAX		        23
+#define FS_L_R_SNAP_1			23
+#define FS_L_R_SNAP_2			24
+#define FS_L_R_SNAP_3			25
+#define FS_L_R_SNAP_4			26
+#define FS_L_R_SNAP_DEC			27
+#define FS_L_R_SNAP_INC			28
+#define FS_L_R_MAX		        29
 
 #define LOOPER_FS_RECPLAY			0
 #define LOOPER_FS_DRUMLOOPER_PLAY	1

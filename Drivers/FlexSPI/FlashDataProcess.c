@@ -367,6 +367,40 @@ void ClearAllUserBankData(uint32_t cun)
 		EraseSectorRT(FLASH_RSER_BANK_DATA_START_ADDER+(4*1024*cun));
 }
 
+uint8_t ReadFlashPresetSnapshots(uint32_t BankNum, PresetSnapshots_t *Data)
+{
+	uint32_t addr;
+	if (!Data || (BankNum < USER_BANK_NUM_MIN) || (BankNum > USER_BANK_NUM_MAX))
+	{
+		return 1U;
+	}
+	addr = FLASH_USER_SNAPSHOT_START_ADDER + ((BankNum - USER_BANK_NUM_MIN) * (uint32_t)sizeof(PresetSnapshots_t));
+	PageRead(addr, sizeof(PresetSnapshots_t), (uint8_t *)Data);
+	return PresetSnapshotsIsValid(Data) ? 0U : 1U;
+}
+
+uint8_t WriteFlashPresetSnapshots(uint32_t BankNum, PresetSnapshots_t *Data)
+{
+	uint32_t addr;
+	uint8_t i;
+	if (!Data || (BankNum < USER_BANK_NUM_MIN) || (BankNum > USER_BANK_NUM_MAX))
+	{
+		return 1U;
+	}
+	if (Data->default_snap >= SNAPSHOT_COUNT)
+	{
+		Data->default_snap = 0U;
+	}
+	for (i = 0U; i < SNAPSHOT_COUNT; i++)
+	{
+		Data->snap[i].magic = SNAPSHOT_MAGIC;
+		Data->snap[i].version = SNAPSHOT_VERSION;
+		Data->snap[i].crc16 = SnapshotComputeCrc16(&Data->snap[i]);
+	}
+	addr = FLASH_USER_SNAPSHOT_START_ADDER + ((BankNum - USER_BANK_NUM_MIN) * (uint32_t)sizeof(PresetSnapshots_t));
+	return FlashAnyWrite((const uint8_t *)Data, addr, sizeof(PresetSnapshots_t));
+}
+
 static const unsigned int crc32tab[] = {
  0x00000000L, 0x77073096L, 0xee0e612cL, 0x990951baL,
  0x076dc419L, 0x706af48fL, 0xe963a535L, 0x9e6495a3L,

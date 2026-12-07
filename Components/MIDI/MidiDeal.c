@@ -2285,6 +2285,21 @@ void CCControlDeal(MidiCmd_t *midiCmd)
 			SetMidiClockSync((controlValue >= 64U) ? 1U : 0U);
 			break;
 
+		case MIDI_CC_SNAPSHOT:
+			if (controlValue < SNAPSHOT_COUNT)
+			{
+				RecallSnapshot((uint8_t)controlValue);
+			}
+			else if (controlValue == 126U)
+			{
+				RecallSnapshotPrev();
+			}
+			else if (controlValue == 127U)
+			{
+				RecallSnapshotNext();
+			}
+			break;
+
 		case MIDI_CC_SELECT_BLOCK:
 			if (controlValue < MIDI_BLOCK_COUNT)
 			{

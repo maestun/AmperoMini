@@ -577,15 +577,15 @@ static void GlobalParaCheck(GlobalPara_t * GlobalPara)
 	if(GlobalPara->EXP2ConnectType>2)
 		GlobalPara->EXP2ConnectType = 0;
 
-	if(GlobalPara->ExternalFS_L_Click>FS_MAX_FUN)
+	if(GlobalPara->ExternalFS_L_Click >= FS_L_R_MAX)
 		GlobalPara->ExternalFS_L_Click = FS_L_R_CTRL1;
-	if(GlobalPara->ExternalFS_L_Hold>FS_MAX_FUN)
+	if(GlobalPara->ExternalFS_L_Hold >= FS_L_R_MAX)
 		GlobalPara->ExternalFS_L_Hold = FS_None;
-	if(GlobalPara->ExternalFS_R_Click>FS_MAX_FUN)
+	if(GlobalPara->ExternalFS_R_Click >= FS_L_R_MAX)
 		GlobalPara->ExternalFS_R_Click = FS_L_R_TAP_TEMPO;
-	if(GlobalPara->ExternalFS_R_Hold > FS_MAX_FUN)
+	if(GlobalPara->ExternalFS_R_Hold >= FS_L_R_MAX)
 		GlobalPara->ExternalFS_R_Hold = FS_None;
-	if(GlobalPara->ExternalFS_L_AndFS_R_Click>FS_MAX_FUN)
+	if(GlobalPara->ExternalFS_L_AndFS_R_Click >= FS_L_R_MAX)
 		GlobalPara->ExternalFS_L_AndFS_R_Click = FS_None;
 
 	if(GlobalPara->USB_IN_Gain > 40)
@@ -1516,6 +1516,164 @@ __attribute__((section("LOOP_MEMORY_SDRAM"), aligned(4)))
 static uint8_t s_nam_a2_scratch[NAM_A2_SLOT_BYTES];
 static uint8_t s_nam_a2_loaded_slot = 0xFFU;
 
+__attribute__((section("LOOP_MEMORY_SDRAM"), aligned(4)))
+static PresetSnapshots_t s_cur_snapshots;
+static uint8_t s_active_snap = 0U;
+static uint8_t s_snapshots_initialized = 0U;
+
+static void snapshot_capture_live(SnapshotSlot_t *dst, uint8_t idx)
+{
+	uint8_t off_on[SNAPSHOT_BLOCKS];
+	uint16_t params[SNAPSHOT_BLOCKS][SNAPSHOT_PARAMS_PER_BLOCK];
+	uint8_t b, p;
+
+	for (b = 0U; b < SNAPSHOT_BLOCKS; b++)
+	{
+		off_on[b] = (HardwareParamter.PresetPara.AlgorOFFON[b] != 0U) ? 1U : 0U;
+		for (p = 0U; p < SNAPSHOT_PARAMS_PER_BLOCK; p++)
+		{
+			params[b][p] = HardwareParamter.PresetPara.AlgorPresetPara[b][p];
+		}
+	}
+	SnapshotInitSlot(dst, idx, off_on, params,
+	                 HardwareParamter.PresetPara.PatchVol,
+	                 HardwareParamter.PresetPara.TepTempoTime);
+}
+
+static void snapshot_apply_to_live_preset(const SnapshotSlot_t *src)
+{
+	uint8_t b, p;
+	for (b = 0U; b < SNAPSHOT_BLOCKS; b++)
+	{
+		HardwareParamter.PresetPara.AlgorOFFON[b] = (uint8_t)((src->bypass_mask >> b) & 1U);
+		for (p = 0U; p < SNAPSHOT_PARAMS_PER_BLOCK; p++)
+		{
+			if ((b == SNAPSHOT_CAB_BLOCK_IDX) && (p == 0U))
+			{
+				continue; /* CAB IR slot stays preset-level */
+			}
+			HardwareParamter.PresetPara.AlgorPresetPara[b][p] = src->param_val[b][p];
+		}
+	}
+	HardwareParamter.PresetPara.PatchVol = src->patch_vol;
+	if (src->tap_tempo_ms >= 240U && src->tap_tempo_ms <= 1500U)
+	{
+		HardwareParamter.PresetPara.TepTempoTime = src->tap_tempo_ms;
+	}
+}
+
+static void snapshot_load_for_preset(uint8_t PresetNum)
+{
+	if ((PresetNum <= USER_BANK_NUM_MAX) &&
+	    (ReadFlashPresetSnapshots(PresetNum, &s_cur_snapshots) == 0U))
+	{
+		s_active_snap = s_cur_snapshots.default_snap & 3U;
+		snapshot_apply_to_live_preset(&s_cur_snapshots.snap[s_active_snap]);
+	}
+	else
+	{
+		uint8_t off_on[SNAPSHOT_BLOCKS];
+		uint16_t params[SNAPSHOT_BLOCKS][SNAPSHOT_PARAMS_PER_BLOCK];
+		uint8_t b, p;
+		for (b = 0U; b < SNAPSHOT_BLOCKS; b++)
+		{
+			off_on[b] = (HardwareParamter.PresetPara.AlgorOFFON[b] != 0U) ? 1U : 0U;
+			for (p = 0U; p < SNAPSHOT_PARAMS_PER_BLOCK; p++)
+			{
+				params[b][p] = HardwareParamter.PresetPara.AlgorPresetPara[b][p];
+			}
+		}
+		PresetSnapshotsInitFromBase(&s_cur_snapshots, off_on, params,
+		                            HardwareParamter.PresetPara.PatchVol,
+		                            HardwareParamter.PresetPara.TepTempoTime);
+		s_active_snap = 0U;
+	}
+	s_snapshots_initialized = 1U;
+}
+
+uint8_t GetActiveSnapshot(void)
+{
+	return s_active_snap;
+}
+
+void SnapshotSyncLiveToActive(void)
+{
+	if (s_snapshots_initialized)
+	{
+		snapshot_capture_live(&s_cur_snapshots.snap[s_active_snap], s_active_snap);
+	}
+}
+
+void RecallSnapshot(uint8_t snap_idx)
+{
+	SnapshotDelta_t raw_deltas[SNAPSHOT_MAX_DELTAS];
+	SnapshotDelta_t dsp_deltas[SNAPSHOT_MAX_DELTAS];
+	uint8_t param_counts[SNAPSHOT_BLOCKS];
+	uint16_t delta_count;
+	uint16_t i;
+	uint8_t b;
+	const SnapshotSlot_t *cur_slot;
+	const SnapshotSlot_t *tgt_slot;
+
+	if (!s_snapshots_initialized || (snap_idx >= SNAPSHOT_COUNT))
+	{
+		return;
+	}
+	if (snap_idx == s_active_snap)
+	{
+		return;
+	}
+
+	/* 1. Capture any unsaved live tweaks into the outgoing snapshot slot */
+	snapshot_capture_live(&s_cur_snapshots.snap[s_active_snap], s_active_snap);
+	cur_slot = &s_cur_snapshots.snap[s_active_snap];
+	tgt_slot = &s_cur_snapshots.snap[snap_idx];
+
+	/* 2. Build minimal parameter delta list (skipping CAB param 0) and convert to DSP units */
+	for (b = 0U; b < SNAPSHOT_BLOCKS; b++)
+	{
+		uint16_t cnt = GetPareNum(b, HardwareParamter.PresetPara.LoadAlgorNum[b]);
+		param_counts[b] = (cnt > SNAPSHOT_PARAMS_PER_BLOCK) ? SNAPSHOT_PARAMS_PER_BLOCK : (uint8_t)cnt;
+	}
+	delta_count = SnapshotBuildDeltas(cur_slot->param_val, tgt_slot->param_val,
+	                                  param_counts, raw_deltas, SNAPSHOT_MAX_DELTAS);
+	for (i = 0U; i < delta_count; i++)
+	{
+		uint8_t sb = raw_deltas[i].slot;
+		uint8_t sp = raw_deltas[i].param_idx;
+		dsp_deltas[i].slot = sb;
+		dsp_deltas[i].param_idx = sp;
+		dsp_deltas[i].value = MCUParaValToADSPParaVal(
+			sb,
+			HardwareParamter.PresetPara.LoadAlgorNum[sb],
+			sp,
+			raw_deltas[i].value);
+	}
+
+	/* 3. Atomic zero-dropout commit on MainDSP (no AlgorBinCopy / no gradual_check mute!) */
+	if (ADSP_ApplySnapshot(snap_idx,
+	                       tgt_slot->bypass_mask,
+	                       tgt_slot->patch_vol,
+	                       tgt_slot->tap_tempo_ms,
+	                       dsp_deltas,
+	                       delta_count))
+	{
+		snapshot_apply_to_live_preset(tgt_slot);
+		s_active_snap = snap_idx;
+		SetWarningFlag();
+	}
+}
+
+void RecallSnapshotNext(void)
+{
+	RecallSnapshot((uint8_t)((s_active_snap + 1U) & 3U));
+}
+
+void RecallSnapshotPrev(void)
+{
+	RecallSnapshot((uint8_t)((s_active_snap + 3U) & 3U));
+}
+
 uint8_t *GetNamA2ScratchBuf(void)
 {
 	return s_nam_a2_scratch;
@@ -2135,6 +2293,8 @@ uint8_t ReadParaSet(uint8_t PresetNum,
 			for(int i=0;i<(sizeof(PresetPara_t));i++)
 				((uint8_t *)(&HardwareParamter.PresetPara))[i] = ((uint8_t *)(&PresetParaTemp))[i];
 
+			snapshot_load_for_preset(PresetNum);
+
 			SetTapTemmpoVal(HardwareParamter.PresetPara.TepTempoTime);
 
 			SetVolEXPPositon(HardwareParamter.PresetPara.volPosition);
@@ -2197,6 +2357,13 @@ uint8_t SavePara(uint8_t PresetNum)
 	}
 
 	WriteUserBankData(PresetNum, (PresetPara_t *)(&PresetParaTemp));
+
+	if (s_snapshots_initialized)
+	{
+		snapshot_capture_live(&s_cur_snapshots.snap[s_active_snap], s_active_snap);
+		s_cur_snapshots.default_snap = s_active_snap;
+		WriteFlashPresetSnapshots(PresetNum, &s_cur_snapshots);
+	}
 
 	ReadParaSet(PresetNum, 1, (PresetPara_t *)(&HardwareParamter.PresetPara));
 

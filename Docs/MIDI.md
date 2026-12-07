@@ -139,6 +139,7 @@ These controls use the MIDI 1.0 Undefined range (`CC 102..119`) so they do not c
 | **85 / 86 / 87** | `0x55 / 0x56 / 0x57` | CTRL 1 / 2 / 3 Switch | Any value (triggers CTRL 1–3 footswitch action) |
 | **90** *(new)* | `0x5A` | **Set MIDI Receive Channel** | `0` = Omni, `1..16` = Channel 1–16 (saved to Flash) |
 | **91** *(new)* | `0x5B` | **MIDI Clock Sync ON/OFF** | `0..63` = OFF, `64..127` = ON (saved to Flash) |
+| **92** *(new)* | `0x5C` | **Recall Snapshot (`S1`–`S4`)** | `0..3` = `S1`..`S4`, `126` = Prev, `127` = Next *(zero-latency; `CC 69` stays stock Looper Rec Level)* |
 | **102** *(new)* | `0x66` | **Select Active Block** | `0..8` (`FX1..REVB`) |
 | **103** *(new)* | `0x67` | **Select Active Block Effect** | `0..(N-1)` |
 | **104** *(new)* | `0x68` | **Active Block Bypass** | `0..63` = OFF, `64..127` = ON |

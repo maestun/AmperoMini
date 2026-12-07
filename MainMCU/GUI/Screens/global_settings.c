@@ -80,6 +80,19 @@ const uint8_t GlobalText[6] =
 #define KONB3_INDEX		2
 
 const char *ch[] = {"Omni", "1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16" };
+static const char *GetExp2FsFuncName(uint16_t fs_fun)
+{
+	switch (fs_fun)
+	{
+	case FS_L_R_SNAP_1:   return "Snap 1";
+	case FS_L_R_SNAP_2:   return "Snap 2";
+	case FS_L_R_SNAP_3:   return "Snap 3";
+	case FS_L_R_SNAP_4:   return "Snap 4";
+	case FS_L_R_SNAP_DEC: return "Snap -";
+	case FS_L_R_SNAP_INC: return "Snap +";
+	default:              return LoadString(STATIC_STR_EXP2FS_CTRL1 + fs_fun);
+	}
+}
 const char *dB[] = {"-20dB","-19dB","-18dB","-17dB","-16dB","-15dB","-14dB","-13dB",
 					"-12dB","-11dB","-10dB","-9dB", "-8dB", "-7dB", "-6dB", "-5dB",
 					"-4dB", "-3dB", "-2dB", "-1dB", "0dB",  "+1dB", "+2dB", "+3dB",
@@ -554,7 +567,7 @@ void GlobalDataChangeFunc(uint8_t DataIndex,uint8_t Flag)
 					}
 					else if (Flag == 2)
 					{
-						if (FS_Fun < (FS_MAX_FUN - 1))
+						if (FS_Fun < (FS_L_R_MAX - 1))
 						{
 							FS_Fun++;
 						}
@@ -579,7 +592,7 @@ void GlobalDataChangeFunc(uint8_t DataIndex,uint8_t Flag)
 					}
 					else if (Flag == 2)
 					{
-						if (FS_Fun < (FS_MAX_FUN - 1))
+						if (FS_Fun < (FS_L_R_MAX - 1))
 						{
 							FS_Fun++;
 						}
@@ -1474,7 +1487,7 @@ void GlobalWork1ms(void)
 				{
 					PROGBAR_SetMinMax(hItem, 0, FS_L_R_MAX - 1);
 					PROGBAR_SetValue(hItem, FS_Fun);
-					PROGBAR_SetText(hItem, LoadString(STATIC_STR_EXP2FS_CTRL1 + FS_Fun));
+					PROGBAR_SetText(hItem, GetExp2FsFuncName(FS_Fun));
 					PROGBAR_SetTextColor(hItem, 0, SetUserColor(COLOR_TEXT_LIGHT));
 				}
 
@@ -1494,7 +1507,7 @@ void GlobalWork1ms(void)
 				{
 					PROGBAR_SetMinMax(hItem, 0, FS_L_R_MAX - 1);
 					PROGBAR_SetValue(hItem, FS_Fun);
-					PROGBAR_SetText(hItem, LoadString(STATIC_STR_EXP2FS_CTRL1 + FS_Fun));
+					PROGBAR_SetText(hItem, GetExp2FsFuncName(FS_Fun));
 					PROGBAR_SetTextColor(hItem, 0, SetUserColor(COLOR_TEXT_LIGHT));
 				}
 			}

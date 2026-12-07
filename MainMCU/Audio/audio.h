@@ -277,4 +277,11 @@ void GetEXPAlgorMode(uint16_t EXP_Num, uint16_t ModeNum, uint16_t *EXPTargetAlgo
 
 void pedal_volume_init(void);
 
+/* Helix-style zero-latency Snapshots (S1..S4 per preset) */
+uint8_t GetActiveSnapshot(void);
+void RecallSnapshot(uint8_t snap_idx);
+void RecallSnapshotNext(void);
+void RecallSnapshotPrev(void);
+void SnapshotSyncLiveToActive(void);
+
 #endif

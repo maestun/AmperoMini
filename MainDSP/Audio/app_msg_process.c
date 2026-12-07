@@ -7,6 +7,19 @@
 #include "audio_pendsv.h"
 #include "lpspi1_dma_slave.h"
 #include "nam_a2_engine.h"
+#include "snapshot.h"
+
+typedef struct
+{
+    uint16_t bypass_mask;
+    uint16_t patch_vol;
+    uint16_t tap_tempo_ms;
+    uint16_t count;
+    uint8_t  active;
+    SnapshotDelta_t deltas[SNAPSHOT_MAX_DELTAS];
+} DspSnapshotStage_t;
+
+static DspSnapshotStage_t s_dsp_snap_stage;
 
 sys_param_struct _param;
 
@@ -135,6 +148,10 @@ void MIDI_write_data(uint32_t addr, __IO uint8_t *rec_data, __IO uint8_t *send_d
         case ADDR_SET_DRUMLOOP_SYNC:
         case ADDR_SET_GLOBAL_EQ:
         case ADDR_SET_PAL_POSITION:
+        case ADDR_LOAD_NAM_A2_DATA:
+        case ADDR_SNAPSHOT_BEGIN:
+        case ADDR_SNAPSHOT_DELTA:
+        case ADDR_SNAPSHOT_COMMIT:
             send_data[count++] = ack;
             break;
         case ADDR_CHECK_DRUM_PIN:            
@@ -853,6 +870,97 @@ static int Process1(msg_struct *msg)
             else
             {
                 nam_a2_dsp_stage_chunk(cmd_idx, payload, byte_len);
+            }
+            break;
+        }
+        case ADDR_SNAPSHOT_BEGIN:
+        {
+            uint16_t bmask = (uint16_t)(msg->msg_buff[count++] & 0x0FU);
+            bmask |= (uint16_t)((msg->msg_buff[count++] & 0x0FU) << 4);
+            bmask |= (uint16_t)((msg->msg_buff[count++] & 0x0FU) << 8);
+            bmask |= (uint16_t)((msg->msg_buff[count++] & 0x0FU) << 12);
+
+            uint16_t pvol = (uint16_t)(msg->msg_buff[count++] & 0x0FU);
+            pvol |= (uint16_t)((msg->msg_buff[count++] & 0x0FU) << 4);
+            pvol |= (uint16_t)((msg->msg_buff[count++] & 0x0FU) << 8);
+            pvol |= (uint16_t)((msg->msg_buff[count++] & 0x0FU) << 12);
+
+            uint16_t tms = (uint16_t)(msg->msg_buff[count++] & 0x0FU);
+            tms |= (uint16_t)((msg->msg_buff[count++] & 0x0FU) << 4);
+            tms |= (uint16_t)((msg->msg_buff[count++] & 0x0FU) << 8);
+            tms |= (uint16_t)((msg->msg_buff[count++] & 0x0FU) << 12);
+
+            s_dsp_snap_stage.bypass_mask = bmask;
+            s_dsp_snap_stage.patch_vol = pvol;
+            s_dsp_snap_stage.tap_tempo_ms = tms;
+            s_dsp_snap_stage.count = 0U;
+            s_dsp_snap_stage.active = 1U;
+            break;
+        }
+        case ADDR_SNAPSHOT_DELTA:
+        {
+            uint8_t n = (uint8_t)(msg->msg_buff[count++] & 0x0FU);
+            n |= (uint8_t)((msg->msg_buff[count++] & 0x0FU) << 4);
+            if (n > SNAPSHOT_DELTAS_PER_PACKET)
+            {
+                n = SNAPSHOT_DELTAS_PER_PACKET;
+            }
+            if (s_dsp_snap_stage.active)
+            {
+                uint8_t k;
+                for (k = 0U; k < n; k++)
+                {
+                    uint8_t slot = (uint8_t)(msg->msg_buff[count++] & 0x0FU);
+                    slot |= (uint8_t)((msg->msg_buff[count++] & 0x0FU) << 4);
+                    uint8_t pidx = (uint8_t)(msg->msg_buff[count++] & 0x0FU);
+                    pidx |= (uint8_t)((msg->msg_buff[count++] & 0x0FU) << 4);
+                    uint16_t val = (uint16_t)(msg->msg_buff[count++] & 0x0FU);
+                    val |= (uint16_t)((msg->msg_buff[count++] & 0x0FU) << 4);
+                    val |= (uint16_t)((msg->msg_buff[count++] & 0x0FU) << 8);
+                    val |= (uint16_t)((msg->msg_buff[count++] & 0x0FU) << 12);
+
+                    if ((slot < SNAPSHOT_BLOCKS) &&
+                        (pidx < SNAPSHOT_PARAMS_PER_BLOCK) &&
+                        !((slot == ALG_CAB) && (pidx == 0U)) &&
+                        (s_dsp_snap_stage.count < SNAPSHOT_MAX_DELTAS))
+                    {
+                        s_dsp_snap_stage.deltas[s_dsp_snap_stage.count].slot = slot;
+                        s_dsp_snap_stage.deltas[s_dsp_snap_stage.count].param_idx = pidx;
+                        s_dsp_snap_stage.deltas[s_dsp_snap_stage.count].value = val;
+                        s_dsp_snap_stage.count++;
+                    }
+                }
+            }
+            break;
+        }
+        case ADDR_SNAPSHOT_COMMIT:
+        {
+            if (s_dsp_snap_stage.active)
+            {
+                uint16_t i;
+                /* Atomic in-place update inside PendSV msg_process_task: 0 ms dropout, tails preserved */
+                for (i = 0U; i < SNAPSHOT_BLOCKS; i++)
+                {
+                    uint16_t on = (uint16_t)((s_dsp_snap_stage.bypass_mask >> i) & 1U);
+                    algorithm_list[i].off_on = on;
+                    algorithm_list[i].tmp_off_on = on;
+                }
+                for (i = 0U; i < s_dsp_snap_stage.count; i++)
+                {
+                    uint8_t s = s_dsp_snap_stage.deltas[i].slot;
+                    uint8_t p = s_dsp_snap_stage.deltas[i].param_idx;
+                    uint16_t v = s_dsp_snap_stage.deltas[i].value;
+                    algorithm_list[s].param_val[p] = v;
+                    algorithm_list[s].tmp_param_val[p] = v;
+                }
+                _param.algorithm_vol = s_dsp_snap_stage.patch_vol;
+                _param.tmp_algorithm_vol = s_dsp_snap_stage.patch_vol;
+                if (s_dsp_snap_stage.tap_tempo_ms >= 240U && s_dsp_snap_stage.tap_tempo_ms <= 1500U)
+                {
+                    _param.tap_tempo = s_dsp_snap_stage.tap_tempo_ms;
+                }
+                s_dsp_snap_stage.active = 0U;
+                s_dsp_snap_stage.count = 0U;
             }
             break;
         }

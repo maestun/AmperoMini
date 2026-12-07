@@ -31,6 +31,7 @@
 - [USB-C MIDI 控制参考](Docs/MIDI.md) · [DIY 硬件 MIDI IN 改装指南](Docs/MIDI_HARDWARE_MOD.md)
 - [Tools/Bin 二进制格式与魔改指南](Docs/BIN_FORMATS.md)
 - [NAM A2 Lite 音箱捕获支持指南](Docs/NAM_A2.md)
+- [零延迟快照（Snapshots）指南](Docs/SNAPSHOTS.md)
 - [未来固件改造与功能规划](Docs/MODIFICATION_PLANS.md)
 - [依赖校验清单](Docs/mcu-local-dependencies.sha256)
 
@@ -98,6 +99,7 @@ This repository makes the two Keil application projects and the USB firmware pac
 - [USB-C MIDI Reference](Docs/MIDI.md) · [DIY Hardware MIDI IN Mod Guide](Docs/MIDI_HARDWARE_MOD.md)
 - [Tools/Bin Binary Formats & Hacking Guide](Docs/BIN_FORMATS.md)
 - [NAM A2 Lite Capture Support](Docs/NAM_A2.md)
+- [Zero-Latency Snapshots Guide](Docs/SNAPSHOTS.md)
 - [Future Firmware Modification Plans (Roadmap)](Docs/MODIFICATION_PLANS.md)
 - [Dependency Checksums](Docs/mcu-local-dependencies.sha256)
 

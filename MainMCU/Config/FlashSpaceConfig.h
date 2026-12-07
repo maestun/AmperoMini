@@ -49,6 +49,11 @@
 #define FLASH_RSER_BANK_DATA_START_ADDER	(FLASH_SYS_BANK_DATA_START_ADDER+FLASH_SYS_BANK_DATA_SIZE)
 #define FLASH_RSER_BANK_DATA_SIZE			(480*1024)
 
+/* User Snapshots (99 presets * 1,172 B = 116,028 B) stored inside the unused upper tail of
+ * FLASH_RSER_BANK_DATA (user presets occupy only the first 55,044 B; 0x00798000..0x007B453C). */
+#define FLASH_USER_SNAPSHOT_START_ADDER		(FLASH_RSER_BANK_DATA_START_ADDER+(128*1024))
+#define FLASH_USER_SNAPSHOT_SIZE			(128*1024)
+
 	#if (FLASH_RSER_BANK_DATA_START_ADDER&(4LU * 1024LU - 1LU))
 		#error "用户Bank预设数据保存地址没有4K对齐"
 	#endif

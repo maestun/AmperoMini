@@ -67,6 +67,10 @@ GUI_RECT scrolling_SWIPELIST_rect;
 #define ID_SLIDER_PRSET             (GUI_ID_USER + 0x45)
 #define ID_TEXT_CTRL 				(GUI_ID_USER + 0x46)
 #define ID_TEXT_DSP                 (GUI_ID_USER + 0x47)
+#define ID_BUTTON_SNAP1             (GUI_ID_USER + 0x48)
+#define ID_BUTTON_SNAP2             (GUI_ID_USER + 0x49)
+#define ID_BUTTON_SNAP3             (GUI_ID_USER + 0x4A)
+#define ID_BUTTON_SNAP4             (GUI_ID_USER + 0x4B)
 
 #define MY_MESSAGE_1 (WM_USER + 0)
 #define MY_MESSAGE_2 (WM_USER + 1)
@@ -177,7 +181,11 @@ static const GUI_WIDGET_CREATE_INFO _aDialogCreate1[] = {
 { PROGBAR_CreateIndirect, "", ID_PROGBAR_OUTLEFT ,  82, 121, 68, 8, 0, 0x0, 0 },
 { PROGBAR_CreateIndirect, "", ID_PROGBAR_OUTRIGHT,  82, 107, 68, 8, 0, 0x0, 0 },
 
-{ TEXT_CreateIndirect, "", ID_TEXT_PRSET	, 118, 158, 564, 150, 0, 0x0, 0  },
+{ TEXT_CreateIndirect, "", ID_TEXT_PRSET	, 118, 158, 564, 112, 0, 0x0, 0  },
+{ BUTTON_CreateIndirect, "S1", ID_BUTTON_SNAP1, 126, 272, 132, 32, 0, 0x0, 0 },
+{ BUTTON_CreateIndirect, "S2", ID_BUTTON_SNAP2, 264, 272, 132, 32, 0, 0x0, 0 },
+{ BUTTON_CreateIndirect, "S3", ID_BUTTON_SNAP3, 402, 272, 132, 32, 0, 0x0, 0 },
+{ BUTTON_CreateIndirect, "S4", ID_BUTTON_SNAP4, 540, 272, 132, 32, 0, 0x0, 0 },
 { SLIDER_CreateIndirect, "", ID_SLIDER_PRSET, 118, 308, 564, 52, 0, 0x0, 18  },
 
 { SWIPELIST_CreateIndirect, "", ID_SWIPELIST_0, 24, 93, 263+100, 270, 0, 0x0, 0 },
@@ -801,6 +809,41 @@ void DataChangeFunc(uint8_t DataIndex,uint8_t Flag)
 	}
 }
 
+static uint8_t s_last_drawn_snap = 0xFFU;
+
+static void UpdateSnapshotPills(WM_HWIN hWin, uint8_t force)
+{
+	static const int snap_ids[4] = {ID_BUTTON_SNAP1, ID_BUTTON_SNAP2, ID_BUTTON_SNAP3, ID_BUTTON_SNAP4};
+	static const char *snap_labels[4] = {"S1", "S2", "S3", "S4"};
+	uint8_t active = GetActiveSnapshot();
+	uint8_t i;
+
+	if (!force && (active == s_last_drawn_snap))
+	{
+		return;
+	}
+	s_last_drawn_snap = active;
+	for (i = 0U; i < 4U; i++)
+	{
+		WM_HWIN hBtn = WM_GetDialogItem(hWin, snap_ids[i]);
+		BUTTON_SetFont(hBtn, &GUI_Fontmp100ENCNRegular30);
+		BUTTON_SetText(hBtn, snap_labels[i]);
+		BUTTON_SetSkin(hBtn, _DrawSkinFlex_BTN);
+		if (i == active)
+		{
+			BUTTON_SetBkColor(hBtn, BUTTON_CI_UNPRESSED, SetUserColor(COLOR_BTN2_PRESSED));
+			BUTTON_SetBkColor(hBtn, BUTTON_CI_PRESSED, SetUserColor(COLOR_BTN2_PRESSED));
+			BUTTON_SetTextColor(hBtn, 0, GUI_WHITE);
+		}
+		else
+		{
+			BUTTON_SetBkColor(hBtn, BUTTON_CI_UNPRESSED, SetUserColor(COLOR_PRSET_SLIDER_BKCOLOR));
+			BUTTON_SetBkColor(hBtn, BUTTON_CI_PRESSED, SetUserColor(COLOR_BTN2_PRESSED));
+			BUTTON_SetTextColor(hBtn, 0, SetUserColor(COLOR_TEXT_LIGHT));
+		}
+	}
+}
+
 static void _cbDialog1(WM_MESSAGE * pMsg)
 {
 	WM_HWIN hItem;
@@ -868,6 +911,8 @@ static void _cbDialog1(WM_MESSAGE * pMsg)
 		BUTTON_SetBkColor(hItem, BUTTON_CI_UNPRESSED, SetUserColor(COLOR_PRSET_SLIDER_BKCOLOR));
 		BUTTON_SetBkColor(hItem, BUTTON_CI_PRESSED, SetUserColor(COLOR_BTN2_PRESSED));
 		BUTTON_SetSkin(hItem, _DrawSkinFlex_BTN);
+
+		UpdateSnapshotPills(pMsg->hWin, 1U);
 
 		hItem = WM_GetDialogItem(pMsg->hWin, ID_BUTTON_6);
 		BUTTON_SetFont(hItem, &GUI_Fontmp100ENCNRegular34);
@@ -1215,6 +1260,16 @@ static void _cbDialog1(WM_MESSAGE * pMsg)
 				}
 				ReadParaSet(TempBankNum, 1, (PresetPara_t *)&HardwareParamter.PresetPara);
 				break;
+			}
+			break;
+		case ID_BUTTON_SNAP1:
+		case ID_BUTTON_SNAP2:
+		case ID_BUTTON_SNAP3:
+		case ID_BUTTON_SNAP4:
+			if (NCode == WM_NOTIFICATION_RELEASED)
+			{
+				RecallSnapshot((uint8_t)(Id - ID_BUTTON_SNAP1));
+				UpdateSnapshotPills(pMsg->hWin, 1U);
 			}
 			break;
 		case ID_SLIDER_PRSET:
@@ -1907,6 +1962,7 @@ void NormalWorking1ms(void)
 
         hItem = WM_GetDialogItem(hWinNormalWorking, ID_TEXT_DSP);
         DspLoadWidgetUpdate(hItem);
+        UpdateSnapshotPills(hWinNormalWorking, 0U);
 
         GetGainDetector(Level);
         InLevel = Level[0];
