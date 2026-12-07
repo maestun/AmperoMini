@@ -187,7 +187,52 @@ python3 Tools/bin_inspect.py unpack-usb Official_Ampero_Mini_Firmware.bin --out 
 
 ---
 
-## 6. Safety Guidelines
+## 6. Drum Machine Samples & Rhythm Patterns (`Components/Drum/drum_data.c`)
+
+### Storage & Binary Format
+The drum machine is compiled into `MainMCU.bin`'s SDRAM from `Components/Drum/drum_data.c` (synthesized on `MainMCU` and streamed over SPI audio to `MainDSP`):
+- **`_actone`** (603,700 B): `uint32_t count (13)` + `uint32_t offset[13]` + `uint32_t duration_ms[13]` + raw **16-bit signed mono PCM @ 44.1 kHz** for all 13 drum kit pieces (`0=kick2, 1=kick, 2=rimshot, 3=clap, 4=snare2, 5=snare, 6=hh_closed, 7=hh_pedal, 8=hh_open, 9=ride, 10=shaker, 11=tom, 12=perc_high`).
+- **`_acstyle`** (20,824 B): `uint32_t count (100)` + `uint32_t offset[100]` + 100 rhythm event streams of `uint16_t` words at **120 PPQN**:
+  - `0x0000..0x7FFF`: delta wait in ticks (`60` = 8th note, `30` = 16th note, `480` = 1 bar of 4/4)
+  - `0x8000..0xEFFF`: hit — bits `[14:8]` = tone index (`0..12`), bits `[6:0]` = velocity (`1..127`)
+  - `0xFFFF`: end of pattern (loops while playing; max `STYLE_BUFFLEN = 400` events per pattern)
+
+### How to Edit Samples & Patterns (`Tools/drum_tool.py`)
+
+```bash
+# 1. Inspect all 13 kit samples and (optionally) all 100 rhythm patterns
+python3 Tools/drum_tool.py info --all-styles
+
+# 2. Unpack all 13 WAV samples + 100 editable JSON patterns
+python3 Tools/drum_tool.py unpack --out /tmp/drum_kit
+
+# 3. Edit any pattern in the interactive terminal step-sequencer
+python3 Tools/drum_tool.py edit /tmp/drum_kit/patterns/00_8Beat_1.json
+
+# 4. Preview any built-in or edited pattern as a playable WAV on your computer
+python3 Tools/drum_tool.py render --style 0 --bpm 120 --loops 2 --out /tmp/preview.wav
+python3 Tools/drum_tool.py render --pattern-json /tmp/drum_kit/patterns/00_8Beat_1.json --bpm 120 --out /tmp/preview.wav
+
+# 5. Or edit patterns in your favorite DAW via Standard MIDI Files (.mid, Ch 10 GM Drums)
+python3 Tools/drum_tool.py export-midi --style 0 --bpm 120 --out /tmp/8beat.mid
+python3 Tools/drum_tool.py import-midi --style 0 --midi /tmp/custom_groove.mid \
+    --out Components/Drum/drum_data.c --update-header Components/Drum/drum.h
+
+# 6. Replace a single drum sample with any PCM/float WAV (auto-resamples to 44.1 kHz)
+python3 Tools/drum_tool.py replace-sample --tone 1 --wav my_808_kick.wav --normalize \
+    --out Components/Drum/drum_data.c --update-header Components/Drum/drum.h
+
+# 7. Or repack an entire edited folder back into Components/Drum/drum_data.c + drum.h
+python3 Tools/drum_tool.py pack /tmp/drum_kit \
+    --out Components/Drum/drum_data.c --update-header Components/Drum/drum.h
+
+# 8. Rebuild and pack the USB firmware image
+make -j$(nproc) pack
+```
+
+---
+
+## 7. Safety Guidelines
 
 1. **Always repack with `Tools/pack_usb.py`**: Never hand-splice `MainDSP.bin` into a `FRMW` file without running `pack_usb.py`, because `dsp_usb_segment()` applies mandatory `0xFF` alignment padding required by the stock bootloader's 90-byte USB updater protocol.
 2. **Never overwrite the original `Tools/Bin/SysWavIR.bin` or `Tools/Bin/SysBank.bin` during experiments**: Write hacked files to a temporary path and pass `--ir <file>` / `--bank <file>` to `Tools/pack_usb.py`.
