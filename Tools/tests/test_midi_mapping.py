@@ -67,6 +67,86 @@ int main(void) {
     assert(MidiGetBlockEffectCount(9) == 0);   /* Out of range */
     assert(MidiGetBlockEffectCount(127) == 0); /* Out of range */
 
+    /* 5. MIDI 1.0 Stream Parser (Running Status + Interleaved Real-Time + SysEx) */
+    {
+        MidiStreamParser_t p;
+        uint8_t msg[3];
+        uint8_t len = 0;
+
+        MidiStreamParserInit(&p);
+
+        /* CC on Ch 1 (B0 66 02) with interleaved MIDI Clock (F8) mid-message */
+        assert(MidiStreamParserFeed(&p, 0xB0, msg, &len) == 0);
+        assert(MidiStreamParserFeed(&p, 0x66, msg, &len) == 0);
+        assert(MidiStreamParserFeed(&p, 0xF8, msg, &len) == 1);
+        assert(len == 1 && msg[0] == 0xF8);
+        assert(MidiStreamParserFeed(&p, 0x02, msg, &len) == 1);
+        assert(len == 3 && msg[0] == 0xB0 && msg[1] == 0x66 && msg[2] == 0x02);
+
+        /* Running Status second CC without repeating 0xB0 */
+        assert(MidiStreamParserFeed(&p, 0x67, msg, &len) == 0);
+        assert(MidiStreamParserFeed(&p, 0x0A, msg, &len) == 1);
+        assert(len == 3 && msg[0] == 0xB0 && msg[1] == 0x67 && msg[2] == 0x0A);
+
+        /* 2-byte Program Change + Running Status */
+        assert(MidiStreamParserFeed(&p, 0xC2, msg, &len) == 0);
+        assert(MidiStreamParserFeed(&p, 0x05, msg, &len) == 1);
+        assert(len == 2 && msg[0] == 0xC2 && msg[1] == 0x05);
+        assert(MidiStreamParserFeed(&p, 0x06, msg, &len) == 1);
+        assert(len == 2 && msg[0] == 0xC2 && msg[1] == 0x06);
+
+        /* SysEx skipped & cancels Running Status (Real-Time still passes through!) */
+        assert(MidiStreamParserFeed(&p, 0xF0, msg, &len) == 0);
+        assert(MidiStreamParserFeed(&p, 0x21, msg, &len) == 0);
+        assert(MidiStreamParserFeed(&p, 0xFA, msg, &len) == 1);
+        assert(len == 1 && msg[0] == 0xFA);
+        assert(MidiStreamParserFeed(&p, 0xF7, msg, &len) == 0);
+        /* Stray data byte after SysEx ignored because running_status was cleared */
+        assert(MidiStreamParserFeed(&p, 0x10, msg, &len) == 0);
+    }
+
+    /* 6. MIDI Beat Clock (24 PPQN) BPM Estimator */
+    {
+        MidiClockTracker_t clk;
+        uint8_t bpm = 0;
+        uint32_t t = 1000;
+        uint8_t i;
+
+        MidiClockInit(&clk);
+
+        /* 120 BPM = 500 ms per 24 ticks (~20.833 ms/tick) */
+        assert(MidiClockOnTick(&clk, t, &bpm) == 0);
+        for (i = 1; i < 24; i++) {
+            assert(MidiClockOnTick(&clk, t + (uint32_t)((i * 500U) / 24U), &bpm) == 0);
+        }
+        assert(MidiClockOnTick(&clk, t + 500U, &bpm) == 1);
+        assert(bpm == 120U);
+
+        /* Next steady 120 BPM quarter should NOT spam redundant updates */
+        t += 500U;
+        for (i = 1; i < 24; i++) {
+            assert(MidiClockOnTick(&clk, t + (uint32_t)((i * 500U) / 24U), &bpm) == 0);
+        }
+        assert(MidiClockOnTick(&clk, t + 500U, &bpm) == 0);
+
+        /* Fast lock when jumping to 150 BPM (400 ms per quarter) */
+        t += 500U;
+        for (i = 1; i < 24; i++) {
+            assert(MidiClockOnTick(&clk, t + (uint32_t)((i * 400U) / 24U), &bpm) == 0);
+        }
+        assert(MidiClockOnTick(&clk, t + 400U, &bpm) == 1);
+        assert(bpm == 150U);
+
+        /* Stale gap (> 2000 ms) resets cleanly without false low BPM */
+        t += 400U + 3000U;
+        assert(MidiClockOnTick(&clk, t, &bpm) == 0);
+        for (i = 1; i < 24; i++) {
+            assert(MidiClockOnTick(&clk, t + (uint32_t)((i * 600U) / 24U), &bpm) == 0);
+        }
+        assert(MidiClockOnTick(&clk, t + 600U, &bpm) == 1);
+        assert(bpm == 100U);
+    }
+
     printf("midi_mapping tests passed\n");
     return 0;
 }

@@ -459,6 +459,7 @@ typedef __PACKED_STRUCT{
 
 	#define EQ_PARA_SIZE			8
 	#define GLOBAL_MAX				17
+	#define GLOBAL_MIDI_CLOCK_SYNC_OFF	17 /* Reserve[17]: 0 = MIDI Clock Sync ON (default), 1 = OFF */
 
 	uint16_t Reserve[20];
 

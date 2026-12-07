@@ -8,7 +8,7 @@ Ampero Mini enumerates over its USB-C port as a class-compliant USB MIDI device 
 
 On factory/first boot, the firmware defaults to **Omni mode (`USBMIDI_CH = 0`)**, accepting MIDI messages on **all channels 1–16**. When set to `1..16`, only messages on that exact 1-based MIDI channel are accepted. Changes are persisted to external Flash (`GlobalSave()`).
 
-You can configure the MIDI receive channel in **two ways** over USB-C:
+You can configure the MIDI receive channel in **three ways**:
 
 ### Option A — Specific MIDI CC Command (`CC 90`)
 
@@ -38,6 +38,14 @@ SysEx messages have no channel nibble, so a remote USB app can **always** query 
   ```text
   F0 21 25 7F 4D 50 2D 32 12 00 02 06 02 <CH> F7
   ```
+
+### Option C — On-Device Touchscreen Menu (`Global → USB → Page 2`)
+
+Open **Global Settings → USB → `>` (Page 2)**:
+- **MIDI CH**: Select **`Omni`** or **`1..16`** (tap left/right, drag slider, or turn the main encoder; saved to Flash automatically).
+- **MIDI CLK**: Toggle MIDI Beat Clock & Start/Stop sync **`ON`** / **`OFF`** (default `ON`, saved to Flash automatically).
+
+> **DIY Hardware MIDI IN Jack**: Want a physical 3.5 mm TRS or 5-pin DIN MIDI IN jack inside the Ampero Mini? See [Docs/MIDI_HARDWARE_MOD.md](MIDI_HARDWARE_MOD.md) for the free-pin audit (`LPUART8_RX` on `GPIO_SD_B0_05` / ball `J2`, or `LPUART4_RX` on `GPIO_SD_B1_01` / ball `M5`), 3.3 V optocoupler schematic, BOM, and `make MIDI_IN_HW_ENABLED=1 pack` build instructions.
 
 ---
 
@@ -130,6 +138,7 @@ These controls use the MIDI 1.0 Undefined range (`CC 102..119`) so they do not c
 | **78 / 79** | `0x4E / 0x4F` | Drum Tempo High / Low | `CC 78`: `val + 128` (`128..250` BPM); `CC 79`: `40..127` BPM |
 | **85 / 86 / 87** | `0x55 / 0x56 / 0x57` | CTRL 1 / 2 / 3 Switch | Any value (triggers CTRL 1–3 footswitch action) |
 | **90** *(new)* | `0x5A` | **Set MIDI Receive Channel** | `0` = Omni, `1..16` = Channel 1–16 (saved to Flash) |
+| **91** *(new)* | `0x5B` | **MIDI Clock Sync ON/OFF** | `0..63` = OFF, `64..127` = ON (saved to Flash) |
 | **102** *(new)* | `0x66` | **Select Active Block** | `0..8` (`FX1..REVB`) |
 | **103** *(new)* | `0x67` | **Select Active Block Effect** | `0..(N-1)` |
 | **104** *(new)* | `0x68` | **Active Block Bypass** | `0..63` = OFF, `64..127` = ON |
@@ -137,7 +146,20 @@ These controls use the MIDI 1.0 Undefined range (`CC 102..119`) so they do not c
 
 ---
 
-## 5. Practical Examples
+## 5. MIDI Beat Clock & Transport Sync (`0xF8` / `0xFA` / `0xFB` / `0xFC`)
+
+Supported identically over both **USB-C MIDI** (USB-MIDI CIN `0x0F`) and optional **Hardware UART MIDI IN** (`MIDI_IN_HW_ENABLED=1`) whenever **MIDI CLK** is enabled (`ON` by default; toggle on-screen via `Global → USB → Page 2` or via `CC 91`):
+
+| Byte | Message | Behavior on Ampero Mini |
+| :---: | :--- | :--- |
+| `0xF8` | **MIDI Timing Clock** (24 PPQN) | Measures 24-tick quarter-note interval with jitter smoothing and 2 s stale-timeout reset; updates Tap Tempo (`40..250 BPM`) only when BPM changes |
+| `0xFA` | **MIDI Start** | Resets clock phase and starts the Drum Machine (`DrumONOFF(1)`) |
+| `0xFB` | **MIDI Continue** | Resets clock phase and starts the Drum Machine (`DrumONOFF(1)`) |
+| `0xFC` | **MIDI Stop** | Resets clock phase and stops the Drum Machine (`DrumONOFF(0)`) |
+
+---
+
+## 6. Practical Examples
 
 ### Linux (`amidi`)
 

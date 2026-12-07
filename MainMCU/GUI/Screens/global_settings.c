@@ -459,6 +459,26 @@ void GlobalDataChangeFunc(uint8_t DataIndex,uint8_t Flag)
 				GetUSBAudioRecSelect(1, &RecSelect);
 				SetUSBAudioRecSelect(1, !RecSelect);
 			}
+			else
+			{
+				uint16_t midiCh = 0;
+				GetUSBMIDI_CH(&midiCh);
+				if (Flag == 1)
+				{
+					if (midiCh > 0)
+					{
+						midiCh--;
+					}
+				}
+				else if (Flag == 2)
+				{
+					if (midiCh < 16)
+					{
+						midiCh++;
+					}
+				}
+				SetUSBMIDI_CH(midiCh);
+			}
 		}
 		else if (DataIndex == KONB3_INDEX)
 		{
@@ -480,6 +500,12 @@ void GlobalDataChangeFunc(uint8_t DataIndex,uint8_t Flag)
 					}
 				}
 				SetUSB_INGain(Gain);
+			}
+			else
+			{
+				uint16_t clkSync = 1;
+				GetMidiClockSync(&clkSync);
+				SetMidiClockSync(!clkSync);
 			}
 		}
 		break;
@@ -979,6 +1005,15 @@ static void _cbDialog(WM_MESSAGE * pMsg)
 					}
 					SetUSBAudioRecSelect(1, RecSelect);
 				}
+				else
+				{
+					uint16_t midiCh = (uint16_t)((16U * (uint32_t)pMsg->Data.v + 50U) / 100U);
+					if (midiCh > 16U)
+					{
+						midiCh = 16U;
+					}
+					SetUSBMIDI_CH(midiCh);
+				}
 			}
 			else if (FocusIndex == KONB3_INDEX)
 			{
@@ -986,6 +1021,10 @@ static void _cbDialog(WM_MESSAGE * pMsg)
 				{
 					Gain = 40 * pMsg->Data.v / 100;
 					SetUSB_INGain(Gain);
+				}
+				else
+				{
+					SetMidiClockSync((pMsg->Data.v > 50) ? 1U : 0U);
 				}
 			}
 			break;
@@ -1372,19 +1411,34 @@ void GlobalWork1ms(void)
 				PROGBAR_SetText(hItem, dB[Gain]);
 				PROGBAR_SetTextColor(hItem, 0, SetUserColor(COLOR_TEXT_LIGHT));
 
-				hItem = WM_GetDialogItem(hWinGlobalWork, ID_TEXT_2);
-				TEXT_SetText(hItem, " ");
+				{
+					uint16_t midiCh = 0;
+					uint16_t clkSync = 1;
+					GetUSBMIDI_CH(&midiCh);
+					if (midiCh > 16U)
+					{
+						midiCh = 0U;
+					}
+					GetMidiClockSync(&clkSync);
 
-				hItem = WM_GetDialogItem(hWinGlobalWork, ID_PROGBAR_1);
-				PROGBAR_SetValue(hItem, 0);
-				PROGBAR_SetText(hItem, "");
+					hItem = WM_GetDialogItem(hWinGlobalWork, ID_TEXT_2);
+					TEXT_SetText(hItem, "MIDI CH");
 
-				hItem = WM_GetDialogItem(hWinGlobalWork, ID_TEXT_3);
-				TEXT_SetText(hItem, " ");
+					hItem = WM_GetDialogItem(hWinGlobalWork, ID_PROGBAR_1);
+					PROGBAR_SetMinMax(hItem, 0, 16);
+					PROGBAR_SetValue(hItem, midiCh);
+					PROGBAR_SetText(hItem, ch[midiCh]);
+					PROGBAR_SetTextColor(hItem, 0, SetUserColor(COLOR_TEXT_LIGHT));
 
-				hItem = WM_GetDialogItem(hWinGlobalWork, ID_PROGBAR_2);
-				PROGBAR_SetValue(hItem, 0);
-				PROGBAR_SetText(hItem, "");
+					hItem = WM_GetDialogItem(hWinGlobalWork, ID_TEXT_3);
+					TEXT_SetText(hItem, "MIDI CLK");
+
+					hItem = WM_GetDialogItem(hWinGlobalWork, ID_PROGBAR_2);
+					PROGBAR_SetMinMax(hItem, 0, 1);
+					PROGBAR_SetValue(hItem, clkSync);
+					PROGBAR_SetText(hItem, clkSync ? LoadString(STATIC_STR_ON) : LoadString(STATIC_STR_OFF));
+					PROGBAR_SetTextColor(hItem, 0, SetUserColor(COLOR_TEXT_LIGHT));
+				}
 			}
 		}
 		break;

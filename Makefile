@@ -22,6 +22,16 @@ PYTHON        ?= python3
 # Optimization level (override with OPT=-O2 or OPT=-Os)
 OPT           ?= -Os
 
+# Optional DIY hardware UART MIDI IN (0 = USB-C MIDI only, 1 = enable LPUART RX)
+# MIDI_IN_HW_PORT: 8 = LPUART8_RX on GPIO_SD_B0_05 (ball J2, default), 4 = LPUART4_RX on GPIO_SD_B1_01 (ball M5)
+MIDI_IN_HW_ENABLED ?= 0
+MIDI_IN_HW_PORT    ?= 8
+
+MCU_EXTRA_DEFINES :=
+ifeq ($(MIDI_IN_HW_ENABLED),1)
+MCU_EXTRA_DEFINES += -DMIDI_IN_HW_ENABLED=1 -DMIDI_IN_HW_PORT=$(MIDI_IN_HW_PORT)
+endif
+
 # Common ARM Cortex-M7 (i.MX RT1052, single-precision FPv5) flags
 # ABI matches prebuilt ARMCC .lib archives: hard-fp SP-only, short enums
 ARCH_FLAGS := \
@@ -199,7 +209,7 @@ $(MCU_LD): $(MCU_LD_TMPL) MainMCU/Project/Memory/memory_layout.h
 
 $(MCU_BUILD_DIR)/obj/%.o: %.c
 	@mkdir -p $(dir $@)
-	$(CC) $(COMMON_CFLAGS) $(MCU_DEFINES) $(MCU_INCLUDES) -c $< -o $@
+	$(CC) $(COMMON_CFLAGS) $(MCU_DEFINES) $(MCU_EXTRA_DEFINES) $(MCU_INCLUDES) -c $< -o $@
 
 $(MCU_BUILD_DIR)/obj/%.o: %.S
 	@mkdir -p $(dir $@)
