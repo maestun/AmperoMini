@@ -3812,6 +3812,17 @@ void GetBpmSync(uint16_t *BpmSync)
 	*BpmSync = HardwareParamter.GlobalPara.Reserve[GLOBAL_BPM_SYNC];
 }
 
+void SetMidiClockSync(uint16_t onoff)
+{
+	HardwareParamter.GlobalPara.Reserve[GLOBAL_MIDI_CLOCK_SYNC_OFF] = (onoff != 0U) ? 0U : 1U;
+	GlobalSave();
+}
+
+void GetMidiClockSync(uint16_t *onoff)
+{
+	*onoff = (HardwareParamter.GlobalPara.Reserve[GLOBAL_MIDI_CLOCK_SYNC_OFF] == 0U) ? 1U : 0U;
+}
+
 PresetPara_t PresetParaTemp_FSrestore;
 
 uint8_t PresetParaBK(void)

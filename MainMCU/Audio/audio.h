@@ -244,6 +244,8 @@ void SetSkin(uint16_t Skintype);
 void GetSkin(uint16_t *Skintype);
 void SetBpmSync(uint16_t BpmSync);
 void GetBpmSync(uint16_t *BpmSync);
+void SetMidiClockSync(uint16_t onoff);
+void GetMidiClockSync(uint16_t *onoff);
 void  SetSleepTime(uint16_t SleepTime);
 uint16_t GetSleepTime(void);
 

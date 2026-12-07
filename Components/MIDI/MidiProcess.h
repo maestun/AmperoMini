@@ -23,4 +23,6 @@ uint8_t MidiCmdOUTProcess(uint8_t * Message);
 
 uint8_t UART_MidiCmdOUTProcess(uint8_t * Message);
 
+void MidiDispatchRaw(const uint8_t *msg, uint8_t len);
+
 #endif

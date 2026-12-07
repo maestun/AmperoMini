@@ -2502,6 +2502,11 @@
               <FileType>1</FileType>
               <FilePath>..\..\Drivers\UART\UARTMidi.c</FilePath>
             </File>
+            <File>
+              <FileName>MidiHwIn.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Drivers\UART\MidiHwIn.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>

@@ -28,7 +28,7 @@
 - [Linux / macOS 开源构建指南](Docs/BUILD.md)
 - [高层架构总览](Docs/ARCHITECTURE.md)
 - [固件底层实现详解](Docs/FIRMWARE_INTERNALS.md)
-- [USB-C MIDI 控制参考](Docs/MIDI.md)
+- [USB-C MIDI 控制参考](Docs/MIDI.md) · [DIY 硬件 MIDI IN 改装指南](Docs/MIDI_HARDWARE_MOD.md)
 - [依赖校验清单](Docs/mcu-local-dependencies.sha256)
 
 ### 依赖说明
@@ -92,7 +92,7 @@ This repository makes the two Keil application projects and the USB firmware pac
 - [Linux & macOS Open-Source Build Guide](Docs/BUILD.md)
 - [High-Level Technical Architecture](Docs/ARCHITECTURE.md)
 - [Detailed Low-Level Firmware Internals](Docs/FIRMWARE_INTERNALS.md)
-- [USB-C MIDI Reference](Docs/MIDI.md)
+- [USB-C MIDI Reference](Docs/MIDI.md) · [DIY Hardware MIDI IN Mod Guide](Docs/MIDI_HARDWARE_MOD.md)
 - [Dependency Checksums](Docs/mcu-local-dependencies.sha256)
 
 ### Dependencies

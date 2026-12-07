@@ -2281,6 +2281,10 @@ void CCControlDeal(MidiCmd_t *midiCmd)
 			}
 			break;
 
+		case MIDI_CC_CLOCK_SYNC:
+			SetMidiClockSync((controlValue >= 64U) ? 1U : 0U);
+			break;
+
 		case MIDI_CC_SELECT_BLOCK:
 			if (controlValue < MIDI_BLOCK_COUNT)
 			{

@@ -185,6 +185,14 @@ static uint8_t const *MIDI_OUT_rd(uint16_t *len)
 				return NULL;
 			}
         }
+        else if(usb_midi_out_buff[usb_midi_out_rd] >= 0xf8 && usb_midi_out_buff[usb_midi_out_rd] <= 0xfe)
+        {
+            midi_dat[0] = usb_midi_out_buff[usb_midi_out_rd++];
+            if(usb_midi_out_rd>=USB_MIDI_OUT_BUFF)
+                usb_midi_out_rd=0;
+            *len = 1;
+            return midi_dat;
+        }
         else if(usb_midi_out_buff[usb_midi_out_rd] == 0xff)
         {
             *len = 2 + 1 + usb_midi_out_buff[usb_midi_out_rd+2];
@@ -548,9 +556,18 @@ void USBMIDI_Decode(uint8_t *wMIDI, uint16_t len)
 
             midi_out_temp_wr=0;
         }
+        else if(cin == 0x0f)
+        {
+            uint8_t rt = wMIDI[i + 1U];
+            if((rt >= 0xf8U) && (rt <= 0xfeU))
+            {
+                MIDI_OUT_wr(&rt, 1U);
+            }
+            i += 4U;
+        }
         else
         {
-            /* Unhandled 4-byte USB-MIDI Event Packet (e.g. 0x0F realtime clock/sensing): stay 4-byte aligned. */
+            /* Unhandled 4-byte USB-MIDI Event Packet: stay 4-byte aligned. */
             i += 4U;
         }
     }

@@ -13,6 +13,8 @@
 #include "MemoryAllocationFunDeclar.h"
 
 #include "UARTMidi.h"
+#include "MidiHwIn.h"
+#include "MidiProcess.h"
 #include "adc_sampling.h"
 #include "key.h"
 #include "encoder.h"
@@ -107,6 +109,8 @@ int main(void)
 	Timer4DrumInit(500);
 
 	USBMIDI_Init();
+	MidiProcessInit();
+	MidiHwIn_Init();
 	USB_APPInit();
 
 	AudioCS4272Init(SAMP_FREQ_44_1KHZ, 0);
@@ -133,6 +137,7 @@ int main(void)
 		USB_Volume_GainCalculate();
 		MIDI_IN_EncodingSend();
 		MIDI_OUT_Process();
+		MidiHwIn_Poll();
 		if(HardwareParamter.SleepTime != 0)
 		{
 			if((HardwareParamter.sleep_time_cnt >= HardwareParamter.SleepTime))

@@ -16,7 +16,20 @@
 
 /* Basic MIDI CC control map (zero conflict with stock Hotone CCs 0..88). */
 #define MIDI_CC_SET_CHANNEL      90U  /* 0 = Omni (all channels), 1..16 = Channel 1..16 (saved to Flash) */
+#define MIDI_CC_CLOCK_SYNC       91U  /* 0..63 = MIDI Clock Sync OFF, 64..127 = ON (saved to Flash) */
 #define MIDI_MAX_CHANNEL         16U
+
+/* MIDI Real-Time status bytes */
+#define MIDI_RT_CLOCK           0xF8U
+#define MIDI_RT_START           0xFAU
+#define MIDI_RT_CONTINUE        0xFBU
+#define MIDI_RT_STOP            0xFCU
+#define MIDI_RT_ACTIVE_SENSE    0xFEU
+
+/* MIDI Clock BPM bounds (matches MidiSetTempo clamp 40..250 BPM) */
+#define MIDI_CLOCK_MIN_BPM       40U
+#define MIDI_CLOCK_MAX_BPM      250U
+#define MIDI_CLOCK_TIMEOUT_MS  2000U
 
 #define MIDI_CC_SELECT_BLOCK    102U  /* 0=FX1, 1=FX2, 2=AMP, 3=NR, 4=CAB, 5=EQ, 6=FX3, 7=DLY, 8=REVB */
 #define MIDI_CC_SELECT_EFFECT   103U  /* 0..(block_count-1): select effect model in active block */
@@ -97,6 +110,213 @@ static inline uint16_t MidiScaleCC7ToParam(uint8_t cc_val, uint16_t min_val, uin
 	span = (uint32_t)(max_val - min_val);
 	scaled = ((uint32_t)cc_val * span + 63U) / 127U;
 	return (uint16_t)(min_val + scaled);
+}
+
+/* ------------------------------------------------------------------------- */
+/* MIDI 1.0 Byte-Stream Parser (Running Status + Interleaved Real-Time)      */
+/* ------------------------------------------------------------------------- */
+
+typedef struct
+{
+	uint8_t running_status;
+	uint8_t expected_len;
+	uint8_t data_idx;
+	uint8_t in_sysex;
+	uint8_t data[2];
+} MidiStreamParser_t;
+
+static inline void MidiStreamParserInit(MidiStreamParser_t *p)
+{
+	p->running_status = 0U;
+	p->expected_len = 0U;
+	p->data_idx = 0U;
+	p->in_sysex = 0U;
+	p->data[0] = 0U;
+	p->data[1] = 0U;
+}
+
+static inline uint8_t MidiChannelMsgDataLen(uint8_t status)
+{
+	switch (status & 0xF0U)
+	{
+	case 0xC0U: /* Program Change */
+	case 0xD0U: /* Channel Pressure */
+		return 1U;
+	case 0x80U: /* Note Off */
+	case 0x90U: /* Note On */
+	case 0xA0U: /* Poly Pressure */
+	case 0xB0U: /* Control Change */
+	case 0xE0U: /* Pitch Bend */
+		return 2U;
+	default:
+		return 0U;
+	}
+}
+
+/* Feeds one MIDI 1.0 byte. Returns 1 when a complete 1-byte Real-Time (0xF8..0xFF)
+ * or 2/3-byte channel voice message is written to out_msg[0..*out_len-1]. */
+static inline uint8_t MidiStreamParserFeed(MidiStreamParser_t *p, uint8_t byte,
+                                           uint8_t out_msg[3], uint8_t *out_len)
+{
+	/* System Real-Time (0xF8..0xFF): 1-byte, may interleave anywhere without disturbing state */
+	if (byte >= 0xF8U)
+	{
+		out_msg[0] = byte;
+		*out_len = 1U;
+		return 1U;
+	}
+
+	/* Status byte (0x80..0xF7) */
+	if ((byte & 0x80U) != 0U)
+	{
+		if (byte == 0xF0U)
+		{
+			/* SysEx start cancels running status */
+			p->in_sysex = 1U;
+			p->running_status = 0U;
+			p->expected_len = 0U;
+			p->data_idx = 0U;
+			return 0U;
+		}
+		if (byte == 0xF7U)
+		{
+			p->in_sysex = 0U;
+			p->running_status = 0U;
+			p->expected_len = 0U;
+			p->data_idx = 0U;
+			return 0U;
+		}
+		if (byte >= 0xF1U)
+		{
+			/* System Common (MTC/SPP/SongSel/TuneReq) cancels running status */
+			p->in_sysex = 0U;
+			p->running_status = 0U;
+			p->expected_len = 0U;
+			p->data_idx = 0U;
+			return 0U;
+		}
+
+		/* Channel Voice status (0x80..0xEF) */
+		p->in_sysex = 0U;
+		p->running_status = byte;
+		p->expected_len = MidiChannelMsgDataLen(byte);
+		p->data_idx = 0U;
+		return 0U;
+	}
+
+	/* Data byte (0x00..0x7F) */
+	if (p->in_sysex || (p->running_status == 0U) || (p->expected_len == 0U))
+	{
+		return 0U;
+	}
+
+	p->data[p->data_idx++] = byte;
+	if (p->data_idx >= p->expected_len)
+	{
+		out_msg[0] = p->running_status;
+		out_msg[1] = p->data[0];
+		out_msg[2] = (p->expected_len >= 2U) ? p->data[1] : 0U;
+		*out_len = (uint8_t)(1U + p->expected_len);
+		p->data_idx = 0U; /* keep running_status for subsequent Running Status messages */
+		return 1U;
+	}
+
+	return 0U;
+}
+
+/* ------------------------------------------------------------------------- */
+/* MIDI Beat Clock (0xF8, 24 PPQN) -> Smoothed BPM Estimator                 */
+/* ------------------------------------------------------------------------- */
+
+typedef struct
+{
+	uint32_t quarter_start_ms;
+	uint32_t last_tick_ms;
+	uint8_t  tick_count;
+	uint8_t  has_start;
+	uint8_t  last_bpm;
+	uint8_t  smoothed_bpm;
+} MidiClockTracker_t;
+
+static inline void MidiClockInit(MidiClockTracker_t *clk)
+{
+	clk->quarter_start_ms = 0U;
+	clk->last_tick_ms = 0U;
+	clk->tick_count = 0U;
+	clk->has_start = 0U;
+	clk->last_bpm = 0U;
+	clk->smoothed_bpm = 0U;
+}
+
+static inline void MidiClockResetPhase(MidiClockTracker_t *clk)
+{
+	clk->tick_count = 0U;
+	clk->has_start = 0U;
+}
+
+/* Call on every 0xF8 clock byte with a 1 ms monotonic timestamp.
+ * Returns 1 and writes *out_bpm (40..250) whenever the locked BPM updates. */
+static inline uint8_t MidiClockOnTick(MidiClockTracker_t *clk, uint32_t now_ms, uint8_t *out_bpm)
+{
+	if (!clk->has_start || ((uint32_t)(now_ms - clk->last_tick_ms) > MIDI_CLOCK_TIMEOUT_MS))
+	{
+		clk->quarter_start_ms = now_ms;
+		clk->last_tick_ms = now_ms;
+		clk->tick_count = 0U;
+		clk->has_start = 1U;
+		return 0U;
+	}
+
+	clk->last_tick_ms = now_ms;
+	clk->tick_count++;
+
+	if (clk->tick_count >= 24U)
+	{
+		uint32_t quarter_ms = (uint32_t)(now_ms - clk->quarter_start_ms);
+		uint32_t bpm;
+		uint8_t next_bpm;
+
+		clk->quarter_start_ms = now_ms;
+		clk->tick_count = 0U;
+
+		/* Reject impossible intervals (< 240 ms = 250 BPM, > 1500 ms = 40 BPM) with small margin */
+		if ((quarter_ms < 200U) || (quarter_ms > 1800U))
+		{
+			return 0U;
+		}
+
+		bpm = (60000U + (quarter_ms / 2U)) / quarter_ms;
+		if (bpm < MIDI_CLOCK_MIN_BPM) bpm = MIDI_CLOCK_MIN_BPM;
+		if (bpm > MIDI_CLOCK_MAX_BPM) bpm = MIDI_CLOCK_MAX_BPM;
+
+		if (clk->smoothed_bpm == 0U)
+		{
+			next_bpm = (uint8_t)bpm;
+		}
+		else
+		{
+			/* Fast lock on large tempo jumps (>= 4 BPM), 50/50 smoothing on small jitter */
+			uint32_t diff = (bpm > clk->smoothed_bpm)
+			              ? (bpm - clk->smoothed_bpm)
+			              : (clk->smoothed_bpm - bpm);
+			next_bpm = (diff >= 4U)
+			         ? (uint8_t)bpm
+			         : (uint8_t)((bpm + clk->smoothed_bpm + 1U) / 2U);
+		}
+		clk->smoothed_bpm = next_bpm;
+
+		if (next_bpm != clk->last_bpm)
+		{
+			clk->last_bpm = next_bpm;
+			if (out_bpm)
+			{
+				*out_bpm = next_bpm;
+			}
+			return 1U;
+		}
+	}
+
+	return 0U;
 }
 
 #endif
