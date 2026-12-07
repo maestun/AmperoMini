@@ -4,6 +4,7 @@
  */
 
 #include "preset_edit_screen.h"
+#include "dsp_overload_warning.h"
 #include "SWIPELIST.h"
 
 static uint8_t is_swipelist_slide = 0;
@@ -90,6 +91,7 @@ extern GUI_CONST_STORAGE GUI_BITMAP bmTempo_Volume_RUSSIA;
 #define ID_SWIPELIST_0 (GUI_ID_USER + 0x31)
 #define ID_BUTTON_WARN (GUI_ID_USER + 0x33)
 #define ID_TEXT_OVER (GUI_ID_USER + 0x34)
+#define ID_TEXT_DSP (GUI_ID_USER + 0x35)
 
 #define MY_MESSAGE_1 (WM_USER + 0)
 #define MY_MESSAGE_2 (WM_USER + 1)
@@ -242,7 +244,8 @@ static const GUI_WIDGET_CREATE_INFO _aDialogCreate[] =
 	{BUTTON_CreateIndirect, "", ID_BUTTON_13, 306, 387, 188, 70, 0, 0x0, 0},
 	{BUTTON_CreateIndirect, "", ID_BUTTON_MOVE, 24,  92,  140, 122, 0, 0x0,  0 },
 
-	{TEXT_CreateIndirect, "", ID_TEXT_0, 167, 8, 465, 80, 0, 0x64, 0},
+	{TEXT_CreateIndirect, "", ID_TEXT_0, 167, 8, 330, 80, 0, 0x64, 0},
+	{TEXT_CreateIndirect, "", ID_TEXT_DSP, 502, 12, 126, 56, 0, 0x0, 0},
 	{TEXT_CreateIndirect, " ", ID_TEXT_1, 545, 371, 220, 34, 0, 0x64, 0},
 	{TEXT_CreateIndirect, " ", ID_TEXT_2, 550, 414, 220, 50, 0, 0x0, 0},
 	{TEXT_CreateIndirect, "", ID_TEXT_3, 35, 371, 220, 34, 0, 0x0, 0},
@@ -263,7 +266,8 @@ static const GUI_WIDGET_CREATE_INFO _aDialogCreate1[] =
 	{BUTTON_CreateIndirect, "", ID_BUTTON_5, 11, 369, 86, 106, 0, 0x0, 0},
 	{BUTTON_CreateIndirect, "", ID_BUTTON_6, 703, 369, 86, 106, 0, 0x0, 0},
 
-	{TEXT_CreateIndirect, "", ID_TEXT_0, 167, 8, 465, 80, 0, 0x64, 0},
+	{TEXT_CreateIndirect, "", ID_TEXT_0, 167, 8, 330, 80, 0, 0x64, 0},
+	{TEXT_CreateIndirect, "", ID_TEXT_DSP, 502, 12, 126, 56, 0, 0x0, 0},
 	{TEXT_CreateIndirect, "", ID_TEXT_1, 392, 93, 282, 32, 0, 0x64, 0},
 	{TEXT_CreateIndirect, "", ID_TEXT_2, 98, 370, 200, 50, 0, 0x64, 0},
 	{TEXT_CreateIndirect, "", ID_TEXT_3, 300, 370, 200, 50, 0, 0x64, 0},
@@ -1155,6 +1159,9 @@ static void _cbDialog(WM_MESSAGE *pMsg)
 		TEXT_SetTextColor(hItem, SetUserColor(COLOR_TEXT_LIGHT));
 		TEXT_SetFont(hItem, &GUI_Fontmp100ENCNRegular34);
 
+		hItem = WM_GetDialogItem(pMsg->hWin, ID_TEXT_DSP);
+		DspLoadWidgetInit(hItem);
+
 		hItem = WM_GetDialogItem(pMsg->hWin, ID_TEXT_1);
 		TEXT_SetTextColor(hItem, SetUserColor(COLOR_TEXT_LIGHT));
 		TEXT_SetText(hItem, LoadString(STATIC_STR_EFFECT_TYPE));
@@ -1627,6 +1634,9 @@ static void _cbDialog1(WM_MESSAGE *pMsg)
 		TEXT_SetFont(hItem, &GUI_Fontmp100ENCNRegular34);		
 		TEXT_SetText(hItem, LoadString(STATIC_STR_SYSOVERLOAD_A));
 		WM_HideWindow(hItem);
+
+		hItem = WM_GetDialogItem(pMsg->hWin, ID_TEXT_DSP);
+		DspLoadWidgetInit(hItem);
 
 		for (int i = 0; i < algorCun[AlgorEditId]; i++)
 		{
@@ -2351,6 +2361,8 @@ void EdatWork1ms(void)
 		}
 
 		EditRedrawFlag = 0;
+		hItem = WM_GetDialogItem(hWinEditWork, ID_TEXT_DSP);
+		DspLoadWidgetUpdate(hItem);
 		if (ModuleTouchMoveFlag != MODULE_ON_MOVING)
 		{
 			EditTouchUserFunc(&EDAT_State);
@@ -2415,6 +2427,8 @@ void EdatWork1ms(void)
 					hItem = WM_GetDialogItem(hWinEditWork, ID_TEXT_1);
 					WM_HideWindow(hItem);
 					hItem = WM_GetDialogItem(hWinEditWork, ID_TEXT_2);
+					WM_HideWindow(hItem);
+					hItem = WM_GetDialogItem(hWinEditWork, ID_TEXT_DSP);
 					WM_HideWindow(hItem);
 
 					uint8_t moveModuleFocusIndex = EditMainFocusIndex-2;
@@ -2528,6 +2542,8 @@ void EdatWork1ms(void)
 					hItem = WM_GetDialogItem(hWinEditWork, ID_TEXT_1);
 					WM_ShowWindow(hItem);
 					hItem = WM_GetDialogItem(hWinEditWork, ID_TEXT_2);
+					WM_ShowWindow(hItem);
+					hItem = WM_GetDialogItem(hWinEditWork, ID_TEXT_DSP);
 					WM_ShowWindow(hItem);
 				}
 			}
@@ -2764,6 +2780,8 @@ void EdatWork1ms(void)
 		}
 		AlgorEditId_pre = AlgorEditId;
 		EditSecondRedrawFlag = 0;
+		hItem = WM_GetDialogItem(hWinEditWork1, ID_TEXT_DSP);
+		DspLoadWidgetUpdate(hItem);
 	}
 	else if (EditState == 2)
 	{

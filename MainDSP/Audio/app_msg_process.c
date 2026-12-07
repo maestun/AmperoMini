@@ -4,6 +4,7 @@
  */
 
 #include "app.h"
+#include "audio_pendsv.h"
 #include "lpspi1_dma_slave.h"
 #include "nam_a2_engine.h"
 
@@ -72,6 +73,7 @@ void init_param(void)
     _param.usb_audio_rec_select[0] = 1;
     _param.usb_audio_rec_select[1] = 1;
     _param.audio_process_time = 0;
+    DspLoadReset();
     _param.drum_bpm = DRUM_BPM_MIN;
     _param.drum_looper_sync = SYNC_OFF;
     _param.input_gain_db = 20;
@@ -430,14 +432,16 @@ void MIDI_write_data(uint32_t addr, __IO uint8_t *rec_data, __IO uint8_t *send_d
             send_data[count++] = (uint8_t)((_param.usb_audio_rec_select[1] >> 12) & 0x0000000f);
             break;
         case ADDR_GET_AUDIO_PROCESS_TIME:
-            send_data[count++] = (uint8_t)(_param.audio_process_time & 0x0000000f);
-            send_data[count++] = (uint8_t)((_param.audio_process_time>> 4) & 0x0000000f);
-            send_data[count++] = (uint8_t)((_param.audio_process_time>> 8) & 0x0000000f);
-            send_data[count++] = (uint8_t)((_param.audio_process_time>> 12) & 0x0000000f);
-            send_data[count++] = (uint8_t)((_param.audio_process_time>> 16) & 0x0000000f);
-            send_data[count++] = (uint8_t)((_param.audio_process_time>> 20) & 0x0000000f);
-            send_data[count++] = (uint8_t)((_param.audio_process_time>> 24) & 0x0000000f);
-            send_data[count++] = (uint8_t)((_param.audio_process_time>> 28) & 0x0000000f);
+        {
+            uint32_t report_us = DspLoadConsumeReportUs();
+            send_data[count++] = (uint8_t)(report_us & 0x0000000f);
+            send_data[count++] = (uint8_t)((report_us >> 4) & 0x0000000f);
+            send_data[count++] = (uint8_t)((report_us >> 8) & 0x0000000f);
+            send_data[count++] = (uint8_t)((report_us >> 12) & 0x0000000f);
+            send_data[count++] = (uint8_t)((report_us >> 16) & 0x0000000f);
+            send_data[count++] = (uint8_t)((report_us >> 20) & 0x0000000f);
+            send_data[count++] = (uint8_t)((report_us >> 24) & 0x0000000f);
+            send_data[count++] = (uint8_t)((report_us >> 28) & 0x0000000f);
             send_data[count++] = (uint8_t)(_param.gainDetector[0] & 0x0000000f);
             send_data[count++] = (uint8_t)((_param.gainDetector[0] >> 4) & 0x0000000f);
             send_data[count++] = (uint8_t)(_param.gainDetector[1] & 0x0000000f);
@@ -445,6 +449,7 @@ void MIDI_write_data(uint32_t addr, __IO uint8_t *rec_data, __IO uint8_t *send_d
             send_data[count++] = (uint8_t)(_param.gainDetector[2] & 0x0000000f);
             send_data[count++] = (uint8_t)((_param.gainDetector[2] >> 4) & 0x0000000f);
             break;
+        }
         case ADDR_GET_INPUT_GAIN:
             send_data[count++] = (uint8_t)(_param.input_gain_db & 0x0000000f);
             send_data[count++] = (uint8_t)((_param.input_gain_db>> 4) & 0x0000000f);

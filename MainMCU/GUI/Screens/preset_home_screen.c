@@ -17,6 +17,7 @@
 #include "fs_process.h"
 #include "screen_touch_input.h"
 #include "ui_text_and_theme.h"
+#include "dsp_overload_warning.h"
 #include "DIALOG.h"
 
 WM_HWIN hWinNormalWorking;
@@ -65,6 +66,7 @@ GUI_RECT scrolling_SWIPELIST_rect;
 #define ID_TEXT_PRSET 				(GUI_ID_USER + 0x44)
 #define ID_SLIDER_PRSET             (GUI_ID_USER + 0x45)
 #define ID_TEXT_CTRL 				(GUI_ID_USER + 0x46)
+#define ID_TEXT_DSP                 (GUI_ID_USER + 0x47)
 
 #define MY_MESSAGE_1 (WM_USER + 0)
 #define MY_MESSAGE_2 (WM_USER + 1)
@@ -98,13 +100,13 @@ static const uint16_t Rect1XY[3][4] ={
 };
 static const uint16_t Line1XY[3][4] ={
 	{170,98,170,138},
-	{496,98,496,138},
-	{628,98,628,138}
+	{506,98,506,138},
+	{640,98,640,138}
 };
 
 static const uint16_t FocusRectXY[5][4] =
 {
-	{331,94,330 + 292, 94 + 48},
+	{331,94,330 + 171, 94 + 48},
 	{116,156,568 + 116, 204 + 156},
 	{20,420-50,20+246,420+50},
 	{276,420-50,276+246,420+50},
@@ -152,11 +154,12 @@ static const GUI_WIDGET_CREATE_INFO _aDialogCreate1[] = {
 { BUTTON_CreateIndirect, "", ID_BUTTON_1, 213, 0, 180, 80, 0, 0x0, 0 },
 { BUTTON_CreateIndirect, "", ID_BUTTON_2, 407, 0, 180, 80, 0, 0x0, 0 },
 { BUTTON_CreateIndirect, "", ID_BUTTON_3, 600, 0, 180, 80, 0, 0x0, 0 },
-{ BUTTON_CreateIndirect, "", ID_BUTTON_LOCK, 332, 95, 290, 46, 0, 0x0, 0 },
+{ BUTTON_CreateIndirect, "", ID_BUTTON_LOCK, 332, 95, 168, 46, 0, 0x0, 0 },
 { BUTTON_CreateIndirect, "", ID_BUTTON_5, 20, 156, 88, 204, 0, 0x0, 0 },
 { BUTTON_CreateIndirect, "", ID_BUTTON_6, 692, 156, 88, 204, 0, 0x0, 0 },
 
-{ TEXT_CreateIndirect, "", ID_TEXT_BPM, 628, 98, 146, 40, 0, 0x0, 0 },
+{ TEXT_CreateIndirect, "", ID_TEXT_DSP, 510, 90, 126, 56, 0, 0x0, 0 },
+{ TEXT_CreateIndirect, "", ID_TEXT_BPM, 642, 98, 134, 40, 0, 0x0, 0 },
 { TEXT_CreateIndirect, "", ID_TEXT_4, 33, 368, 220, 44, 0, 0x0, 0  },
 { TEXT_CreateIndirect, "", ID_TEXT_5, 290, 368, 220, 44, 0, 0x0, 0  },
 { TEXT_CreateIndirect, "", ID_TEXT_6, 545, 368, 220, 44, 0, 0x0, 0  },
@@ -850,10 +853,13 @@ static void _cbDialog1(WM_MESSAGE * pMsg)
 		}
 
 		hItem = WM_GetDialogItem(pMsg->hWin, ID_BUTTON_LOCK);
-		BUTTON_SetFont(hItem, &GUI_Fontmp100ENCNRegular34);
+		BUTTON_SetFont(hItem, &GUI_Fontmp100ENCNRegular30);
 		BUTTON_SetText(hItem, LoadString(STATIC_STR_MAIN_UNLOCKED));
 		BUTTON_SetTextColor(hItem, 0, SetUserColor(COLOR_TEXT_LIGHT));
 		BUTTON_SetSkin(hItem, _DrawSkinFlex_LOCKBTN);
+
+		hItem = WM_GetDialogItem(pMsg->hWin, ID_TEXT_DSP);
+		DspLoadWidgetInit(hItem);
 
 		hItem = WM_GetDialogItem(pMsg->hWin, ID_BUTTON_5);
 		BUTTON_SetFont(hItem, &GUI_Fontmp100ENCNRegular34);
@@ -1898,6 +1904,9 @@ void NormalWorking1ms(void)
 			hItem = WM_GetDialogItem(hWinNormalWorking, ID_TEXT_BPM);
 			TEXT_SetText(hItem, itoa(TepTempoTime, s));
 		}		
+
+        hItem = WM_GetDialogItem(hWinNormalWorking, ID_TEXT_DSP);
+        DspLoadWidgetUpdate(hItem);
 
         GetGainDetector(Level);
         InLevel = Level[0];
