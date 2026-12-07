@@ -15,7 +15,7 @@
 
 #define gt9xx_RT_MAX_TOUCHES (1U)
 
-__packed typedef struct {
+typedef __PACKED_STRUCT {
 	uint8_t NumberTouchPoints:4;
 	uint8_t HaveKey:1;
 	uint8_t Rsvd:1;
@@ -23,7 +23,7 @@ __packed typedef struct {
 	uint8_t BufferStatus:1;
 }gt9xx_Touch_t;
 
-__packed typedef struct{
+typedef __PACKED_STRUCT{
 	uint8_t track_id:4;
 	uint8_t Reserved:3;
 	uint8_t TouchSta:1;
@@ -36,7 +36,7 @@ __packed typedef struct{
 	uint8_t Reserved1;	
 }gt9xx_TouchGroup_t;
 
-__packed typedef struct {
+typedef __PACKED_STRUCT {
 	gt9xx_Touch_t Touch1;
 	gt9xx_TouchGroup_t TouchGroup[gt9xx_RT_MAX_TOUCHES];
 }gt9xx_TouchData_t;

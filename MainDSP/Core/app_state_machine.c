@@ -25,7 +25,7 @@ const TaskProcess_t TaskProcess[MAX_STATE_NUM] = {
   NULL,
 };
 
-void SetState(uint32_t State);
+static void SetState(uint32_t State);
 
 void NOP(void)
 {

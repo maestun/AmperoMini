@@ -8,7 +8,7 @@
 
 #include "fsl_device_registers.h"
 #include "config.h"
-#include "global.h"
+#include "Global.h"
 #include "audio.h"
 
 #define NEED_MUTE		0

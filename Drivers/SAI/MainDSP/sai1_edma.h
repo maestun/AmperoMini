@@ -16,7 +16,7 @@
 #include "fsl_dmamux.h"
 #include "usb_device_audio.h"
 #include "audio_pre_post_processing.h"
-#include "APP.h"
+#include "app.h"
 #include "sai2_edma.h"
 #include "spi_audio_master.h"
 

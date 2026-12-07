@@ -52,7 +52,7 @@ void midi_send(uint16_t data)
 		midi_wr = 0;
 }
 
-inline uint16_t midi_receive(void)
+static inline uint16_t midi_receive(void)
 {
 	uint16_t data = 0;
 	if(midi_wr!=midi_rd)

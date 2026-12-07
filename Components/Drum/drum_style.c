@@ -73,7 +73,7 @@ decode__start:
 	return 0;
 }
 
-inline uint16_t tempo_to_prd(uint16_t tempo)
+static inline uint16_t tempo_to_prd(uint16_t tempo)
 {
 	uint32_t tick_period_us = (60000.0f/((float)tempo*120.0f))*1000.0f;
 	return tick_period_us;

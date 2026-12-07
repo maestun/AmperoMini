@@ -135,7 +135,7 @@ uint8_t GlobalMainSelIndex = 0;
 uint8_t GlobalSecondPage = 0;
 uint8_t GlobalSecondPage_pre = 0;
 uint32_t GLOBAL_BackState = GLOBAL_WORK_STATE;
-uint16_t language_pre;
+static uint16_t language_pre;
 uint8_t GlobalRedrawFlag = 0;
 GUI_PID_STATE GlobalState;
 TouchClickMessage Global_touchClickMsg;
@@ -358,7 +358,6 @@ static uint16_t RecSelectR_pre;
 static uint16_t BankPreSele_pre;
 static uint16_t EXP2ConnectType_pre;
 static uint16_t NameNumSel_pre;
-static uint16_t language_pre;
 static uint16_t SkinType_pre;
 static uint16_t sleeptime_pre;
 

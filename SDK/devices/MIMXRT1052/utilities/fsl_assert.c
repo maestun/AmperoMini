@@ -43,7 +43,7 @@ __weak void __aeabi_assert(const char *failedExpr, const char *file, int line)
     }
 }
 #elif(defined(__GNUC__))
-__weak void __assert_func(const char *file, int line, const char *func, const char *failedExpr)
+__WEAK void __assert_func(const char *file, int line, const char *func, const char *failedExpr)
 {
     //PRINTF("ASSERT ERROR \" %s \": file \"%s\" Line \"%d\" function name \"%s\" \n", failedExpr, file, line, func);
     for (;;)

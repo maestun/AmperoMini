@@ -31,11 +31,19 @@ typedef struct _spi_audio_slave_handle
 typedef bool SpiAudioInit_Flag;
 
 extern SpiAudioInit_Flag AudioInitState;
+#if defined(__GNUC__) && !defined(__ARMCC_VERSION)
+#define SECTION_UNINIT(var, name)					__attribute__((section(name ",\"aw\",%nobits @"))) var
+#define SECTION_UNINIT_ALIGN(var, name, align)		__attribute__((section(name ",\"aw\",%nobits @"), aligned(align))) var
+
+#define SECTION_INIT(var, name)						__attribute__((section(name))) var
+#define SECTION_INIT_ALIGN(var, name, align)		__attribute__((section(name), aligned(align))) var
+#else
 #define SECTION_UNINIT(var, name)					__attribute__((section(name), zero_init)) var
 #define SECTION_UNINIT_ALIGN(var, name, align)		__attribute__((section(name), zero_init)) __align(align) var
 
 #define SECTION_INIT(var, name)						__attribute__((section(name))) var
 #define SECTION_INIT_ALIGN(var, name, align)		__attribute__((section(name))) __align(align) var
+#endif
 
 void SpiAudioSlaveTransferData(spi_audio_slave_handle_t *handle, int32_t *txBuf, int32_t *rxBuf, uint32_t size);
 void SpiAudioTransferData(int32_t *txBuf, int32_t *rxBuf, uint32_t size);

@@ -20,14 +20,40 @@
 ├── Tools/          算法转换与 USB 固件打包工具
 │   ├── Bin/        MCU、DSP 应用镜像及出厂资源
 │   └── Output/     生成的 USB 固件包
-└── Docs/           MCU 依赖的 SHA-256 校验清单
+└── Docs/           构建指南、技术架构文档、底层原理文档及依赖校验清单
 ```
+
+### 技术文档
+
+- [Linux / macOS 开源构建指南](Docs/BUILD.md)
+- [高层架构总览](Docs/ARCHITECTURE.md)
+- [固件底层实现详解](Docs/FIRMWARE_INTERNALS.md)
+- [依赖校验清单](Docs/mcu-local-dependencies.sha256)
 
 ### 依赖说明
 
 两个工程使用 Keil µVision 5 和 Arm Compiler 5.06 update 7。MainMCU 使用 emWin V5.38 和调音器库 `Components/Tuner/tunerlib3.lib`。可用清单中的 `tuner/tunerlib3.lib` 条目核对该库的 SHA-256。[依赖校验清单](Docs/mcu-local-dependencies.sha256)
 
 ### 一键生成 USB 固件包
+
+#### Linux / macOS（开源工具链）
+
+在 Linux 或 macOS 上无需 Keil，仅需安装开源的 GNU Arm Embedded Toolchain（`arm-none-eabi-gcc`）、GNU Make 和 Python 3.8+：
+
+- **Ubuntu / Debian**: `sudo apt install gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi make python3`
+- **Arch Linux**: `sudo pacman -S arm-none-eabi-gcc arm-none-eabi-newlib make python`
+- **macOS (Homebrew)**: `brew install --cask gcc-arm-embedded`（或 `brew install arm-none-eabi-gcc`）
+
+在仓库根目录运行：
+
+```bash
+make -j$(nproc) pack           # Linux：编译 MainDSP、MainMCU 并打包到 Tools/Output/
+make -j$(sysctl -n hw.ncpu) pack # macOS
+```
+
+也可单独执行 `make dsp`、`make mcu`、`make clean` 或 `make test`。构建规则由 [Makefile](Makefile) 和 [Tools/uvprojx_to_mk.py](Tools/uvprojx_to_mk.py) 直接同步自两个 `.uvprojx` 工程。
+
+#### Windows（Keil）
 
 两个工程的 `Firmware` 目标构建成功后，在装有 Python 3.8 或更高版本的 Windows 上双击 `Tools/pack_usb.cmd`。脚本会自动使用本次构建的 MCU 和 DSP 镜像以及随附的出厂资源，将 USB 固件包写入 `Tools/Output/`。[打包脚本](Tools/pack_usb.cmd)
 
@@ -57,14 +83,40 @@ This repository makes the two Keil application projects and the USB firmware pac
 ├── Tools/          Algorithm conversion and USB firmware packaging tools
 │   ├── Bin/        MCU and DSP application images and factory resources
 │   └── Output/     Generated USB firmware packages
-└── Docs/           SHA-256 checksums for MCU dependencies
+└── Docs/           Build guide, architecture docs, low-level internals, and checksums
 ```
+
+### Documentation
+
+- [Linux & macOS Open-Source Build Guide](Docs/BUILD.md)
+- [High-Level Technical Architecture](Docs/ARCHITECTURE.md)
+- [Detailed Low-Level Firmware Internals](Docs/FIRMWARE_INTERNALS.md)
+- [Dependency Checksums](Docs/mcu-local-dependencies.sha256)
 
 ### Dependencies
 
 Both projects use Keil µVision 5 and Arm Compiler 5.06 update 7. MainMCU uses emWin V5.38 and the tuner library at `Components/Tuner/tunerlib3.lib`. To verify the library, compare its SHA-256 with the `tuner/tunerlib3.lib` entry in the checksum list. [Dependency checksums](Docs/mcu-local-dependencies.sha256)
 
 ### One-click USB firmware packaging
+
+#### Linux / macOS (open-source toolchain)
+
+No Keil or commercial tools are required on Linux or macOS. Install the open-source GNU Arm Embedded Toolchain (`arm-none-eabi-gcc`), GNU Make, and Python 3.8+:
+
+- **Ubuntu / Debian**: `sudo apt install gcc-arm-none-eabi binutils-arm-none-eabi libnewlib-arm-none-eabi make python3`
+- **Arch Linux**: `sudo pacman -S arm-none-eabi-gcc arm-none-eabi-newlib make python`
+- **macOS (Homebrew)**: `brew install --cask gcc-arm-embedded` (or `brew install arm-none-eabi-gcc`)
+
+From the repository root, run:
+
+```bash
+make -j$(nproc) pack             # Linux: build MainDSP + MainMCU and pack into Tools/Output/
+make -j$(sysctl -n hw.ncpu) pack # macOS
+```
+
+You can also run `make dsp`, `make mcu`, `make clean`, or `make test`. The [Makefile](Makefile) stays synchronized with both Keil `.uvprojx` files via [Tools/uvprojx_to_mk.py](Tools/uvprojx_to_mk.py).
+
+#### Windows (Keil)
 
 After building the `Firmware` target in both projects, double-click `Tools/pack_usb.cmd` on a Windows system with Python 3.8 or later. The script uses the newly built MCU and DSP images and the bundled factory resources to create a USB firmware package in `Tools/Output/`. [Packaging script](Tools/pack_usb.cmd)
 

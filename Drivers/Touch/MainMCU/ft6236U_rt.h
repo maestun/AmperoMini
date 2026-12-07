@@ -39,7 +39,7 @@
 extern uint8_t flag_xpos;
 #define FT6236U_RT_MAX_TOUCHES (2U)
 
-__packed typedef struct {
+typedef __PACKED_STRUCT {
 		uint8_t TouchXPos11_8:4;
 		uint8_t ReservedBit2:2;
 		uint8_t EventFlag:2;
@@ -49,12 +49,12 @@ __packed typedef struct {
 		uint8_t TouchYPos7_0:8;
 }Touch_t;
 
-__packed typedef struct{
+typedef __PACKED_STRUCT{
 	Touch_t Touch1;
 	uint8_t Reserved[2];
 }TouchGroup_t;
 
-__packed typedef struct {
+typedef __PACKED_STRUCT {
 	uint8_t DecideMode;
 	uint8_t GestID;
 	uint8_t NumTouchPoints:4;

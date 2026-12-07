@@ -67,11 +67,19 @@
 								(((HardwareParamter.CPU_UserFlag-1)*(HardwareParamter.SystemCoreClock_MHz/1000))+HardwareParamter.CPU_Temp+((HardwareParamter.SystemCoreClock_MHz/1000)-SysTick->VAL))):\
 							(HardwareParamter.CPU_Temp-SysTick->VAL))/HardwareParamter.SystemCoreClock_MHz
 
+#if defined(__GNUC__) && !defined(__ARMCC_VERSION)
+#define MP1000_SECTION_INIT(var, Sect) __attribute__((section(Sect ",\"aw\",%nobits @"))) var
+
+#define AT_NONCACHEABLE2_SECTION_INIT(var) __attribute__((section("NonCacheable2.init"))) var
+
+#define AT_NONCACHEABLE3_SECTION_ALIGN(var, alignbytes) __attribute__((section("NonCacheable3,\"aw\",%nobits @"), aligned(alignbytes))) var
+#else
 #define MP1000_SECTION_INIT(var, Sect) __attribute__((section(Sect), zero_init)) var
 
 #define AT_NONCACHEABLE2_SECTION_INIT(var) __attribute__((section("NonCacheable2.init"))) var
 
 #define AT_NONCACHEABLE3_SECTION_ALIGN(var, alignbytes) __attribute__((section("NonCacheable3"), zero_init)) __align(alignbytes) var
+#endif
 
 #define SAMP_FREQ_44_1KHZ	44100
 #define SAMP_FREQ_48_0KHZ	48000
@@ -284,7 +292,7 @@ typedef uint32_t (*TaskProcess_t)(void * Message, uint8_t flag);
 
 typedef void (*Fun_t)(void);
 
-__packed typedef struct{
+typedef __PACKED_STRUCT{
 	uint8_t ProductName[32];
 	uint8_t ProductTime[16];
 	uint8_t UniqueID[8];
@@ -316,12 +324,12 @@ typedef struct {
 	uint32_t Clone_NamData[2048];
 }CloneNam_t;
 
-__packed typedef struct {
+typedef __PACKED_STRUCT {
 	char userName[16];
 	uint32_t score;
 }GameUserInfo;
 
-__packed typedef struct {
+typedef __PACKED_STRUCT {
 	int32_t curScore;
 	int32_t curLevel;
 	int32_t curBgmVol;
@@ -330,7 +338,7 @@ __packed typedef struct {
 	uint32_t CRC;
 }GameData_t;
 
-__packed typedef struct{
+typedef __PACKED_STRUCT{
 	uint16_t BankNum;
 
 	uint16_t InputGain;
@@ -382,7 +390,7 @@ __packed typedef struct{
 	uint16_t crc;
 }GlobalParaOld1_t;
 
-__packed typedef struct{
+typedef __PACKED_STRUCT{
 	uint16_t BankNum;
 
 	uint16_t InputGain;
@@ -456,7 +464,7 @@ __packed typedef struct{
 	uint32_t crc;
 }GlobalPara_t;
 
-__packed typedef struct{
+typedef __PACKED_STRUCT{
 	uint16_t EXPCalibrationMin[EXP_NUM];
 	uint16_t EXPCalibrationMax[EXP_NUM];
 	uint16_t EXPTrigger[EXP_NUM];
@@ -464,7 +472,7 @@ __packed typedef struct{
 	uint16_t crc;
 }EXPCalibration_t;
 
-__packed typedef struct {
+typedef __PACKED_STRUCT {
 	uint8_t PresetName[NAME_SIZE];
 	uint8_t volPosition;
 

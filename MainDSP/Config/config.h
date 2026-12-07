@@ -22,7 +22,11 @@
                         (((HardwareParamter.CPU_UserFlag-1)*(HardwareParamter.SystemCoreClock_MHz/1000))+HardwareParamter.CPU_Temp+((HardwareParamter.SystemCoreClock_MHz/1000)-SysTick->VAL))):\
                         (HardwareParamter.CPU_Temp-SysTick->VAL))/HardwareParamter.SystemCoreClock_MHz
 
+#if defined(__GNUC__) && !defined(__ARMCC_VERSION)
+#define MP1000_SECTION_INIT(var, Sect) __attribute__((section(Sect ",\"aw\",%nobits @"))) var
+#else
 #define MP1000_SECTION_INIT(var, Sect) __attribute__((section(Sect), zero_init)) var
+#endif
 
 #define SAMP_FREQ_44_1KHZ	44100
 #define SAMP_FREQ_48_0KHZ	48000

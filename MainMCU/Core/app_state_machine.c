@@ -109,7 +109,7 @@ const TaskProcess_t TaskProcess[MAX_STATE_NUM] = {
 	LockedProcess,
 };
 
-void SetState(uint32_t State);
+static void SetState(uint32_t State);
 
 void NOP(void)
 {

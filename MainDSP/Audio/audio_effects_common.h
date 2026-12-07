@@ -19,7 +19,7 @@ extern "C" {
 #define USE_COTEX_CMSIS
 
 #ifdef USE_COTEX_CMSIS
-#include "ARM_math.h"
+#include "arm_math.h"
 #endif
 #ifdef USE_SHARC_LIB
 #include "vector.h"
@@ -37,12 +37,12 @@ extern "C" {
 
 typedef float float32_t;
 
-typedef char INT8;
-typedef unsigned char UINT8;
-typedef signed short INT16;
-typedef unsigned short UINT16;
-typedef signed int INT32;
-typedef unsigned int UINT32;
+typedef int8_t INT8;
+typedef uint8_t UINT8;
+typedef int16_t INT16;
+typedef uint16_t UINT16;
+typedef int32_t INT32;
+typedef uint32_t UINT32;
 typedef const int CINT32;
 typedef float FLOAT32;
 

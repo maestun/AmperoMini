@@ -22,6 +22,11 @@ void aeabi_assert(uint32_t error, const char *failedExpr, const char *file, int 
 #ifndef APP_ASSERT_FILE
 #define APP_ASSERT_FILE __FILE__
 #endif
+#if defined(__GNUC__) && !defined(__ARMCC_VERSION)
+void __aeabi_assert(const char *failedExpr, const char *file, int line);
+#define _assert_(e) ((e) ? (void)0 : __aeabi_assert(#e, APP_ASSERT_FILE, __LINE__))
+#else
 #define _assert_(e) ((e) ? (void)0 : __CLIBNS __aeabi_assert(#e, APP_ASSERT_FILE, __LINE__), (__ARM_PROMISE)((e)?1:0))
+#endif
 
 #endif

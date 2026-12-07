@@ -9,7 +9,7 @@
 
 #define ALGORITHM_FORMAT_TAG 0x3035504DU
 
-__packed typedef struct{
+typedef __PACKED_STRUCT{
 	uint32_t rcr;
 
 	uint32_t NR_Cun;
