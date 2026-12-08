@@ -1,3 +1,7 @@
+# EXPERIMENTAL, UNTESTED, AI-ASSISTED FORK
+
+Use at your own risk.
+
 # Ampero Mini 固件 / Firmware
 
 [简体中文](#简体中文) · [English](#english)
