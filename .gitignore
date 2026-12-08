@@ -12,3 +12,6 @@ EventRecorderStub.scvd
 # Keep the complete packaging directory, including generated files
 !/Tools/
 !/Tools/**
+
+bin/
+__pycache__/
