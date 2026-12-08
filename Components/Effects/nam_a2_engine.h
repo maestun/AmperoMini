@@ -110,8 +110,8 @@ void nam_a2_dsp_stage_begin(uint32_t total_len);
 void nam_a2_dsp_stage_chunk(uint16_t chunk_idx, const uint8_t *data, uint32_t chunk_bytes);
 int  nam_a2_dsp_stage_commit(uint8_t slot_id);
 void nam_a2_dsp_invalidate(void);
-void nam_a2_algor_init(uint16_t *knob, uint16_t *tapTempo);
-void nam_a2_algor_process(float *data, uint16_t frameSize, uint16_t *knob,
+void nam_a2_algor_init(volatile uint16_t *knob, uint16_t *tapTempo);
+void nam_a2_algor_process(float *data, uint16_t frameSize, volatile uint16_t *knob,
                           unsigned char *bypassType, unsigned char *moduleSwitch,
                           uint16_t *tapTempo, uint16_t *extParam);
 #endif

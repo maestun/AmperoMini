@@ -3,7 +3,7 @@
  * Native C/FPU real-time WaveNet A1/A2/A2-Lite inference engine + 48 kHz resampler + 3-band tone stack & gate.
  */
 
-#if defined(__GNUC__) && !defined(__ARMCC_VERSION)
+#if defined(__GNUC__) && !defined(__ARMCC_VERSION) && !defined(__clang__)
 #pragma GCC optimize("O3")
 #endif
 
@@ -19,7 +19,7 @@
 #define M_PI_F 3.14159265358979323846f
 #endif
 
-#if defined(__ARM_ARCH) || defined(__arm__)
+#if (defined(__ARM_ARCH) || defined(__arm__)) && !defined(__aarch64__)
 #define NAM_A2_DMB() __asm volatile("dmb" ::: "memory")
 #elif defined(__GNUC__)
 #define NAM_A2_DMB() __sync_synchronize()
@@ -1048,7 +1048,7 @@ void nam_a2_dsp_invalidate(void)
 	}
 }
 
-void nam_a2_algor_init(uint16_t *knob, uint16_t *tapTempo)
+void nam_a2_algor_init(volatile uint16_t *knob, uint16_t *tapTempo)
 {
 	(void)knob;
 	(void)tapTempo;
@@ -1059,12 +1059,14 @@ void nam_a2_algor_init(uint16_t *knob, uint16_t *tapTempo)
 	}
 }
 
-void nam_a2_algor_process(float *data, uint16_t frameSize, uint16_t *knob,
+void nam_a2_algor_process(float *data, uint16_t frameSize, volatile uint16_t *knob,
                           unsigned char *bypassType, unsigned char *moduleSwitch,
                           uint16_t *tapTempo, uint16_t *extParam)
 {
 	float mono_in[NAM_A2_BLOCK_SIZE];
 	float mono_out[NAM_A2_BLOCK_SIZE];
+	uint16_t local_knobs[6];
+	const uint16_t *knobs_ptr = NULL;
 	uint32_t num_frames = (uint32_t)frameSize >> 1;
 	uint32_t i;
 
@@ -1081,12 +1083,21 @@ void nam_a2_algor_process(float *data, uint16_t frameSize, uint16_t *knob,
 		num_frames = NAM_A2_BLOCK_SIZE;
 	}
 
+	if (knob)
+	{
+		for (i = 0; i < 6U; i++)
+		{
+			local_knobs[i] = knob[i];
+		}
+		knobs_ptr = local_knobs;
+	}
+
 	for (i = 0; i < num_frames; i++)
 	{
 		mono_in[i] = data[2U * i];
 	}
 
-	nam_a2_engine_process_mono(&g_dsp_nam_engine, mono_in, mono_out, num_frames, knob);
+	nam_a2_engine_process_mono(&g_dsp_nam_engine, mono_in, mono_out, num_frames, knobs_ptr);
 
 	for (i = 0; i < num_frames; i++)
 	{

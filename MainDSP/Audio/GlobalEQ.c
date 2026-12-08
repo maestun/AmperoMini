@@ -3,6 +3,7 @@
  * Computes global equalizer coefficients and applies equalization and output gain to audio frames.
  */
 
+#include <string.h>
 #include "global.h"
 
 static float numPeak[3], denPeak[3], xPeak[2][3], yPeak[2][3];

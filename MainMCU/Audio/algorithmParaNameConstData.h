@@ -67,6 +67,7 @@ void ValtoStr20(uint32_t val, uint8_t *buff);
 void ValtoStr21(uint32_t val, uint8_t *buff);
 void ValToStr22(uint32_t val, uint8_t *buff);
 void ValtoStr23(uint32_t val, uint8_t *buff);
+void ValtoStr24(uint32_t val, uint8_t *buff);
 char *myitoa(int num, char *str, int radix);
 
 uint8_t * get_argument_name(uint8_t argument_type, uint8_t num);

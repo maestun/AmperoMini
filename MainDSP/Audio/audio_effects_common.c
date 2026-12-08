@@ -601,16 +601,16 @@ int32_t CjjNorm(int32_t a, int32_t b) {
   return res;
 }
 
-static void SA_swap(int *a, int *b) {
-  int t = *a;
+static void SA_swap(int32_t *a, int32_t *b) {
+  int32_t t = *a;
   *a = *b;
   *b = t;
 }
 
-static int SA_partition(int array[], int low, int high) {
-  int pivot = array[high];
-  int i;
-  int j;
+static int32_t SA_partition(int32_t array[], int32_t low, int32_t high) {
+  int32_t pivot = array[high];
+  int32_t i;
+  int32_t j;
 
   i = (low - 1);
   for (j = low; j < high; j++) {
@@ -623,8 +623,8 @@ static int SA_partition(int array[], int low, int high) {
   return (i + 1);
 }
 
-static void SA_quickSortEmbed(int array[], int low, int high) {
-  int pi;
+static void SA_quickSortEmbed(int32_t array[], int32_t low, int32_t high) {
+  int32_t pi;
 
   if (low < high) {
     pi = SA_partition(array, low, high);

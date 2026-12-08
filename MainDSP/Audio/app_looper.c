@@ -573,7 +573,7 @@ static void looper_play(void)
 
 static void looper_sup(void)
 {    
-    int tmp= 0;
+    int32_t tmp = 0;
 
     if(looper_track == STEREO_OUT)
     {

@@ -353,6 +353,8 @@ void flaot_to_int(int32_t *int_data, float *float_data, int32_t len);
 void algorithm_all_load(void);
 void init_algorithm(void);
 void algorithm_process(int32_t *data);
+void GainDetectorInit(int32_t sampleRate);
+void GainDetectorProcess(float *pData, float *gain, int16_t frameSize);
 
 void init_codec(void);
 void codec_enable(void);

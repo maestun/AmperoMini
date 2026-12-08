@@ -201,8 +201,8 @@ void GetAlgorProgram(uint32_t AlgorType, uint32_t Algor, uint32_t *AlgorProgramA
 			*AlgorProgramSize = AlgorSaveHand->Tuner_ALGOR_BinOffset[Algor][1];
 			break;
 		default:
-			*AlgorProgramAdder = NULL;
-			*AlgorProgramSize = NULL;
+			*AlgorProgramAdder = 0;
+			*AlgorProgramSize = 0;
 			break;
 	}
 }

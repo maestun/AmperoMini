@@ -439,7 +439,7 @@ uint8_t UART_MIDI_IN_rd(uint8_t *dat, uint16_t *len)
 				if(USART_MIDI_INr>=MIDI_IN_OUTBUFF_SIZE)
 							USART_MIDI_INr=0;
 
-				return NULL;
+				return 0;
 			}
 
 			if(USART_MIDI_INBuff[USART_MIDI_INr]>=0x80 && 
@@ -492,7 +492,7 @@ uint8_t UART_MIDI_IN_rd(uint8_t *dat, uint16_t *len)
 					    USART_MIDI_INr += 1;
 							if(USART_MIDI_INr>=MIDI_IN_OUTBUFF_SIZE)
 										USART_MIDI_INr=0;
-							return NULL;
+							return 0;
 					}
 					return 1;
         }
@@ -513,7 +513,7 @@ uint8_t UART_MIDI_IN_rd(uint8_t *dat, uint16_t *len)
 					{
 						*len=0;
 						USART_MIDI_INr += 1;
-						return NULL;
+						return 0;
 					}
 					return 0;
 				}
@@ -551,13 +551,13 @@ uint8_t UART_MIDI_IN_rd(uint8_t *dat, uint16_t *len)
         }
         else
         {
-            return NULL;
+            return 0;
         }
     }
     else
     {
         *len=0;
-        return NULL;
+        return 0;
     }
 }
 

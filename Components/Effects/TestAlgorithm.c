@@ -3,6 +3,7 @@
  * Implements a test vibrato effect with modulated delay lines and filters.
  */
 
+#include <string.h>
 #include "global.h"
 
 #define TEST_ALGO_PRE_DELAY_SAMPLES 10
