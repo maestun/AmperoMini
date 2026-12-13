@@ -7,6 +7,7 @@
 #include "audio_pendsv.h"
 #include "cabinet_ir.h"
 #include "nam_a2_engine.h"
+#include "Custom/ZoomMS70-CDR/stone_pha.h"
 #include "namClo.c"
 
 #define ALGOR_FUNC_LOADADDR1     0x000B2000
@@ -176,6 +177,13 @@ void algorithm_list_load(void)
             algorithm_list[i].fun_process = nam_a2_algor_process;
             algorithm_list[i].fun_init_addr = (uint32_t)nam_a2_algor_init;
             algorithm_list[i].fun_process_addr = (uint32_t)nam_a2_algor_process;
+        }
+        else if((i == ALG_FX3) && (Algor == FX3_MOD_STONE_PHA_ID))
+        {
+            algorithm_list[i].fun_init = stone_pha_algor_init;
+            algorithm_list[i].fun_process = stone_pha_algor_process;
+            algorithm_list[i].fun_init_addr = (uint32_t)stone_pha_algor_init;
+            algorithm_list[i].fun_process_addr = (uint32_t)stone_pha_algor_process;
         }
         else
         {    

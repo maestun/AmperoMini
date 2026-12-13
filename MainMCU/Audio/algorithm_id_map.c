@@ -323,6 +323,7 @@ const uint16_t FX3_TYPE_Encode[FX3_MOD_ALGOR_AMOUNT] = {
 	FX3_TYPE_Ring_Mod_PC_Encode,
 	FX3_TYPE_Sweller_PC_Encode,
 	FX3_TYPE_Classic_PS_PC_Encode,
+	FX3_TYPE_Stone_Pha_PC_Encode,
 };
 
 const uint16_t DLY_TYPE_Encode[DLY_ALGOR_AMOUNT] = {

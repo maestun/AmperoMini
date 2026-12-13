@@ -96,6 +96,9 @@ const uint8_t * FX3_MOD_Sweller_ParaName[] = {
 const uint8_t * FX3_MOD_Classic_PS_ParaName[] = {
 (uint8_t*)"Range",(uint8_t*)"Position",(uint8_t*)"Mix",(uint8_t*)"Level"
 };
+const uint8_t * FX3_MOD_Stone_Pha_ParaName[] = {
+(uint8_t*)"Rate",(uint8_t*)"Color"
+};
 const uint8_t **FX3_MOD_AlgorParaName[FX3_MOD_ALGOR_AMOUNT] = {
 	FX3_MOD_Aozora_Chorus_ParaName,
 	FX3_MOD_Grand_Choruium_ParaName,
@@ -127,6 +130,7 @@ const uint8_t **FX3_MOD_AlgorParaName[FX3_MOD_ALGOR_AMOUNT] = {
 	FX3_MOD_Ring_Mod_ParaName,
 	FX3_MOD_Sweller_ParaName,
 	FX3_MOD_Classic_PS_ParaName,
+	FX3_MOD_Stone_Pha_ParaName,
 };
 
 #define FX3_MOD_GET_PARA_NUM(x)	(sizeof((x))/sizeof((x)[0]))
@@ -162,6 +166,7 @@ const uint8_t FX3_MOD_AlgorParaNum[FX3_MOD_ALGOR_AMOUNT] = {
 	FX3_MOD_GET_PARA_NUM(FX3_MOD_Ring_Mod_ParaName),
 	FX3_MOD_GET_PARA_NUM(FX3_MOD_Sweller_ParaName),
 	FX3_MOD_GET_PARA_NUM(FX3_MOD_Classic_PS_ParaName),
+	FX3_MOD_GET_PARA_NUM(FX3_MOD_Stone_Pha_ParaName),
 };
 
 const uint8_t *GetParaNameFX3_MOD(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
@@ -343,6 +348,14 @@ uint8_t *GetParaValDisplayFX3_MOD(uint16_t algorType, uint16_t algor, uint8_t Pa
 		case ((((uint16_t)(FX3_TYPE_Classic_PS))<<8) | ((uint16_t)(1-1))):
 			StrCopy(paraNameFX3_MOD, get_argument_name(12, val));
 			break;
+		case ((((uint16_t)(FX3_TYPE_Stone_Pha))<<8) | ((uint16_t)(2-1))):
+			if(val == 0)
+				StrCopy(paraNameFX3_MOD, (uint8_t*)"1");
+			else if(val == 1)
+				StrCopy(paraNameFX3_MOD, (uint8_t*)"2");
+			else
+				StrCopy(paraNameFX3_MOD, (uint8_t*)"NULL");
+			break;
 		default:
 			ValToStr6(val, paraNameFX3_MOD);
 	}
@@ -382,6 +395,7 @@ uint32_t GetParaMaxValFX3_MOD(uint16_t algorType, uint16_t algor, uint8_t ParaNu
 		case ((((uint16_t)(FX3_TYPE_Trem_Jet))<<8) | ((uint16_t)(7-1))):
 		case ((((uint16_t)(FX3_TYPE_Revolver))<<8) | ((uint16_t)(4-1))):
 		case ((((uint16_t)(FX3_TYPE_Toucher))<<8) | ((uint16_t)(5-1))):
+		case ((((uint16_t)(FX3_TYPE_Stone_Pha))<<8) | ((uint16_t)(2-1))):
 			MaxVal = 1;
 			break;
 		case ((((uint16_t)(FX3_TYPE_90_Phaser))<<8) | ((uint16_t)(1-1))):
@@ -464,6 +478,7 @@ const uint8_t *FX3_AlgorName[FX3_MOD_ALGOR_AMOUNT] = {
 	(uint8_t *)"Ring Mod",
 	(uint8_t *)"Sweller",
 	(uint8_t *)"Classic PS",
+	(uint8_t *)"Stone Pha",
 };
 
 const uint8_t *GetAlgorNameFX3_MOD(uint16_t algorType, uint16_t algor)

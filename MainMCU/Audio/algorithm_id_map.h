@@ -323,6 +323,7 @@ enum {
     FX3_TYPE_Ring_Mod,
     FX3_TYPE_Sweller,
 	FX3_TYPE_Classic_PS,
+	FX3_TYPE_Stone_Pha,
 };
 
 enum {
@@ -697,6 +698,7 @@ enum {
     FX3_TYPE_Ring_Mod_PC_Encode,
     FX3_TYPE_Sweller_PC_Encode,
 	FX3_TYPE_Classic_PS_PC_Encode,
+	FX3_TYPE_Stone_Pha_PC_Encode = FX3_CATEGORY_Mod + 17,
 };
 
 enum {
