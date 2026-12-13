@@ -23,6 +23,7 @@ extern Password_t Password;
 
 #define PC_DATA    0XC0
 #define CC_DATA    0XB0
+#define PB_DATA    0XE0
 #define SYSEX_DATA 0XF0
 
 #define DEVICE_QUERY         0x01
@@ -678,6 +679,7 @@ extern uint8_t BankNameStr_t[NAME_SIZE];
 void CCRequestSend(uint8_t type,uint8_t data);
 
 void CCControlDeal(MidiCmd_t *midiCmd);
+void MidiSetPolyWhammyPosition(uint16_t pos_0_100);
 
 void SysExRequestDeal(MidiCmd_t *midiCmd);
 

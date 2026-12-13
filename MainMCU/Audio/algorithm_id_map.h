@@ -74,6 +74,7 @@ enum {
 	FX1_TYPE_Sound_Clone3,
 	FX1_TYPE_Sound_Clone4,
 	FX1_TYPE_Sound_Clone5,
+	FX1_TYPE_Poly_Whammy,
 };
 
 enum {
@@ -138,6 +139,7 @@ enum {
 	FX2_TYPE_Sound_Clone3,
 	FX2_TYPE_Sound_Clone4,
 	FX2_TYPE_Sound_Clone5,
+	FX2_TYPE_Poly_Whammy,
 };
 
 enum {
@@ -324,6 +326,7 @@ enum {
     FX3_TYPE_Sweller,
 	FX3_TYPE_Classic_PS,
 	FX3_TYPE_Stone_Pha,
+	FX3_TYPE_Poly_Whammy,
 };
 
 enum {
@@ -426,6 +429,7 @@ enum {
 	FX1_TYPE_Sound_Clone3_PC_Encode,
 	FX1_TYPE_Sound_Clone4_PC_Encode,
 	FX1_TYPE_Sound_Clone5_PC_Encode,
+	FX1_TYPE_Poly_Whammy_PC_Encode,
 };
 
 #define FX2_CATEGORY_OD 0x0000
@@ -495,6 +499,7 @@ enum {
 	FX2_TYPE_Sound_Clone3_PC_Encode,
 	FX2_TYPE_Sound_Clone4_PC_Encode,
 	FX2_TYPE_Sound_Clone5_PC_Encode,
+	FX2_TYPE_Poly_Whammy_PC_Encode,
 };
 
 #define AMP_CATEGORY_Clean 0x0000
@@ -699,6 +704,7 @@ enum {
     FX3_TYPE_Sweller_PC_Encode,
 	FX3_TYPE_Classic_PS_PC_Encode,
 	FX3_TYPE_Stone_Pha_PC_Encode = FX3_CATEGORY_Mod + 17,
+	FX3_TYPE_Poly_Whammy_PC_Encode = FX3_CATEGORY_Mod + 18,
 };
 
 enum {

@@ -850,6 +850,11 @@
               <FilePath>..\..\Components\Effects\Custom\ZoomMS70-CDR\stone_pha.c</FilePath>
             </File>
             <File>
+              <FileName>poly_whammy.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Components\Effects\Custom\poly_whammy.c</FilePath>
+            </File>
+            <File>
               <FileName>TestAlgorithm.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\Components\Effects\TestAlgorithm.c</FilePath>

@@ -1294,7 +1294,7 @@ void SetAlgor(uint16_t AlgorType, uint16_t Algor, uint16_t OFFON)
 	}
 	else if((AlgorType != IR_CAB_ALGOR_NUM))
 	{
-		if(!((AlgorType == FX1_ALGOR_NUM || AlgorType == FX2_DRV_ALGOR_NUM || AlgorType == AMP_ALGOR_NUM) && OldLoadAlgor >= AMP_CLONE_BASE))
+		if(!((AlgorType == FX1_ALGOR_NUM || AlgorType == FX2_DRV_ALGOR_NUM || AlgorType == AMP_ALGOR_NUM) && OldLoadAlgor >= AMP_CLONE_BASE && OldLoadAlgor < (AMP_CLONE_BASE + AMP_CLONE_NUM_MIN)))
 		{
 			if(HardwareParamter.PresetPara.AlgorOFFON[AlgorType] == OFFON)
 			{
@@ -1456,10 +1456,10 @@ void SetCloneNamNum(uint16_t AlgorType,uint16_t CloneNamNum, uint16_t OFFON)
 	switch (AlgorType)
 	{
 	case FX1_ALGOR_NUM:
-		cloneAlgoIdx = CloneNamNum - (FX1_ALGOR_AMOUNT - AMP_CLONE_NUM_MIN);
+		cloneAlgoIdx = CloneNamNum - AMP_CLONE_BASE;
 		break;
 	case FX2_DRV_ALGOR_NUM:
-		cloneAlgoIdx = CloneNamNum - (FX2_DRV_ALGOR_AMOUNT - AMP_CLONE_NUM_MIN);
+		cloneAlgoIdx = CloneNamNum - AMP_CLONE_BASE;
 		break;
 	case AMP_ALGOR_NUM:
 		cloneAlgoIdx = (CloneNamNum + AMP_CLONE_NUM_MIN) - AMP_CLONE_BASE;
@@ -2193,7 +2193,7 @@ uint8_t PresetParaChange(PresetPara_t *PresetData)
 	}
 	GetAlgor(IR_CAB_ALGOR_NUM, &ModuleAlgor, &ModuleOffon);
 	SetIRWavNum(PresetData->FileNum,ModuleOffon);
-	if(PresetData->LoadAlgorNum[FX1_ALGOR_NUM]>=(FX1_ALGOR_AMOUNT - AMP_CLONE_NUM_MIN))
+	if((PresetData->LoadAlgorNum[FX1_ALGOR_NUM] >= AMP_CLONE_BASE) && (PresetData->LoadAlgorNum[FX1_ALGOR_NUM] < (AMP_CLONE_BASE + AMP_CLONE_NUM_MIN)))
 	{
 		if (PresetData->FileNum != PresetData->LoadAlgorNum[FX1_ALGOR_NUM])
 		{
@@ -2202,7 +2202,7 @@ uint8_t PresetParaChange(PresetPara_t *PresetData)
 		GetAlgor(FX1_ALGOR_NUM, &ModuleAlgor, &ModuleOffon);
 		SetCloneNamNum(FX1_ALGOR_NUM,PresetData->FileNum,ModuleOffon);
 	}
-	if(PresetData->LoadAlgorNum[FX2_DRV_ALGOR_NUM]>=(FX2_DRV_ALGOR_AMOUNT - AMP_CLONE_NUM_MIN))
+	if((PresetData->LoadAlgorNum[FX2_DRV_ALGOR_NUM] >= AMP_CLONE_BASE) && (PresetData->LoadAlgorNum[FX2_DRV_ALGOR_NUM] < (AMP_CLONE_BASE + AMP_CLONE_NUM_MIN)))
 	{
 		if (PresetData->FileNum != PresetData->LoadAlgorNum[FX2_DRV_ALGOR_NUM])
 		{
