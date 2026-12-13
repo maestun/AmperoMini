@@ -555,6 +555,7 @@ const uint8_t FX3_Bit_Krusher[] = {0, 0, 0, 0, 0};
 const uint8_t FX3_Ring_Mod[] = {0, 0, 0, 0};
 const uint8_t FX3_Sweller[] = {0, 0};
 const uint8_t FX3_Classic_PS[] = {0, 0, 0, 0};
+const uint8_t FX3_Stone_Pha[] = {0, 0};
 
 const uint8_t *FX3_SyncTab[] = {
 	FX3_Aozora_Chorus,
@@ -587,6 +588,7 @@ const uint8_t *FX3_SyncTab[] = {
 	FX3_Ring_Mod,
 	FX3_Sweller,
 	FX3_Classic_PS,
+	FX3_Stone_Pha,
 };
 
 const uint16_t FX3_Aozora_Chorus_Max[] = {100, 100, 100, 1};
@@ -620,6 +622,7 @@ const uint16_t FX3_Bit_Krusher_Max[] = {100, 100, 100, 100, 100};
 const uint16_t FX3_Ring_Mod_Max[] = {100, 100, 100, 100};
 const uint16_t FX3_Sweller_Max[] = {3920, 2};
 const uint16_t FX3_Classic_PS_Max[] = {5, 100, 100, 100};
+const uint16_t FX3_Stone_Pha_Max[] = {100, 1};
 
 const uint16_t *FX3_Max[] = {
 	FX3_Aozora_Chorus_Max,
@@ -652,6 +655,7 @@ const uint16_t *FX3_Max[] = {
 	FX3_Ring_Mod_Max,
 	FX3_Sweller_Max,
 	FX3_Classic_PS_Max,
+	FX3_Stone_Pha_Max,
 };
 
 const uint8_t Delay_Sweetie[] = {0, 0, 0, 3, 0};

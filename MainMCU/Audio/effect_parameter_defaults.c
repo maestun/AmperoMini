@@ -623,6 +623,7 @@ const uint16_t FX3_Bit_Krusher_ParaDefaultValue[] = {70, 50, 20, 33, 63};
 const uint16_t FX3_Ring_Mod_ParaDefaultValue[] = {75, 85, 0, 75};
 const uint16_t FX3_Sweller_ParaDefaultValue[] = {1000-80, 0};
 const uint16_t FX3_Classic_PS_ParaDefaultValue[] = {2, 0, 100, 100};
+const uint16_t FX3_Stone_Pha_ParaDefaultValue[] = {50, 0};
 
 const uint16_t *const FX3_ParaDefaultValue[] = {
 	FX3_Aozora_Chorus_ParaDefaultValue,
@@ -656,6 +657,7 @@ const uint16_t *const FX3_ParaDefaultValue[] = {
 	FX3_Ring_Mod_ParaDefaultValue,
 	FX3_Sweller_ParaDefaultValue,
 	FX3_Classic_PS_ParaDefaultValue,
+	FX3_Stone_Pha_ParaDefaultValue,
 };
 
 const uint16_t DLY_Sweetie_ParaDefaultValue[] = {40, 50, 450-20, 0, 0};
