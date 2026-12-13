@@ -312,6 +312,23 @@ void emu_ui_handle_event(EmuUiState_t *ui, EmuAudioHost_t *ah, const SDL_Event *
             if (v < 0.0f) v = 0.0f;
             if (v > 100.0f) v = 100.0f;
             dsp->cur.patch_vol = (uint16_t)lroundf(v);
+        } else if (ui->drag_kind == 6) { /* Model list scrollbar */
+            int b = ui->selected_block;
+            int total_rows = ((int)g_emu_block_effect_counts[b] + 2) / 3;
+            float view_h = 340.0f;
+            float max_sc = fmaxf(0.0f, (float)total_rows * 34.0f - view_h);
+            float t = (ev->motion.y - (SCR_Y + 52.0f)) / view_h;
+            if (t < 0.0f) t = 0.0f;
+            if (t > 1.0f) t = 1.0f;
+            ui->model_scroll_target = ui->model_scroll_y = t * max_sc;
+        } else if (ui->drag_kind == 7) { /* Preset list scrollbar */
+            int total_rows = (EMU_TOTAL_PRESETS + 3) / 4;
+            float view_h = 348.0f;
+            float max_sc = fmaxf(0.0f, (float)total_rows * 38.0f - view_h);
+            float t = (ev->motion.y - (SCR_Y + 52.0f)) / view_h;
+            if (t < 0.0f) t = 0.0f;
+            if (t > 1.0f) t = 1.0f;
+            ui->preset_scroll_target = ui->preset_scroll_y = t * max_sc;
         }
         SDL_UnlockMutex(ah->lock);
         return;
@@ -322,13 +339,20 @@ void emu_ui_handle_event(EmuUiState_t *ui, EmuAudioHost_t *ah, const SDL_Event *
         float mx = ev->wheel.mouse_x, my = ev->wheel.mouse_y;
         float wy = ev->wheel.y;
         if (ui->model_list_open && pt_in(mx, my, SCR_X, SCR_Y, SCR_W, SCR_H)) {
-            ui->model_scroll -= (int)wy * 2;
-            if (ui->model_scroll < 0) ui->model_scroll = 0;
+            int b = ui->selected_block;
+            int total_rows = ((int)g_emu_block_effect_counts[b] + 2) / 3;
+            float max_sc = fmaxf(0.0f, (float)total_rows * 34.0f - 340.0f);
+            ui->model_scroll_target -= wy * 44.0f;
+            if (ui->model_scroll_target < 0.0f) ui->model_scroll_target = 0.0f;
+            if (ui->model_scroll_target > max_sc) ui->model_scroll_target = max_sc;
             return;
         }
         if (ui->screen == UI_SCREEN_PRESETS && pt_in(mx, my, SCR_X, SCR_Y, SCR_W, SCR_H)) {
-            ui->preset_scroll -= (int)wy * 2;
-            if (ui->preset_scroll < 0) ui->preset_scroll = 0;
+            int total_rows = (EMU_TOTAL_PRESETS + 3) / 4;
+            float max_sc = fmaxf(0.0f, (float)total_rows * 38.0f - 348.0f);
+            ui->preset_scroll_target -= wy * 48.0f;
+            if (ui->preset_scroll_target < 0.0f) ui->preset_scroll_target = 0.0f;
+            if (ui->preset_scroll_target > max_sc) ui->preset_scroll_target = max_sc;
             return;
         }
         if (pt_in(mx, my, EXP_X, EXP_Y, EXP_W, EXP_H)) {
@@ -503,15 +527,27 @@ void emu_ui_handle_event(EmuUiState_t *ui, EmuAudioHost_t *ah, const SDL_Event *
         }
         int b = ui->selected_block;
         uint16_t cnt = g_emu_block_effect_counts[b];
-        int cols = 3, rows = 10;
-        float cw = (SCR_W - 36.0f) / (float)cols;
-        float rh = 34.0f;
+        int cols = 3;
+        float view_h = 340.0f;
+        float sb_x = SCR_X + SCR_W - 26.0f;
         float gx = SCR_X + 18.0f, gy = SCR_Y + 52.0f;
-        if (mx >= gx && my >= gy) {
+        float cw = (sb_x - 6.0f - gx) / (float)cols;
+        float rh = 34.0f;
+        if (pt_in(mx, my, sb_x - 4.0f, gy, 18.0f, view_h)) {
+            ui->drag_kind = 6;
+            int total_rows = ((int)cnt + cols - 1) / cols;
+            float max_sc = fmaxf(0.0f, (float)total_rows * rh - view_h);
+            float t = (my - gy) / view_h;
+            if (t < 0.0f) t = 0.0f;
+            if (t > 1.0f) t = 1.0f;
+            ui->model_scroll_target = ui->model_scroll_y = t * max_sc;
+            return;
+        }
+        if (mx >= gx && mx < sb_x - 4.0f && my >= gy && my < gy + view_h) {
             int c = (int)((mx - gx) / cw);
-            int r = (int)((my - gy) / rh);
-            if (c >= 0 && c < cols && r >= 0 && r < rows) {
-                int idx = (ui->model_scroll + r) * cols + c;
+            int r = (int)((my - gy + ui->model_scroll_y) / rh);
+            if (c >= 0 && c < cols && r >= 0) {
+                int idx = r * cols + c;
                 if (idx >= 0 && idx < (int)cnt) {
                     SDL_LockMutex(ah->lock);
                     emu_dsp_set_block_model(dsp, b, (uint16_t)idx);
@@ -616,7 +652,12 @@ void emu_ui_handle_event(EmuUiState_t *ui, EmuAudioHost_t *ah, const SDL_Event *
         }
         if (pt_in(mx, my, SCR_X + 270, SCR_Y + 68, 398, 36) || pt_in(mx, my, SCR_X + 726, SCR_Y + 68, 120, 36)) {
             ui->model_list_open = 1;
-            ui->model_scroll = 0;
+            int total_rows = ((int)cnt + 2) / 3;
+            float max_sc = fmaxf(0.0f, (float)total_rows * 34.0f - 340.0f);
+            float target = ((float)(dsp->cur.model[b] / 3) * 34.0f) - 120.0f;
+            if (target < 0.0f) target = 0.0f;
+            if (target > max_sc) target = max_sc;
+            ui->model_scroll_y = ui->model_scroll_target = target;
             return;
         }
         /* Rotary Knobs hit test */
@@ -687,15 +728,27 @@ void emu_ui_handle_event(EmuUiState_t *ui, EmuAudioHost_t *ah, const SDL_Event *
             return;
         }
     } else if (ui->screen == UI_SCREEN_PRESETS) {
-        int cols = 4, rows = 9;
-        float cw = (SCR_W - 36.0f) / (float)cols;
-        float rh = 38.0f;
+        int cols = 4;
+        float view_h = 348.0f;
+        float sb_x = SCR_X + SCR_W - 24.0f;
         float gx = SCR_X + 18.0f, gy = SCR_Y + 52.0f;
-        if (mx >= gx && my >= gy) {
+        float cw = (sb_x - 6.0f - gx) / (float)cols;
+        float rh = 38.0f;
+        if (pt_in(mx, my, sb_x - 4.0f, gy, 18.0f, view_h)) {
+            ui->drag_kind = 7;
+            int total_rows = (EMU_TOTAL_PRESETS + cols - 1) / cols;
+            float max_sc = fmaxf(0.0f, (float)total_rows * rh - view_h);
+            float t = (my - gy) / view_h;
+            if (t < 0.0f) t = 0.0f;
+            if (t > 1.0f) t = 1.0f;
+            ui->preset_scroll_target = ui->preset_scroll_y = t * max_sc;
+            return;
+        }
+        if (mx >= gx && mx < sb_x - 4.0f && my >= gy && my < gy + view_h) {
             int c = (int)((mx - gx) / cw);
-            int r = (int)((my - gy) / rh);
-            if (c >= 0 && c < cols && r >= 0 && r < rows) {
-                int idx = (ui->preset_scroll + r) * cols + c;
+            int r = (int)((my - gy + ui->preset_scroll_y) / rh);
+            if (c >= 0 && c < cols && r >= 0) {
+                int idx = r * cols + c;
                 if (idx >= 0 && idx < EMU_TOTAL_PRESETS) {
                     SDL_LockMutex(ah->lock); emu_dsp_load_preset(dsp, idx); SDL_UnlockMutex(ah->lock);
                     ui->screen = UI_SCREEN_HOME;
@@ -926,29 +979,56 @@ void emu_ui_render(EmuUiState_t *ui, EmuAudioHost_t *ah, SDL_Renderer *r) {
             draw_rotary_knob(r, kx, ky, rad, norm, bc, d->param_names[p], vstr);
         }
 
-        /* Model Picker Overlay */
+        /* Model Picker Overlay (pixel-smooth clipped scrolling + scrollbar) */
         if (ui->model_list_open) {
+            float diff = ui->model_scroll_target - ui->model_scroll_y;
+            ui->model_scroll_y = (fabsf(diff) < 0.25f) ? ui->model_scroll_target : (ui->model_scroll_y + diff * 0.30f);
+
             fill_rect(r, SCR_X + 8, SCR_Y + 8, SCR_W - 16, SCR_H - 56, (Col_t){ 14, 16, 22, 245 });
             stroke_rect(r, SCR_X + 8, SCR_Y + 8, SCR_W - 16, SCR_H - 56, bc);
-            snprintf(buf, sizeof(buf), "SELECT %s MODEL (%u total) — scroll wheel to browse", g_emu_block_names[b], (unsigned)cnt);
+            snprintf(buf, sizeof(buf), "SELECT %s MODEL (%u total) — scroll / drag bar to browse", g_emu_block_names[b], (unsigned)cnt);
             draw_text(r, SCR_X + 24, SCR_Y + 20, 1.3f, bc, buf);
             draw_button(r, SCR_X + SCR_W - 96, SCR_Y + 12, 82, 30, "CLOSE", (Col_t){ 90, 32, 36, 255 }, brd, white, 1.15f);
 
-            int cols = 3, rows = 10;
-            float cw = (SCR_W - 36.0f) / (float)cols;
-            float rh = 34.0f;
+            int cols = 3;
+            int total_rows = ((int)cnt + cols - 1) / cols;
+            float view_h = 340.0f;
+            float sb_x = SCR_X + SCR_W - 26.0f;
             float gx = SCR_X + 18.0f, gy = SCR_Y + 52.0f;
-            for (int r_i = 0; r_i < rows; r_i++) {
+            float cw = (sb_x - 6.0f - gx) / (float)cols;
+            float rh = 34.0f;
+            float content_h = (float)total_rows * rh;
+            float max_sc = fmaxf(0.0f, content_h - view_h);
+            if (ui->model_scroll_y > max_sc) ui->model_scroll_y = max_sc;
+            if (ui->model_scroll_y < 0.0f) ui->model_scroll_y = 0.0f;
+
+            SDL_Rect clip = { (int)gx, (int)gy, (int)(sb_x - 4.0f - gx), (int)view_h };
+            SDL_SetRenderClipRect(r, &clip);
+            int first_row = (int)(ui->model_scroll_y / rh);
+            int last_row  = (int)((ui->model_scroll_y + view_h) / rh) + 1;
+            if (first_row < 0) first_row = 0;
+            if (last_row > total_rows) last_row = total_rows;
+            for (int r_i = first_row; r_i < last_row; r_i++) {
+                float ry = gy + (float)r_i * rh - ui->model_scroll_y;
                 for (int c_i = 0; c_i < cols; c_i++) {
-                    int idx = (ui->model_scroll + r_i) * cols + c_i;
+                    int idx = r_i * cols + c_i;
                     if (idx >= (int)cnt) continue;
                     const char *nm = (b == 4) ? emu_cab_get_slot_name(idx) : g_emu_block_effects[b][idx].name;
                     snprintf(buf, sizeof(buf), "%02d %s", idx + 1, nm);
                     Col_t ibg = (idx == (int)m) ? (Col_t){ (uint8_t)(bc.r/3), (uint8_t)(bc.g/3), (uint8_t)(bc.b/3), 255 }
                                                 : (Col_t){ 24, 28, 36, 255 };
-                    draw_button(r, gx + c_i * cw + 2, gy + r_i * rh + 2, cw - 6, rh - 4, buf,
+                    draw_button(r, gx + c_i * cw + 2, ry + 2, cw - 6, rh - 4, buf,
                                 ibg, (idx == (int)m) ? white : (Col_t){ 48, 54, 66, 255 }, white, 1.05f);
                 }
+            }
+            SDL_SetRenderClipRect(r, NULL);
+
+            /* Scrollbar track & thumb */
+            fill_rect(r, sb_x, gy, 10.0f, view_h, (Col_t){ 26, 30, 38, 255 });
+            if (max_sc > 1.0f) {
+                float thumb_h = fmaxf(28.0f, view_h * (view_h / content_h));
+                float thumb_y = gy + (ui->model_scroll_y / max_sc) * (view_h - thumb_h);
+                fill_rect(r, sb_x + 1.0f, thumb_y, 8.0f, thumb_h, bc);
             }
         }
 
@@ -1005,21 +1085,48 @@ void emu_ui_render(EmuUiState_t *ui, EmuAudioHost_t *ah, SDL_Renderer *r) {
                     dsp->tuner_mute ? (Col_t){ 108, 36, 40, 255 } : active_bg, sk->accent, white, 1.25f);
 
     } else if (ui->screen == UI_SCREEN_PRESETS) {
-        snprintf(buf, sizeof(buf), "PRESET BANK (%d total: U01-U04 Custom + P01-P99 Factory) — scroll to browse", EMU_TOTAL_PRESETS);
+        float diff = ui->preset_scroll_target - ui->preset_scroll_y;
+        ui->preset_scroll_y = (fabsf(diff) < 0.25f) ? ui->preset_scroll_target : (ui->preset_scroll_y + diff * 0.30f);
+
+        snprintf(buf, sizeof(buf), "PRESET BANK (%d total: U01-U04 Custom + P01-P99 Factory) — scroll / drag bar to browse", EMU_TOTAL_PRESETS);
         draw_text(r, SCR_X + 20, SCR_Y + 18, 1.25f, sk->accent, buf);
-        int cols = 4, rows = 9;
-        float cw = (SCR_W - 36.0f) / (float)cols;
-        float rh = 38.0f;
+        int cols = 4;
+        int total_rows = (EMU_TOTAL_PRESETS + cols - 1) / cols;
+        float view_h = 348.0f;
+        float sb_x = SCR_X + SCR_W - 24.0f;
         float gx = SCR_X + 18.0f, gy = SCR_Y + 52.0f;
-        for (int r_i = 0; r_i < rows; r_i++) {
+        float cw = (sb_x - 6.0f - gx) / (float)cols;
+        float rh = 38.0f;
+        float content_h = (float)total_rows * rh;
+        float max_sc = fmaxf(0.0f, content_h - view_h);
+        if (ui->preset_scroll_y > max_sc) ui->preset_scroll_y = max_sc;
+        if (ui->preset_scroll_y < 0.0f) ui->preset_scroll_y = 0.0f;
+
+        SDL_Rect clip = { (int)gx, (int)gy, (int)(sb_x - 4.0f - gx), (int)view_h };
+        SDL_SetRenderClipRect(r, &clip);
+        int first_row = (int)(ui->preset_scroll_y / rh);
+        int last_row  = (int)((ui->preset_scroll_y + view_h) / rh) + 1;
+        if (first_row < 0) first_row = 0;
+        if (last_row > total_rows) last_row = total_rows;
+        for (int r_i = first_row; r_i < last_row; r_i++) {
+            float ry = gy + (float)r_i * rh - ui->preset_scroll_y;
             for (int c_i = 0; c_i < cols; c_i++) {
-                int idx = (ui->preset_scroll + r_i) * cols + c_i;
+                int idx = r_i * cols + c_i;
                 if (idx >= EMU_TOTAL_PRESETS) continue;
                 snprintf(buf, sizeof(buf), "%s %.15s", dsp->bank[idx].label, dsp->bank[idx].name);
                 Col_t pbg = (idx == dsp->cur_preset_idx) ? (Col_t){ 54, 72, 108, 255 } : (Col_t){ 24, 28, 36, 255 };
                 Col_t pbd = (idx < EMU_USER_PRESETS) ? sk->accent : (Col_t){ 52, 58, 70, 255 };
-                draw_button(r, gx + c_i * cw + 2, gy + r_i * rh + 2, cw - 6, rh - 4, buf, pbg, pbd, white, 1.05f);
+                draw_button(r, gx + c_i * cw + 2, ry + 2, cw - 6, rh - 4, buf, pbg, pbd, white, 1.05f);
             }
+        }
+        SDL_SetRenderClipRect(r, NULL);
+
+        /* Scrollbar track & thumb */
+        fill_rect(r, sb_x, gy, 10.0f, view_h, (Col_t){ 26, 30, 38, 255 });
+        if (max_sc > 1.0f) {
+            float thumb_h = fmaxf(28.0f, view_h * (view_h / content_h));
+            float thumb_y = gy + (ui->preset_scroll_y / max_sc) * (view_h - thumb_h);
+            fill_rect(r, sb_x + 1.0f, thumb_y, 8.0f, thumb_h, sk->accent);
         }
     }
 

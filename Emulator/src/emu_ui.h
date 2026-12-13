@@ -22,11 +22,13 @@ typedef struct {
     int           skin_idx;         /* 0..6 matching Ampero Mini 7 skin themes */
     int           selected_block;   /* 0..8 */
     int           model_list_open;  /* 1 = show scrollable model picker overlay */
-    int           model_scroll;
-    int           preset_scroll;
+    float         model_scroll_y;
+    float         model_scroll_target;
+    float         preset_scroll_y;
+    float         preset_scroll_target;
 
     /* Active mouse drag state */
-    int           drag_kind;        /* 0=none, 1=knob, 2=exp, 3=master_vol, 4=in_gain, 5=patch_vol */
+    int           drag_kind;        /* 0=none, 1=knob, 2=exp, 3=master_vol, 4=in_gain, 5=patch_vol, 6=model_sb, 7=preset_sb */
     int           drag_param;
     float         drag_start_y;
     float         drag_start_val;

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>English</string>
+	<key>CFBundleExecutable</key>
+	<string>AmperoMini</string>
+	<key>CFBundleIdentifier</key>
+	<string>com.hotone.audiounit.AmperoMini</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>AmperoMini</string>
+	<key>CFBundlePackageType</key>
+	<string>BNDL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>2.2.0</string>
+	<key>CFBundleVersion</key>
+	<string>2.2.0</string>
+	<key>AudioComponents</key>
+	<array>
+		<dict>
+			<key>name</key>
+			<string>Hotone: Ampero Mini</string>
+			<key>description</key>
+			<string>Hotone Ampero Mini Multi-FX DSP Emulator (151 Stock FX + Poly Whammy + Stone Pha + 60 Factory Cab IRs)</string>
+			<key>factoryFunction</key>
+			<string>AmperoMiniAUFactory</string>
+			<key>manufacturer</key>
+			<string>HtnE</string>
+			<key>subtype</key>
+			<string>AmMn</string>
+			<key>type</key>
+			<string>aufx</string>
+			<key>version</key>
+			<integer>131584</integer>
+			<key>sandboxSafe</key>
+			<true/>
+		</dict>
+	</array>
+</dict>
+</plist>

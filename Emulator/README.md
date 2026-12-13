@@ -49,3 +49,28 @@ make -j8
 - `1` / `2` / `3` / `4`: Switch Home / Edit / CTRL-EXP / Presets screens
 - `T`: Toggle Chromatic Tuner
 - `B`: Toggle Global True Bypass
+
+## DAW Plugin (GarageBand / Logic Pro / macOS Audio Unit)
+
+GarageBand on macOS loads **Audio Unit v2 (`.component`)** plugins (it does not load VST2/VST3). The `au` target compiles the complete Ampero Mini DSP engine (all 151 stock effects + `Poly Whammy` + `Stone Pha` + 60 factory Cab IRs + 99 factory presets) with a native Cocoa UI into a self-contained, `auval`-validated **Audio Unit v2** bundle (`build/AmperoMini.component`). It works in **GarageBand**, **Logic Pro**, **MainStage**, **Reaper**, **Ableton Live**, and any macOS AU host.
+
+### Build, Install & Validate
+
+```bash
+cd Emulator
+make -j8 au          # Build & ad-hoc sign build/AmperoMini.component
+make install-au      # Install to ~/Library/Audio/Plug-Ins/Components/AmperoMini.component
+killall -9 AudioComponentRegistrar   # Refresh macOS AU cache
+auval -v aufx AmMn HtnE              # Verify Apple AU validation passes
+```
+
+### Loading in GarageBand
+
+1. Open **GarageBand → Settings → Audio/MIDI** and ensure **Audio Units** is enabled.
+2. Create or select a **Guitar / Audio** track and open **Smart Controls (`B`) → Plug-ins**.
+3. Click an empty plug-in slot and choose **Audio Units → Hotone → Ampero Mini**.
+4. Click the **Ampero Mini** slot to open the custom Cocoa pedalboard UI:
+   - Choose any of the **103 presets** (`U01–U04` custom + `P01–P99` factory) from the top bar or GarageBand's preset menu.
+   - Click any of the **9 signal-chain blocks** (`FX1`, `FX2`, `AMP`, `NR`, `CAB`, `EQ`, `FX3`, `DLY`, `REVB`) to toggle it on/off, reorder the chain (`<<` / `>>`), pick any of the **329 effect models**, and tweak all parameters.
+   - Use the right-side **EXP1 / Whammy** pedal slider — or press **`A`** in GarageBand to draw track automation for **EXP1 Pedal**, **Whammy Shift**, **Whammy Mix**, **Input Gain**, **Master Volume**, **Patch Volume**, or **Global Bypass**.
+   - Full rig state (all 9 blocks, models, parameters, chain order) is automatically saved inside your GarageBand `.band` project.
