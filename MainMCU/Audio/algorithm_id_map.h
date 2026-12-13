@@ -75,6 +75,7 @@ enum {
 	FX1_TYPE_Sound_Clone4,
 	FX1_TYPE_Sound_Clone5,
 	FX1_TYPE_Poly_Whammy,
+	FX1_TYPE_Native_OD,
 };
 
 enum {
@@ -140,6 +141,7 @@ enum {
 	FX2_TYPE_Sound_Clone4,
 	FX2_TYPE_Sound_Clone5,
 	FX2_TYPE_Poly_Whammy,
+	FX2_TYPE_Native_OD,
 };
 
 enum {
@@ -209,6 +211,7 @@ enum {
 enum {
     NG_TYPE_Smart_Gate = 0,
     NG_TYPE_Fast_Gate,
+    NG_TYPE_Native_Gate,
 };
 
 enum {
@@ -347,6 +350,7 @@ enum {
 	DLY_TYPE_Ring_Eko,
 	DLY_TYPE_Ekoverb,
 	DLY_TYPE_2290_Mod,
+	DLY_TYPE_Dual_Tape,
 };
 
 enum {
@@ -360,6 +364,9 @@ enum {
 	RVB_TYPE_Oceandeep,
 	RVB_TYPE_Sweet_Space,
 	RVB_TYPE_Shimmer,
+	RVB_TYPE_Cloud,
+	RVB_TYPE_FDN_Plate,
+	RVB_TYPE_FDN_Shimmer,
 };
 
 #define FX1_CATEGORY_Dynamic 0x0000
@@ -430,6 +437,7 @@ enum {
 	FX1_TYPE_Sound_Clone4_PC_Encode,
 	FX1_TYPE_Sound_Clone5_PC_Encode,
 	FX1_TYPE_Poly_Whammy_PC_Encode,
+	FX1_TYPE_Native_OD_PC_Encode = 0x0200,
 };
 
 #define FX2_CATEGORY_OD 0x0000
@@ -500,6 +508,7 @@ enum {
 	FX2_TYPE_Sound_Clone4_PC_Encode,
 	FX2_TYPE_Sound_Clone5_PC_Encode,
 	FX2_TYPE_Poly_Whammy_PC_Encode,
+	FX2_TYPE_Native_OD_PC_Encode = 0x0200,
 };
 
 #define AMP_CATEGORY_Clean 0x0000
@@ -582,6 +591,7 @@ enum {
 enum {
     NG_TYPE_Smart_Gate_PC_Encode = 0,
     NG_TYPE_Fast_Gate_PC_Encode,
+    NG_TYPE_Native_Gate_PC_Encode = 0x0200,
 };
 
 #define CAB_CATEGORY_Factory_IR 0x0000
@@ -668,6 +678,7 @@ enum {
     EQ_TYPE_Para_EQ_PC_Encode,
     EQ_TYPE_Graphic_EQ_PC_Encode,
     EQ_TYPE_V_EQ_PC_Encode,
+    EQ_TYPE_Native_PEQ_PC_Encode = 0x0200,
 };
 
 #define FX3_CATEGORY_Mod 0x0000
@@ -725,6 +736,7 @@ enum {
 	DLY_TYPE_Ring_Eko_PC_Encode,
 	DLY_TYPE_Ekoverb_PC_Encode,
 	DLY_TYPE_2290_MOD_PC_Encode,
+	DLY_TYPE_Dual_Tape_PC_Encode = 0x0200,
 };
 
 enum {
@@ -739,6 +751,8 @@ enum {
 	RVB_TYPE_Sweet_Space_PC_Encode,
 	RVB_TYPE_Shimmer_PC_Encode,
 	RVB_TYPE_Cloud_PC_Encode,
+	RVB_TYPE_FDN_Plate_PC_Encode = 0x0200,
+	RVB_TYPE_FDN_Shimmer_PC_Encode,
 };
 
 extern const uint16_t FX1_TYPE_Encode[FX1_ALGOR_AMOUNT];

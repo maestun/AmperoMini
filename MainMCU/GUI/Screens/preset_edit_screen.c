@@ -92,6 +92,8 @@ extern GUI_CONST_STORAGE GUI_BITMAP bmTempo_Volume_RUSSIA;
 #define ID_BUTTON_WARN (GUI_ID_USER + 0x33)
 #define ID_TEXT_OVER (GUI_ID_USER + 0x34)
 #define ID_TEXT_DSP (GUI_ID_USER + 0x35)
+#define ID_BUTTON_CAT_PREV (GUI_ID_USER + 0x37)
+#define ID_BUTTON_CAT_NEXT (GUI_ID_USER + 0x38)
 
 #define MY_MESSAGE_1 (WM_USER + 0)
 #define MY_MESSAGE_2 (WM_USER + 1)
@@ -272,7 +274,9 @@ static const GUI_WIDGET_CREATE_INFO _aDialogCreate1[] =
 	{TEXT_CreateIndirect, "", ID_TEXT_2, 98, 370, 200, 50, 0, 0x64, 0},
 	{TEXT_CreateIndirect, "", ID_TEXT_3, 300, 370, 200, 50, 0, 0x64, 0},
 	{TEXT_CreateIndirect, "", ID_TEXT_4, 512, 370, 180, 50, 0, 0x64, 0},
-	{TEXT_CreateIndirect, "", ID_TEXT_5, 218, 101, 64, 30, 0, 0x64, 0},
+	{TEXT_CreateIndirect, "", ID_TEXT_5, 208, 92, 84, 42, 0, 0x64, 0},
+	{BUTTON_CreateIndirect, "<", ID_BUTTON_CAT_PREV, 162, 92, 44, 42, 0, 0x0, 0},
+	{BUTTON_CreateIndirect, ">", ID_BUTTON_CAT_NEXT, 294, 92, 44, 42, 0, 0x0, 0},
 	{PROGBAR_CreateIndirect, "", ID_PROGBAR_0, 109, 420, 180, 50, 0, 0x0, 0},
 	{PROGBAR_CreateIndirect, "", ID_PROGBAR_1, 310, 420, 180, 50, 0, 0x0, 0},
 	{PROGBAR_CreateIndirect, "", ID_PROGBAR_2, 512, 420, 180, 50, 0, 0x0, 0},
@@ -396,6 +400,8 @@ static uint8_t EditMainFocusIndex_pre = 0;
 uint8_t AlgorProcessSequenceChangeId = 0;
 uint8_t AlgorEditId = 0;
 uint8_t AlgorEditId_pre = 0;
+static uint8_t s_edit1_cat_pre = 0xFFU;
+static uint8_t s_chain_cat_pre[9] = {0, 1, 2, 3, 4, 5, 6, 7, 8};
 uint8_t EditRedrawFlag = 0;
 
 uint16_t WarnDisplayCnt = 0;
@@ -930,38 +936,35 @@ void EditDataChangeFunc(uint8_t DataIndex, uint8_t Flag)
 		}
 		else if ((EditMainFocusIndex >= 0) && (EditMainFocusIndex < 11))
 		{
-            uint8_t currentModule = GetBtn_AlgNum(EditMainFocusIndex, 1);
+			uint8_t currentModule = GetBtn_AlgNum(EditMainFocusIndex, 1);
+			uint8_t cat = GetSlotCategory(currentModule);
 			GetAlgor(currentModule, &Algor, &OFFON);
 			MinVal = 0;
-			MaxVal = (algorCun[currentModule] - 1);
+			MaxVal = (algorCun[cat] - 1);
 			para = Algor;
 			para_pre = para;
-            if (Flag == 2 && para < MaxVal)
-            {
-                uint8_t is_fx_amp_module = (currentModule == MODULE_FX1 || 
-                                          currentModule == MODULE_FX2 || 
-                                          currentModule == MODULE_AMP);
-                if (is_fx_amp_module && (para + 1) >= AMP_CLONE_BASE && (para + 1) < AMP_NAM_A2_BASE)
-                {
-                    uint8_t other_has_high_algor = 0;
-                    for (int i = 0; i < 3; i++)
-                    {
-                        if (i == currentModule) continue;
-                        uint16_t other_algor;
-                        uint16_t other_onoff;
-                        GetAlgor(i, &other_algor, &other_onoff);
-                        if (other_algor >= AMP_CLONE_BASE && other_algor < AMP_NAM_A2_BASE)
-                        {
-                            other_has_high_algor = 1;
-                            break;
-                        }
-                    }
-                    if (other_has_high_algor)
-                    {
-                        Flag = 0;
-                    }
-                }
-            }
+			if (Flag == 2 && para < MaxVal)
+			{
+				while (para < MaxVal && SlotHasLegacyConflict(currentModule, cat, (uint16_t)(para + 1)))
+				{
+					para++;
+				}
+				if (para >= MaxVal)
+				{
+					Flag = 0;
+				}
+			}
+			else if (Flag == 1 && para > MinVal)
+			{
+				while (para > MinVal && SlotHasLegacyConflict(currentModule, cat, (uint16_t)(para - 1)))
+				{
+					para--;
+				}
+				if (para <= MinVal)
+				{
+					Flag = 0;
+				}
+			}
 		}
 		break;
 
@@ -998,38 +1001,16 @@ void EditDataChangeFunc(uint8_t DataIndex, uint8_t Flag)
 		}
 		else if ((EditMainFocusIndex >= 0) && (EditMainFocusIndex < 11))
 		{
-            uint8_t currentModule = GetBtn_AlgNum(EditMainFocusIndex, 1); 
+			uint8_t currentModule = GetBtn_AlgNum(EditMainFocusIndex, 1);
+			uint8_t cat = GetSlotCategory(currentModule);
 			if (para_pre != para)
-            {
-                uint8_t is_fx_amp_module = (currentModule == MODULE_FX1 || 
-                                          currentModule == MODULE_FX2 || 
-                                          currentModule == MODULE_AMP);
-
-                if (is_fx_amp_module && para >= AMP_CLONE_BASE && para < AMP_NAM_A2_BASE)
-                {
-                    uint8_t other_has_high_algor = 0;
-
-                    for (int i = 0; i < 3; i++)
-                    {
-                        if (i == currentModule) continue;
-
-                        uint16_t other_algor;
-                        uint16_t other_onoff;
-                        GetAlgor(i, &other_algor, &other_onoff);
-
-                        if (other_algor >= AMP_CLONE_BASE && other_algor < AMP_NAM_A2_BASE)
-                        {
-                            other_has_high_algor = 1;
-                            break;
-                        }
-                    }
-                    if (other_has_high_algor)
-                    {
-                        return;
-                    }
-                }
-                SetAlgor(currentModule, para, OFFON);
-            }
+			{
+				if (SlotHasLegacyConflict(currentModule, cat, para))
+				{
+					return;
+				}
+				SetAlgor(currentModule, para, OFFON);
+			}
 		}
 	}
 }
@@ -1071,6 +1052,8 @@ static void _cbDialog(WM_MESSAGE *pMsg)
 		GetAlgorProcessSequence((uint8_t *)AlgorProcessSequence);
 		for (int i = 0; i < 9; i++)
 		{
+			uint8_t cat = GetSlotCategory((uint8_t)i);
+			s_chain_cat_pre[i] = cat;
 			hItem = WM_GetDialogItem(pMsg->hWin, ButtonID[AlgorProcessSequence[i]]);
 			BUTTON_SetSkin(hItem, _DrawSkinFlex_EDITICONBTN);
 			GetAlgor(i, &Algor, &OFFON);
@@ -1083,7 +1066,7 @@ static void _cbDialog(WM_MESSAGE *pMsg)
 			{
 				strcpy(str, "0");
 			}
-			strcat(str, EDITICONDATA[i]);
+			strcat(str, (const char *)EDITICONDATA[cat]);
 			BUTTON_SetText(hItem, str);
 		}
 
@@ -1173,7 +1156,7 @@ static void _cbDialog(WM_MESSAGE *pMsg)
 		TEXT_SetFont(hItem, &GUI_Fontmp100ENCNRegular34);
 		TEXT_SetTextAlign(hItem, GUI_TA_HCENTER | GUI_TA_VCENTER);
 		TEXT_SetBkColor(hItem, SetUserColor(COLOR_TEXT_BK2));
-		str_p = GetAlgorName(GetBtn_AlgNum(EditMainFocusIndex, 1), Algor);
+		str_p = GetAlgorName(GetSlotCategory((uint8_t)GetBtn_AlgNum(EditMainFocusIndex, 1)), Algor);
 		TEXT_SetText(hItem, (const char *)str_p);
 
 		hItem = WM_GetDialogItem(pMsg->hWin, ID_TEXT_3);
@@ -1433,37 +1416,17 @@ static void _cbDialog(WM_MESSAGE *pMsg)
 			else if ((EditMainFocusIndex >= 0) && (EditMainFocusIndex < 11))
 			{
 				uint8_t currentModule = GetBtn_AlgNum(EditMainFocusIndex, 1);
+				uint8_t cat = GetSlotCategory(currentModule);
 				uint16_t newAlgor;
 				GetAlgor(currentModule, &newAlgor, &OFFON);
-				newAlgor = (algorCun[currentModule] - 1) * pMsg->Data.v / 100;
-				uint8_t is_fx_amp_module = (currentModule == MODULE_FX1 || 
-										currentModule == MODULE_FX2 || 
-										currentModule == MODULE_AMP);
-				if (is_fx_amp_module && newAlgor >= AMP_CLONE_BASE && newAlgor < AMP_NAM_A2_BASE)
+				newAlgor = (algorCun[cat] - 1) * pMsg->Data.v / 100;
+				if (SlotHasLegacyConflict(currentModule, cat, newAlgor))
 				{
-					uint8_t other_has_high_algor = 0;
-					for (int i = 0; i < 3; i++)
-					{
-						if (i == currentModule) continue;
-
-						uint16_t other_algor;
-						uint16_t other_onoff;
-						GetAlgor(i, &other_algor, &other_onoff);
-
-						if (other_algor >= AMP_CLONE_BASE && other_algor < AMP_NAM_A2_BASE)
-						{
-							other_has_high_algor = 1;
-							break;
-						}
-					}
-					if (other_has_high_algor)
-					{
-						break;
-					}
+					break;
 				}
 				SetAlgor(currentModule, newAlgor, OFFON);
 				hItem = WM_GetDialogItem(pMsg->hWin, ID_TEXT_2);
-				TEXT_SetText(hItem, (const char *)GetAlgorName(currentModule, newAlgor));
+				TEXT_SetText(hItem, (const char *)GetAlgorName(cat, newAlgor));
 			}
 			break;
 
@@ -1486,14 +1449,15 @@ void Edit2DataChangeFunc(uint8_t DataIndex, uint8_t Flag)
 	uint16_t Algor;
 	uint16_t OFFON;
 	uint16_t val;
+	uint8_t cat = GetSlotCategory(AlgorEditId);
 	GetAlgor(AlgorEditId, &Algor, &OFFON);
-	ParaNum = GetPareNum(AlgorEditId, Algor);
+	ParaNum = GetPareNum(cat, Algor);
 	ParaIndex = DataIndex + AlgParaPage * 3;
 	if (ParaIndex < ParaNum)
 	{
 		GetPara(AlgorEditId, Algor, ParaIndex, &val);
-		max = GetParaMaxVal(AlgorEditId, Algor, ParaIndex);
-		min = GetParaMainVal(AlgorEditId, Algor, ParaIndex);
+		max = GetParaMaxVal(cat, Algor, ParaIndex);
+		min = GetParaMainVal(cat, Algor, ParaIndex);
 		if ((max - min) == 1)
 		{
 			if (val == max)
@@ -1567,14 +1531,18 @@ static void _cbDialog1(WM_MESSAGE *pMsg)
 		hItem = WM_GetDialogItem(pMsg->hWin, ID_BUTTON_2);
 		BUTTON_SetFont(hItem, &GUI_Fontmp100ENCNRegular34);
 
-		GetAlgor(AlgorEditId, &Algor, &OFFON);
-		if (OFFON == 1)
 		{
-			BUTTON_SetBitmap(hItem, BUTTON_BI_UNPRESSED, bmpalgorON[AlgorEditId]);
-		}
-		else
-		{
-			BUTTON_SetBitmap(hItem, BUTTON_BI_UNPRESSED, &bmFXOFF);
+			uint8_t edit_cat = GetSlotCategory(AlgorEditId);
+			s_edit1_cat_pre = edit_cat;
+			GetAlgor(AlgorEditId, &Algor, &OFFON);
+			if (OFFON == 1)
+			{
+				BUTTON_SetBitmap(hItem, BUTTON_BI_UNPRESSED, bmpalgorON[edit_cat]);
+			}
+			else
+			{
+				BUTTON_SetBitmap(hItem, BUTTON_BI_UNPRESSED, &bmFXOFF);
+			}
 		}
 		if (OFFON == 1)
 		{
@@ -1610,6 +1578,12 @@ static void _cbDialog1(WM_MESSAGE *pMsg)
 		hItem = WM_GetDialogItem(pMsg->hWin, ID_BUTTON_6);
 		BUTTON_SetTextColor(hItem, 0, SetUserColor(COLOR_TEXT_LIGHT));
 		BUTTON_SetFont(hItem, &GUI_Fontmp100ENCNRegular34);
+		hItem = WM_GetDialogItem(pMsg->hWin, ID_BUTTON_CAT_PREV);
+		BUTTON_SetTextColor(hItem, 0, SetUserColor(COLOR_TEXT_LIGHT));
+		BUTTON_SetFont(hItem, &GUI_Fontmp100ENCNRegular34);
+		hItem = WM_GetDialogItem(pMsg->hWin, ID_BUTTON_CAT_NEXT);
+		BUTTON_SetTextColor(hItem, 0, SetUserColor(COLOR_TEXT_LIGHT));
+		BUTTON_SetFont(hItem, &GUI_Fontmp100ENCNRegular34);
 
 		hItem = WM_GetDialogItem(pMsg->hWin, ID_SWIPELIST_0);
 		WM_GetWindowRectEx(hItem, &list_rect);
@@ -1638,11 +1612,15 @@ static void _cbDialog1(WM_MESSAGE *pMsg)
 		hItem = WM_GetDialogItem(pMsg->hWin, ID_TEXT_DSP);
 		DspLoadWidgetInit(hItem);
 
-		for (int i = 0; i < algorCun[AlgorEditId]; i++)
 		{
+			uint8_t edit_cat = GetSlotCategory(AlgorEditId);
+			hItem = WM_GetDialogItem(pMsg->hWin, ID_TEXT_1);
+			TEXT_SetTextColor(hItem, SetUserColor(COLOR_TEXT_LIGHT));
+			TEXT_SetTextAlign(hItem, GUI_TA_VCENTER);
+			TEXT_SetFont(hItem, &GUI_Fontmp100ENCNRegular34);
 			name1_cnt = 0;
-			name2_cnt = Str34(i, buff);
-			name = GetAlgorName(AlgorEditId, i);
+			name2_cnt = Str34(Algor, buff);
+			name = GetAlgorName(edit_cat, Algor);
 			while (name[name1_cnt])
 			{
 				buff[name2_cnt] = name[name1_cnt];
@@ -1650,25 +1628,8 @@ static void _cbDialog1(WM_MESSAGE *pMsg)
 				name1_cnt++;
 			}
 			buff[name2_cnt] = name[name1_cnt];
+			TEXT_SetText(hItem, (const char *)buff);
 		}
-		if ((algorCun[AlgorEditId]) >= 4)
-		{
-		}
-		hItem = WM_GetDialogItem(pMsg->hWin, ID_TEXT_1);
-		TEXT_SetTextColor(hItem, SetUserColor(COLOR_TEXT_LIGHT));
-		TEXT_SetTextAlign(hItem, GUI_TA_VCENTER);
-		TEXT_SetFont(hItem, &GUI_Fontmp100ENCNRegular34);
-		name1_cnt = 0;
-		name2_cnt = Str34(Algor, buff);
-		name = GetAlgorName(AlgorEditId, Algor);
-		while (name[name1_cnt])
-		{
-			buff[name2_cnt] = name[name1_cnt];
-			name2_cnt++;
-			name1_cnt++;
-		}
-		buff[name2_cnt] = name[name1_cnt];
-		TEXT_SetText(hItem, (const char *)buff);
 
 		hItem = WM_GetDialogItem(pMsg->hWin, ID_TEXT_0);
 		TEXT_SetTextAlign(hItem, GUI_TA_HCENTER | GUI_TA_VCENTER);
@@ -1694,7 +1655,7 @@ static void _cbDialog1(WM_MESSAGE *pMsg)
 		TEXT_SetTextColor(hItem, SetUserColor(COLOR_TEXT_LIGHT));
 		TEXT_SetFont(hItem, &GUI_Fontmp100ENCNRegular34);
 		TEXT_SetTextAlign(hItem, GUI_TA_HCENTER | GUI_TA_VCENTER);
-		TEXT_SetText(hItem, Type[AlgorEditId]);
+		TEXT_SetText(hItem, Type[GetSlotCategory(AlgorEditId)]);
 
 		break;
 	case WM_TIMER:
@@ -1712,7 +1673,7 @@ static void _cbDialog1(WM_MESSAGE *pMsg)
 			GUI_SetColor(SetUserColor(COLOR_MAIN_LINE));
 			GUI_DrawRoundedRect(EditSecondFocusXY[i][0], EditSecondFocusXY[i][1], EditSecondFocusXY[i][2], EditSecondFocusXY[i][3], 3);
 		}
-		GUI_DrawBitmap(Bmpalgor[AlgorEditId], 216, 159);
+		GUI_DrawBitmap(Bmpalgor[GetSlotCategory(AlgorEditId)], 216, 159);
 		break;
 	case WM_NOTIFY_PARENT:
 		Id = WM_GetId(pMsg->hWinSrc);
@@ -1811,12 +1772,34 @@ static void _cbDialog1(WM_MESSAGE *pMsg)
 				break;
 			case WM_NOTIFICATION_RELEASED:
 				GetAlgor(AlgorEditId, &Algor, &OFFON);
-				ParaNum = GetPareNum(AlgorEditId, Algor);
+				ParaNum = GetPareNum(GetSlotCategory(AlgorEditId), Algor);
 				if (AlgParaPage < ((ParaNum - 1) / 3))
 				{
 					AlgParaPage++;
 				}
 				break;
+			}
+			break;
+		case ID_BUTTON_CAT_PREV:
+		case ID_BUTTON_CAT_NEXT:
+			if (NCode == WM_NOTIFICATION_RELEASED)
+			{
+				uint8_t cur_cat = GetSlotCategory(AlgorEditId);
+				uint8_t next_cat = (Id == ID_BUTTON_CAT_NEXT)
+				                   ? (uint8_t)((cur_cat + 1U) % EXT_CAT_COUNT)
+				                   : (uint8_t)((cur_cat + EXT_CAT_COUNT - 1U) % EXT_CAT_COUNT);
+				if (SetSlotCategory(AlgorEditId, next_cat, 0U))
+				{
+					AlgParaPage = 0;
+					EditSecondRedrawFlag = 3;
+					WM_InvalidateWindow(pMsg->hWin);
+				}
+				else
+				{
+					hItem = WM_GetDialogItem(pMsg->hWin, ID_TEXT_OVER);
+					TEXT_SetText(hItem, "DSP CPU limit!");
+					WarnDisplayCnt = 1000;
+				}
 			}
 			break;
 		case ID_SWIPELIST_0:
@@ -1827,38 +1810,22 @@ static void _cbDialog1(WM_MESSAGE *pMsg)
 				break;
 			case WM_NOTIFICATION_RELEASED:
 				is_swipelist_slide = 0;
-				GetAlgor(AlgorEditId, &Algor, &OFFON);
-				hItem = WM_GetDialogItem(pMsg->hWin, ID_SWIPELIST_0);
-				Algor = SWIPELIST_GetReleasedItem(hItem);
-				uint8_t is_fx_amp_module = 0;
-				if (AlgorEditId == MODULE_FX1 || AlgorEditId == MODULE_FX2 || AlgorEditId == MODULE_AMP) {
-					is_fx_amp_module = 1;
-				}
-				if (Algor >= AMP_CLONE_BASE && Algor < AMP_NAM_A2_BASE && is_fx_amp_module && Algor < algorCun[AlgorEditId])
 				{
-					uint8_t other_has_high_algor = 0;
-
-					for (int i = 0; i < 3; i++)
+					uint8_t edit_cat = GetSlotCategory(AlgorEditId);
+					GetAlgor(AlgorEditId, &Algor, &OFFON);
+					hItem = WM_GetDialogItem(pMsg->hWin, ID_SWIPELIST_0);
+					Algor = SWIPELIST_GetReleasedItem(hItem);
+					if (Algor < algorCun[edit_cat])
 					{
-						if (i == AlgorEditId) continue;
-						uint16_t other_algor;
-						uint16_t other_onoff;
-						GetAlgor(i, &other_algor, &other_onoff);
-						if (other_algor >= AMP_CLONE_BASE && other_algor < AMP_NAM_A2_BASE)
+						if (SlotHasLegacyConflict(AlgorEditId, edit_cat, Algor))
 						{
-							other_has_high_algor = 1;
+							hItem = WM_GetDialogItem(pMsg->hWin, ID_TEXT_OVER);
+							TEXT_SetText(hItem, "Legacy in use!\nPick [N] effect");
+							WarnDisplayCnt = 1000;
 							break;
 						}
+						SetAlgor(AlgorEditId, Algor, OFFON);
 					}
-					if (other_has_high_algor)
-					{
-						WarnDisplayCnt = 1000; 
-						break;
-					}
-				}
-				if (Algor < algorCun[AlgorEditId])
-				{
-					SetAlgor(AlgorEditId, Algor, OFFON);
 				}
 				break;
 			case WM_NOTIFICATION_SEL_CHANGED:
@@ -1933,30 +1900,33 @@ static void _cbDialog1(WM_MESSAGE *pMsg)
 		case 0:
 		case 1:
 		case 2:
-			GetAlgor(AlgorEditId, &Algor, &OFFON);
-			ParaNum = GetPareNum(AlgorEditId, Algor);
-			ParaIndex = FocusIndex + AlgParaPage * 3;
-			if (ParaIndex < ParaNum)
 			{
-				GetPara(AlgorEditId, Algor, ParaIndex, &val);
-				max = GetParaMaxVal(AlgorEditId, Algor, ParaIndex);
-				min = GetParaMainVal(AlgorEditId, Algor, ParaIndex);
-				if ((max - min) == 1)
+				uint8_t edit_cat = GetSlotCategory(AlgorEditId);
+				GetAlgor(AlgorEditId, &Algor, &OFFON);
+				ParaNum = GetPareNum(edit_cat, Algor);
+				ParaIndex = FocusIndex + AlgParaPage * 3;
+				if (ParaIndex < ParaNum)
 				{
-					if (pMsg->Data.v < 50)
+					GetPara(AlgorEditId, Algor, ParaIndex, &val);
+					max = GetParaMaxVal(edit_cat, Algor, ParaIndex);
+					min = GetParaMainVal(edit_cat, Algor, ParaIndex);
+					if ((max - min) == 1)
 					{
-						val = min;
+						if (pMsg->Data.v < 50)
+						{
+							val = min;
+						}
+						else if (pMsg->Data.v >= 50)
+						{
+							val = max;
+						}
 					}
-					else if (pMsg->Data.v >= 50)
+					else
 					{
-						val = max;
+						val = (max - min) * pMsg->Data.v / 100 + min;
 					}
+					SetPara(AlgorEditId, Algor, ParaIndex, val);
 				}
-				else
-				{
-					val = (max - min) * pMsg->Data.v / 100 + min;
-				}
-				SetPara(AlgorEditId, Algor, ParaIndex, val);
 			}
 			break;
 		default:
@@ -2006,7 +1976,7 @@ static void _cbDialog2(WM_MESSAGE *pMsg)
 			{
 				strcpy(str, "0");
 			}
-			strcat(str, EDITICONDATA[i]);
+			strcat(str, (const char *)EDITICONDATA[GetSlotCategory((uint8_t)i)]);
 			BUTTON_SetText(hItem, str);
 		}
 
@@ -2192,8 +2162,11 @@ void EdatWork1ms(void)
 
 		for (int i = 0; i < 9; i++)
 		{
+			uint8_t cat = GetSlotCategory((uint8_t)i);
 			GetAlgor(i, &Algor, &OFFON);
-			if ((AlgorProcessSequence[i] != AlgorProcessSequence_pre[i]) || (AlgOFFON[i] != OFFON))
+			if ((AlgorProcessSequence[i] != AlgorProcessSequence_pre[i]) ||
+			    (AlgOFFON[i] != OFFON) ||
+			    (s_chain_cat_pre[i] != cat))
 			{
 				if ((AlgOFFON[i] != OFFON))
 				{
@@ -2210,14 +2183,17 @@ void EdatWork1ms(void)
 				{
 					strcpy(str, "0");
 				}
-				strcat(str, EDITICONDATA[i]);
+				strcat(str, (const char *)EDITICONDATA[cat]);
 				BUTTON_SetText(hItem, str);
 				AlgorProcessSequence_pre[i] = AlgorProcessSequence[i];
+				s_chain_cat_pre[i] = cat;
 			}
 		}
 		if ((EditMainFocusIndex >= 0) && (EditMainFocusIndex < 11))
 		{
-			GetAlgor(GetBtn_AlgNum(EditMainFocusIndex, 1), &Algor, &OFFON);
+			uint8_t cur_slot = (uint8_t)GetBtn_AlgNum(EditMainFocusIndex, 1);
+			uint8_t cur_cat = GetSlotCategory(cur_slot);
+			GetAlgor(cur_slot, &Algor, &OFFON);
 			GetImportIR(&importIR);
 			GetImportToneClone(&ImportClone);
 			if ((Algor != Algor_pre) || (importIR == 1))
@@ -2225,7 +2201,7 @@ void EdatWork1ms(void)
 				SetImportIR(0);
 				Algor_pre = Algor;
 				hItem = WM_GetDialogItem(hWinEditWork, ID_TEXT_2);
-				str_p = GetAlgorName(GetBtn_AlgNum(EditMainFocusIndex, 1), Algor);
+				str_p = GetAlgorName(cur_cat, Algor);
 				TEXT_SetText(hItem, (const char *)str_p);
 			}
 			if ((Algor != Algor_pre) || (ImportClone == 1))
@@ -2233,7 +2209,7 @@ void EdatWork1ms(void)
 				SetImportToneClone(0);
 				Algor_pre = Algor;
 				hItem = WM_GetDialogItem(hWinEditWork, ID_TEXT_2);
-				str_p = GetAlgorName(GetBtn_AlgNum(EditMainFocusIndex, 1), Algor);
+				str_p = GetAlgorName(cur_cat, Algor);
 				TEXT_SetText(hItem, (const char *)str_p);
 			}
 		}
@@ -2275,7 +2251,7 @@ void EdatWork1ms(void)
 				TEXT_SetText(hItem, LoadString(STATIC_STR_EFFECT_TYPE));
 				WM_ShowWindow(hItem);
 				hItem = WM_GetDialogItem(hWinEditWork, ID_TEXT_2);
-				str_p = GetAlgorName(GetBtn_AlgNum(EditMainFocusIndex, 1), Algor);
+				str_p = GetAlgorName(GetSlotCategory((uint8_t)GetBtn_AlgNum(EditMainFocusIndex, 1)), Algor);
 				TEXT_SetText(hItem, (const char *)str_p);
 				WM_ShowWindow(hItem);
 				hItem = WM_GetDialogItem(hWinEditWork, ID_BUTTON_12);
@@ -2408,7 +2384,7 @@ void EdatWork1ms(void)
 					{
 						strcpy(str, "0");
 					}
-					strcat(str, (char *)EDITICONDATA[GetBtn_AlgNum(EditMainFocusIndex,1)]);	
+					strcat(str, (char *)EDITICONDATA[GetSlotCategory((uint8_t)GetBtn_AlgNum(EditMainFocusIndex,1))]);	
 					hItem = WM_GetDialogItem(hWinEditWork, ID_BUTTON_MOVE);
 					BUTTON_SetText(hItem, str);
 					WM_SetWindowPos(hItem,EDAT_State.x-70,EDAT_State.y-61, 140, 122);
@@ -2577,10 +2553,11 @@ void EdatWork1ms(void)
 			strcat(str, (char *)GetBankName(GetBankNum()));
 			TEXT_SetText(hItem, str);
 		}
-		if (AlgorEditId_pre != AlgorEditId)
+		if ((AlgorEditId_pre != AlgorEditId) || (s_edit1_cat_pre != GetSlotCategory(AlgorEditId)))
 		{
 			EditSecondRedrawFlag = EditSecondRedrawFlag > 2 ? EditSecondRedrawFlag : 2;
 			AlgParaPage = 0;
+			WM_InvalidateWindow(hWinEditWork1);
 		}
 		GetImportIR(&importIR);
 		if (importIR == 1)
@@ -2615,13 +2592,14 @@ void EdatWork1ms(void)
 		}
 		if (EditSecondRedrawFlag >= 2)
 		{
+			uint8_t edit_cat = GetSlotCategory(AlgorEditId);
 			hItem = WM_GetDialogItem(hWinEditWork1, ID_TEXT_5);
-			TEXT_SetText(hItem, Type[AlgorEditId]);
+			TEXT_SetText(hItem, Type[edit_cat]);
 			GetAlgor(AlgorEditId, &Algor, &OFFON);
 			hItem = WM_GetDialogItem(hWinEditWork1, ID_BUTTON_2);
 			if (OFFON == 1)
 			{
-				BUTTON_SetBitmap(hItem, BUTTON_BI_UNPRESSED, bmpalgorON[AlgorEditId]);
+				BUTTON_SetBitmap(hItem, BUTTON_BI_UNPRESSED, bmpalgorON[edit_cat]);
 			}
 			else
 			{
@@ -2643,36 +2621,44 @@ void EdatWork1ms(void)
 				BUTTON_SetTextColor(hItem, 0, SetUserColor(COLOR_TEXT_DARK));
 				BUTTON_SetTextColor(hItem, 1, SetUserColor(COLOR_TEXT_DARK));
 			}
-			for (int i = 0; i < 10; i++)
+			hItem = WM_GetDialogItem(hWinEditWork1, ID_SWIPELIST_0);
+			while (SWIPELIST_GetNumItems(hItem) > 0)
 			{
-				for (int i = 0; i < (algorCun[AlgorEditId_pre]); i++)
-				{
-					hItem = WM_GetDialogItem(hWinEditWork1, ID_SWIPELIST_0);
-					SWIPELIST_DeleteItem(hItem, i);
-				}
+				SWIPELIST_DeleteItem(hItem, 0);
 			}
-			for (int i = 0; i < algorCun[AlgorEditId]; i++)
+			for (int i = 0; i < algorCun[edit_cat]; i++)
 			{
-				name1_cnt = 0;
-				name2_cnt = Str34(i, buff);
-				name = GetAlgorName(AlgorEditId, i);
-				while (name[name1_cnt])
+				const char *badge = "";
+				if (ExtEffectIsNative(edit_cat, (uint16_t)i))
 				{
-					buff[name2_cnt] = name[name1_cnt];
-					name2_cnt++;
-					name1_cnt++;
+					badge = "[N] ";
 				}
-				buff[name2_cnt] = name[name1_cnt];
+				else if (SlotHasLegacyConflict(AlgorEditId, edit_cat, (uint16_t)i))
+				{
+					badge = "[X] ";
+				}
+				name2_cnt = Str34(i, buff);
+				while (*badge && (name2_cnt < sizeof(buff) - 2U))
+				{
+					buff[name2_cnt++] = (uint8_t)(*badge++);
+				}
+				name1_cnt = 0;
+				name = GetAlgorName(edit_cat, i);
+				while (name[name1_cnt] && (name2_cnt < sizeof(buff) - 1U))
+				{
+					buff[name2_cnt++] = name[name1_cnt++];
+				}
+				buff[name2_cnt] = 0;
 				SWIPELIST_AddItem(hItem, (const char *)buff, 60);
 			}
-			if ((algorCun[AlgorEditId]) >= 4)
+			if ((algorCun[edit_cat]) >= 4)
 			{
 				SWIPELIST_SetScrollPos(hItem, (Algor * 60));
 			}
 			hItem = WM_GetDialogItem(hWinEditWork1, ID_TEXT_1);
 			name1_cnt = 0;
 			name2_cnt = Str34(Algor, buff);
-			name = GetAlgorName(AlgorEditId, Algor);
+			name = GetAlgorName(edit_cat, Algor);
 			while (name[name1_cnt])
 			{
 				buff[name2_cnt] = name[name1_cnt];
@@ -2681,11 +2667,13 @@ void EdatWork1ms(void)
 			}
 			buff[name2_cnt] = name[name1_cnt];
 			TEXT_SetText(hItem, (const char *)buff);
+			s_edit1_cat_pre = edit_cat;
 		}
 		if (EditSecondRedrawFlag >= 1)
 		{
+			uint8_t edit_cat = GetSlotCategory(AlgorEditId);
 			GetAlgor(AlgorEditId, &Algor, &OFFON);
-			ParaNum = GetPareNum(AlgorEditId, Algor);
+			ParaNum = GetPareNum(edit_cat, Algor);
 			if (((ParaNum - 1) / 3) == 0)
 			{
 				hItem = WM_GetDialogItem(hWinEditWork1, ID_BUTTON_5);
@@ -2720,8 +2708,9 @@ void EdatWork1ms(void)
 		}
 		for (i = 0; i < 3; i++)
 		{
+			uint8_t edit_cat = GetSlotCategory(AlgorEditId);
 			GetAlgor(AlgorEditId, &Algor, &OFFON);
-			ParaNum = GetPareNum(AlgorEditId, Algor);
+			ParaNum = GetPareNum(edit_cat, Algor);
 			ParaIndex = i + AlgParaPage * 3;
 			if (ParaIndex < ParaNum)
 			{
@@ -2736,10 +2725,10 @@ void EdatWork1ms(void)
 				}
 				if ((ParaChange_cnt1[i] > 2) || (EditSecondRedrawFlag >= 1))
 				{
-					name = GetParaName(AlgorEditId, Algor, ParaIndex);
-					Display = GetParaValDisplay(AlgorEditId, Algor, ParaIndex, val);
-					max = GetParaMaxVal(AlgorEditId, Algor, ParaIndex);
-					min = GetParaMainVal(AlgorEditId, Algor, ParaIndex);
+					name = GetParaName(edit_cat, Algor, ParaIndex);
+					Display = GetParaValDisplay(edit_cat, Algor, ParaIndex, val);
+					max = GetParaMaxVal(edit_cat, Algor, ParaIndex);
+					min = GetParaMainVal(edit_cat, Algor, ParaIndex);
 					hItem = WM_GetDialogItem(hWinEditWork1, ID_TEXT_2 + i);
 					TEXT_SetText(hItem, (const char *)name);
 					hItem = WM_GetDialogItem(hWinEditWork1, ID_PROGBAR_0 + i);
@@ -2809,7 +2798,7 @@ void EdatWork1ms(void)
 				{
 					strcpy(str, "0");
 				}
-				strcat(str, EDITICONDATA[i]);
+				strcat(str, (const char *)EDITICONDATA[GetSlotCategory((uint8_t)i)]);
 				BUTTON_SetText(hItem, str);
 				AlgorProcessSequenceTemp_pre[i] = AlgorProcessSequenceTemp[i];
 			}

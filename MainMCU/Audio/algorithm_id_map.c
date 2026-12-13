@@ -68,6 +68,7 @@ const uint16_t FX1_TYPE_Encode[FX1_ALGOR_AMOUNT] = {
 	FX1_TYPE_Sound_Clone4_PC_Encode,
 	FX1_TYPE_Sound_Clone5_PC_Encode,
 	FX1_TYPE_Poly_Whammy_PC_Encode,
+	FX1_TYPE_Native_OD_PC_Encode,
 };
 
 const uint16_t FX2_TYPE_Encode[FX2_DRV_ALGOR_AMOUNT] = {
@@ -132,6 +133,7 @@ const uint16_t FX2_TYPE_Encode[FX2_DRV_ALGOR_AMOUNT] = {
 	FX2_TYPE_Sound_Clone4_PC_Encode,
 	FX2_TYPE_Sound_Clone5_PC_Encode,
 	FX2_TYPE_Poly_Whammy_PC_Encode,
+	FX2_TYPE_Native_OD_PC_Encode,
 };
 
 const uint16_t AMP_TYPE_Encode[AMP_ALGOR_AMOUNT] = {
@@ -209,6 +211,7 @@ const uint16_t AMP_TYPE_Encode[AMP_ALGOR_AMOUNT] = {
 const uint16_t NR_TYPE_Encode[NR_ALGOR_AMOUNT] = {
 	NG_TYPE_Smart_Gate_PC_Encode,
 	NG_TYPE_Fast_Gate_PC_Encode,
+	NG_TYPE_Native_Gate_PC_Encode,
 };
 
 const uint16_t CAB_TYPE_Encode[IR_CAB_ALGOR_AMOUNT] = {
@@ -292,6 +295,7 @@ const uint16_t EQ_TYPE_Encode[EQ_ALGOR_AMOUNT] = {
 	EQ_TYPE_Para_EQ_PC_Encode,
 	EQ_TYPE_Graphic_EQ_PC_Encode,
 	EQ_TYPE_V_EQ_PC_Encode,
+	EQ_TYPE_Native_PEQ_PC_Encode,
 };
 
 const uint16_t FX3_TYPE_Encode[FX3_MOD_ALGOR_AMOUNT] = {
@@ -347,6 +351,7 @@ const uint16_t DLY_TYPE_Encode[DLY_ALGOR_AMOUNT] = {
 	DLY_TYPE_Ring_Eko_PC_Encode,
 	DLY_TYPE_Ekoverb_PC_Encode,
 	DLY_TYPE_2290_MOD_PC_Encode,
+	DLY_TYPE_Dual_Tape_PC_Encode,
 };
 
 const uint16_t REB_TYPE_Encode[REVB_ALGOR_AMOUNT] = {
@@ -361,6 +366,8 @@ const uint16_t REB_TYPE_Encode[REVB_ALGOR_AMOUNT] = {
 	RVB_TYPE_Sweet_Space_PC_Encode,
 	RVB_TYPE_Shimmer_PC_Encode,
 	RVB_TYPE_Cloud_PC_Encode,
+	RVB_TYPE_FDN_Plate_PC_Encode,
+	RVB_TYPE_FDN_Shimmer_PC_Encode,
 };
 
 const uint16_t *EncodeTab[MAX_ALGOR_NUM] = {

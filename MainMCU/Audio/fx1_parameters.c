@@ -191,6 +191,9 @@ const uint8_t * const FX1_Sound_Clone5_Name[] = {
 const uint8_t * const FX1_Poly_Whammy_Name[] = {
 (uint8_t*)"Position",(uint8_t*)"Shift",(uint8_t*)"Heel",(uint8_t*)"Detune",(uint8_t*)"Mix",(uint8_t*)"Tone",(uint8_t*)"Level"
 };
+const uint8_t * const FX1_Native_OD_Name[] = {
+(uint8_t*)"Gain",(uint8_t*)"Tone",(uint8_t*)"Volume"
+};
 const uint8_t *const *const FX1_AlgorParaName[FX1_ALGOR_AMOUNT] = {
 	FX1_Comprosso_Name,
 	FX1_Squeezer_Name,
@@ -253,6 +256,7 @@ const uint8_t *const *const FX1_AlgorParaName[FX1_ALGOR_AMOUNT] = {
 	FX1_Sound_Clone4_Name,
 	FX1_Sound_Clone5_Name,
 	FX1_Poly_Whammy_Name,
+	FX1_Native_OD_Name,
 };
 
 #define FX1_GET_PARA_NUM(x)	(sizeof((x))/sizeof((x)[0]))
@@ -321,6 +325,7 @@ const uint8_t FX1_AlgorParaNum[FX1_ALGOR_AMOUNT] = {
 	FX1_GET_PARA_NUM(FX1_Sound_Clone4_Name),
 	FX1_GET_PARA_NUM(FX1_Sound_Clone5_Name),
 	FX1_GET_PARA_NUM(FX1_Poly_Whammy_Name),
+	FX1_GET_PARA_NUM(FX1_Native_OD_Name),
 };
 
 const uint8_t *GetParaNameFX1(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
@@ -651,18 +656,14 @@ uint32_t CLONE_FX1_NAME[CLONE_NAME_MAX_NUM>>2];
 
 const uint8_t *GetAlgorNameFX1(uint16_t algorType, uint16_t algor)
 {
-	int SoundCloneName = algor - AMP_CLONE_BASE;
+	int SoundCloneName = (int)algor - AMP_CLONE_BASE;
 	if(algorType == FX1_ALGOR_NUM)
 	{
 		if(algor < AMP_CLONE_BASE)
 		{
 			return FX1_AlgorName[algor];
 		}
-		else if(algor == FX1_TYPE_Poly_Whammy)
-		{
-			return (const uint8_t *)"Poly Whammy";
-		}
-		else if(algor >= AMP_CLONE_BASE && algor < (AMP_CLONE_BASE + AMP_CLONE_NUM_MIN))
+		else if(algor < (AMP_CLONE_BASE + AMP_CLONE_NUM_MIN))
 		{
 			ReadCloneName(SoundCloneName, CLONE_FX1_NAME);
 			if(*(((uint8_t *)CLONE_FX1_NAME)) == 0xff)
@@ -694,6 +695,14 @@ const uint8_t *GetAlgorNameFX1(uint16_t algorType, uint16_t algor)
 					(*(((uint8_t *)CLONE_FX1_NAME)+i) = 0x0);
 			}
 			return (const uint8_t *)CLONE_FX1_NAME;	
+		}
+		else if(algor == FX1_TYPE_Poly_Whammy)
+		{
+			return (const uint8_t *)"Poly Whammy";
+		}
+		else if(algor == FX1_TYPE_Native_OD)
+		{
+			return (const uint8_t *)"Native OD";
 		}
 		else
 		{

@@ -26,6 +26,9 @@ const uint8_t * EQ_GraphicEQ_ParaName[] = {
 const uint8_t * EQ_V_EQ_ParaName[] = {
 (uint8_t *)"80Hz",(uint8_t *)"240Hz",(uint8_t *)"750Hz",(uint8_t *)"2.2kHz",(uint8_t *)"6.6kHz"
 };
+const uint8_t * EQ_NativePEQ_ParaName[] = {
+(uint8_t *)"Low 100Hz",(uint8_t *)"LoMid 400",(uint8_t *)"HiMid 1.6k",(uint8_t *)"Hi 4.8kHz",(uint8_t *)"Level"
+};
 
 const uint8_t **EQ_AlgorParaName[EQ_ALGOR_AMOUNT] = {
 EQ_GuitarEQ1_ParaName,
@@ -35,6 +38,7 @@ EQ_BassEQ2_ParaName,
 EQ_ParaEQ_ParaName,
 EQ_GraphicEQ_ParaName,
 EQ_V_EQ_ParaName,
+EQ_NativePEQ_ParaName,
 };
 
 #define EQ_GET_PARA_NUM(x)	(sizeof((x))/sizeof((x)[0]))
@@ -47,6 +51,7 @@ EQ_GET_PARA_NUM(EQ_BassEQ2_ParaName),
 EQ_GET_PARA_NUM(EQ_ParaEQ_ParaName),
 EQ_GET_PARA_NUM(EQ_GraphicEQ_ParaName),
 EQ_GET_PARA_NUM(EQ_V_EQ_ParaName),
+EQ_GET_PARA_NUM(EQ_NativePEQ_ParaName),
 };
 
 const uint8_t *GetParaNameEQ(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
@@ -97,6 +102,11 @@ uint8_t *GetParaValDisplayEQ(uint16_t algorType, uint16_t algor, uint8_t ParaNum
 		case ((((uint16_t)(6))<<8) | ((uint16_t)(3-1))):
 		case ((((uint16_t)(6))<<8) | ((uint16_t)(4-1))):
 		case ((((uint16_t)(6))<<8) | ((uint16_t)(5-1))):
+		case ((((uint16_t)(7))<<8) | ((uint16_t)(1-1))):
+		case ((((uint16_t)(7))<<8) | ((uint16_t)(2-1))):
+		case ((((uint16_t)(7))<<8) | ((uint16_t)(3-1))):
+		case ((((uint16_t)(7))<<8) | ((uint16_t)(4-1))):
+		case ((((uint16_t)(7))<<8) | ((uint16_t)(5-1))):
 			ValToStr3(val, paraNameEQ);
 			break;
 		case ((((uint16_t)(0))<<8) | ((uint16_t)(6-1))):
@@ -168,6 +178,11 @@ uint32_t GetParaMaxValEQ(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
 		case ((((uint16_t)(6))<<8) | ((uint16_t)(3-1))):
 		case ((((uint16_t)(6))<<8) | ((uint16_t)(4-1))):
 		case ((((uint16_t)(6))<<8) | ((uint16_t)(5-1))):
+		case ((((uint16_t)(7))<<8) | ((uint16_t)(1-1))):
+		case ((((uint16_t)(7))<<8) | ((uint16_t)(2-1))):
+		case ((((uint16_t)(7))<<8) | ((uint16_t)(3-1))):
+		case ((((uint16_t)(7))<<8) | ((uint16_t)(4-1))):
+		case ((((uint16_t)(7))<<8) | ((uint16_t)(5-1))):
 			MaxVal = 100;
 			break;
 		case ((((uint16_t)(0))<<8) | ((uint16_t)(6-1))):
@@ -210,6 +225,7 @@ const uint8_t *EQ_AlgorName[EQ_ALGOR_AMOUNT] = {
 	(uint8_t *)"Para EQ",
 	(uint8_t *)"Graphic EQ",
 	(uint8_t *)"V-EQ",
+	(uint8_t *)"Native PEQ",
 };
 
 const uint8_t *GetAlgorNameEQ(uint16_t algorType, uint16_t algor)

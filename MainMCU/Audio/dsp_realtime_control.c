@@ -89,6 +89,7 @@ typedef enum _SPI_CMD_ADDR
     ADDR_SNAPSHOT_BEGIN   = 0x30010051,
     ADDR_SNAPSHOT_DELTA   = 0x30010052,
     ADDR_SNAPSHOT_COMMIT  = 0x30010053,
+    ADDR_SET_SLOT_CONFIG  = 0x30010060,
 
     ADDR_GET_LOOP_PLAY_VOL = 0x30020001,
     ADDR_SET_LOOP_PLAY_VOL,
@@ -968,6 +969,52 @@ uint8_t ADSP_ApplySnapshot(uint8_t SnapIdx, uint16_t BypassMask, uint16_t PatchV
         ack = adsp_send_snapshot_frame(ADDR_SNAPSHOT_COMMIT, nib, 2U);
     }
 
+    StartTouchRead();
+    return ack;
+}
+
+uint8_t ADSP_SetAllSlotCategories(const uint8_t categories[EXT_SLOTS_COUNT])
+{
+    uint8_t nib[24];
+    uint16_t w = 0U;
+    uint8_t i;
+    uint8_t ack;
+
+    if (!categories)
+    {
+        return 0U;
+    }
+
+    StopTouchRead();
+    nib[w++] = 0x0FU; /* mode = 0xFF (batch all 9 slots) */
+    nib[w++] = 0x0FU;
+    for (i = 0U; i < EXT_SLOTS_COUNT; i++)
+    {
+        uint8_t c = (categories[i] < EXT_CAT_COUNT) ? categories[i] : i;
+        nib[w++] = (uint8_t)(c & 0x0FU);
+        nib[w++] = (uint8_t)((c >> 4) & 0x0FU);
+    }
+    ack = adsp_send_snapshot_frame(ADDR_SET_SLOT_CONFIG, nib, w);
+    StartTouchRead();
+    return ack;
+}
+
+uint8_t ADSP_SetSlotCategory(uint8_t slot_idx, uint8_t category)
+{
+    uint8_t nib[8];
+    uint8_t ack;
+
+    if ((slot_idx >= EXT_SLOTS_COUNT) || (category >= EXT_CAT_COUNT))
+    {
+        return 0U;
+    }
+
+    StopTouchRead();
+    nib[0] = (uint8_t)(slot_idx & 0x0FU);
+    nib[1] = (uint8_t)((slot_idx >> 4) & 0x0FU);
+    nib[2] = (uint8_t)(category & 0x0FU);
+    nib[3] = (uint8_t)((category >> 4) & 0x0FU);
+    ack = adsp_send_snapshot_frame(ADDR_SET_SLOT_CONFIG, nib, 4U);
     StartTouchRead();
     return ack;
 }

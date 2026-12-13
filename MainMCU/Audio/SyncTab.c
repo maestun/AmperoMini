@@ -72,6 +72,7 @@ const uint8_t FX1_Sound_Clone3_SyncTab[] = {0, 0, 0, 0, 0};
 const uint8_t FX1_Sound_Clone4_SyncTab[] = {0, 0, 0, 0, 0};
 const uint8_t FX1_Sound_Clone5_SyncTab[] = {0, 0, 0, 0, 0};
 const uint8_t FX1_Poly_Whammy_SyncTab[] = {0, 0, 0, 0, 0, 0, 0};
+const uint8_t FX1_Native_OD_SyncTab[] = {0, 0, 0};
 
 const uint8_t *FX1_SyncTab[] = {
 	FX1_Comprosso_SyncTab,
@@ -135,6 +136,7 @@ const uint8_t *FX1_SyncTab[] = {
 	FX1_Sound_Clone4_SyncTab,
 	FX1_Sound_Clone5_SyncTab,
 	FX1_Poly_Whammy_SyncTab,
+	FX1_Native_OD_SyncTab,
 };
 
 const uint16_t FX1_Comprosso_Max[] = {100, 100};
@@ -204,6 +206,7 @@ const uint16_t FX1_Sound_Clone3_Max[] = {100, 100, 100, 100, 100};
 const uint16_t FX1_Sound_Clone4_Max[] = {100, 100, 100, 100, 100};
 const uint16_t FX1_Sound_Clone5_Max[] = {100, 100, 100, 100, 100};
 const uint16_t FX1_Poly_Whammy_Max[] = {100, 49, 48, 100, 100, 100, 100};
+const uint16_t FX1_Native_OD_Max[] = {100, 100, 100};
 
 const uint16_t *FX1_Max[] = {
 	FX1_Comprosso_Max,
@@ -267,6 +270,7 @@ const uint16_t *FX1_Max[] = {
 	FX1_Sound_Clone4_Max,
 	FX1_Sound_Clone5_Max,
 	FX1_Poly_Whammy_Max,
+	FX1_Native_OD_Max,
 };
 
 const uint8_t FX2_Green_Drive_SyncTab[] = {0, 0, 0};
@@ -336,6 +340,7 @@ const uint8_t FX2_Sound_Clone3_SyncTab[] = {0, 0, 0, 0, 0};
 const uint8_t FX2_Sound_Clone4_SyncTab[] = {0, 0, 0, 0, 0};
 const uint8_t FX2_Sound_Clone5_SyncTab[] = {0, 0, 0, 0, 0};
 const uint8_t FX2_Poly_Whammy_SyncTab[] = {0, 0, 0, 0, 0, 0, 0};
+const uint8_t FX2_Native_OD_SyncTab[] = {0, 0, 0};
 
 const uint8_t *FX2_SyncTab[] = {
 	FX2_Green_Drive_SyncTab,
@@ -399,6 +404,7 @@ const uint8_t *FX2_SyncTab[] = {
 	FX2_Sound_Clone4_SyncTab,
 	FX2_Sound_Clone5_SyncTab,
 	FX2_Poly_Whammy_SyncTab,
+	FX2_Native_OD_SyncTab,
 };
 
 const uint16_t FX2_Green_Drive_Max[] = {100, 100, 100};
@@ -468,6 +474,7 @@ const uint16_t FX2_Sound_Clone3_Max[] = {100, 100, 100, 100, 100};
 const uint16_t FX2_Sound_Clone4_Max[] = {100, 100, 100, 100, 100};
 const uint16_t FX2_Sound_Clone5_Max[] = {100, 100, 100, 100, 100};
 const uint16_t FX2_Poly_Whammy_Max[] = {100, 49, 48, 100, 100, 100, 100};
+const uint16_t FX2_Native_OD_Max[] = {100, 100, 100};
 
 const uint16_t *FX2_Max[] = {
 	FX2_Green_Drive_Max,
@@ -531,6 +538,7 @@ const uint16_t *FX2_Max[] = {
 	FX2_Sound_Clone4_Max,
 	FX2_Sound_Clone5_Max,
 	FX2_Poly_Whammy_Max,
+	FX2_Native_OD_Max,
 };
 const uint8_t FX3_Aozora_Chorus[] = {0, 0, 0, 2};
 const uint8_t FX3_Grand_Choruium[] = {0, 0, 0, 2};
@@ -687,6 +695,7 @@ const uint8_t Delay_Lofi_Eko[] = {0, 0, 0, 0, 0, 3, 0};
 const uint8_t Delay_Ring_Eko[] = {0, 0, 0, 0, 0, 0, 3, 0};
 const uint8_t Delay_Ekoverb[] = {0, 0, 0, 0, 0, 0, 3, 0};
 const uint8_t Delay_2290_Mod[] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0};
+const uint8_t Delay_Dual_Tape[] = {0, 0, 0, 0, 0, 0, 3, 0};
 
 const uint8_t *Delay_SyncTab[] = {
 	Delay_Sweetie,
@@ -706,6 +715,7 @@ const uint8_t *Delay_SyncTab[] = {
 	Delay_Ring_Eko,
 	Delay_Ekoverb,
 	Delay_2290_Mod,
+	Delay_Dual_Tape,
 };
 
 const uint16_t Delay_Sweetie_Max[] = {100, 100, 3980, 1, 1};
@@ -725,6 +735,7 @@ const uint16_t Delay_Lofi_Eko_Max[] = {100, 100, 3980, 100, 100, 1, 1};
 const uint16_t Delay_Ring_Eko_Max[] = {100, 100, 3980, 100, 100, 100, 1, 1};
 const uint16_t Delay_Ekoverb_Max[] = {100, 100, 3980, 100, 100, 100, 1, 1};
 const uint16_t Delay_2290_Mod_Max[] = {100, 100, 3980, 99, 100, 3, 3, 3, 100, 1, 1};
+const uint16_t Delay_Dual_Tape_Max[] = {100, 100, 100, 100, 100, 100, 1, 1};
 
 const uint16_t *Delay_Max[] = {
 	Delay_Sweetie_Max,
@@ -744,6 +755,7 @@ const uint16_t *Delay_Max[] = {
 	Delay_Ring_Eko_Max,
 	Delay_Ekoverb_Max,
 	Delay_2290_Mod_Max,
+	Delay_Dual_Tape_Max,
 };
 
 const uint16_t algorithmParaAlgorCun1[MAX_ALGOR_NUM] = {

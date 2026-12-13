@@ -38,6 +38,12 @@ const uint8_t * REVB_Shimmer_ParaName[] = {
 const uint8_t * REVB_Cloud_ParaName[] = {
 (uint8_t *)"Mix", (uint8_t *)"Pre Delay", (uint8_t *)"Decay", (uint8_t *)"Low Damp", (uint8_t *)"Hi Damp", (uint8_t *)"Mod", (uint8_t *)"Trail"
 };
+const uint8_t * REVB_FDN_Plate_ParaName[] = {
+(uint8_t *)"Mix", (uint8_t *)"Decay", (uint8_t *)"High Damp", (uint8_t *)"Trail"
+};
+const uint8_t * REVB_FDN_Shimmer_ParaName[] = {
+(uint8_t *)"Mix", (uint8_t *)"Pre Delay", (uint8_t *)"Decay", (uint8_t *)"Shimmer", (uint8_t *)"High Damp", (uint8_t *)"Trail"
+};
 
 const uint8_t **REVB_AlgorParaName[REVB_ALGOR_AMOUNT] = {
 	REVB_Room_ParaName,
@@ -51,6 +57,8 @@ const uint8_t **REVB_AlgorParaName[REVB_ALGOR_AMOUNT] = {
 	REVB_SweetSpace_ParaName,
 	REVB_Shimmer_ParaName,
 	REVB_Cloud_ParaName,
+	REVB_FDN_Plate_ParaName,
+	REVB_FDN_Shimmer_ParaName,
 };
 
 #define REVB_GET_PARA_NUM(x)	(sizeof((x))/sizeof((x)[0]))
@@ -67,6 +75,8 @@ const uint8_t REVB_AlgorParaNum[REVB_ALGOR_AMOUNT] = {
 	REVB_GET_PARA_NUM(REVB_SweetSpace_ParaName),
 	REVB_GET_PARA_NUM(REVB_Shimmer_ParaName),
 	REVB_GET_PARA_NUM(REVB_Cloud_ParaName),
+	REVB_GET_PARA_NUM(REVB_FDN_Plate_ParaName),
+	REVB_GET_PARA_NUM(REVB_FDN_Shimmer_ParaName),
 };
 
 const uint8_t *GetParaNameREVB(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
@@ -103,6 +113,8 @@ uint8_t *GetParaValDisplayREVB(uint16_t algorType, uint16_t algor, uint8_t ParaN
 		case ((((uint32_t)(8))<<16) | ((uint32_t)(6-1))):
 		case ((((uint32_t)(9))<<16) | ((uint32_t)(6-1))):
 		case ((((uint32_t)(10))<<16) | ((uint32_t)(7-1))):
+		case ((((uint32_t)(11))<<16) | ((uint32_t)(4-1))):
+		case ((((uint32_t)(12))<<16) | ((uint32_t)(6-1))):
 			if(val == 0)
 				StrCopy(paraNameREVB, (uint8_t*)"Off");
 			else if(val == 1)
@@ -116,6 +128,7 @@ uint8_t *GetParaValDisplayREVB(uint16_t algorType, uint16_t algor, uint8_t ParaN
 		case ((((uint32_t)(8))<<16) | ((uint32_t)(2-1))):
 		case ((((uint32_t)(9))<<16) | ((uint32_t)(2-1))):
 		case ((((uint32_t)(10))<<16) | ((uint32_t)(2-1))):
+		case ((((uint32_t)(12))<<16) | ((uint32_t)(2-1))):
 			ValtoStr15(val, paraNameREVB);
 			break;
 		case ((((uint32_t)(8))<<16) | ((uint32_t)(4-1))):
@@ -152,6 +165,8 @@ uint32_t GetParaMaxValREVB(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
 		case ((((uint32_t)(8))<<16) | ((uint32_t)(6-1))):
 		case ((((uint32_t)(9))<<16) | ((uint32_t)(6-1))):
 		case ((((uint32_t)(10))<<16) | ((uint32_t)(7-1))):
+		case ((((uint32_t)(11))<<16) | ((uint32_t)(4-1))):
+		case ((((uint32_t)(12))<<16) | ((uint32_t)(6-1))):
 			MaxVal = 1;
 			break;
 		case ((((uint32_t)(0))<<16) | ((uint32_t)(2-1))):
@@ -185,6 +200,8 @@ const uint8_t *REVB_AlgorName[REVB_ALGOR_AMOUNT] = {
 	(uint8_t *)"Sweet Space",
 	(uint8_t *)"Shimmer",
 	(uint8_t *)"Cloud",
+	(uint8_t *)"FDN Plate",
+	(uint8_t *)"FDN Shimmer",
 };
 
 const uint8_t *GetAlgorNameREVB(uint16_t algorType, uint16_t algor)

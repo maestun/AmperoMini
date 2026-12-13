@@ -1,6 +1,7 @@
 /*
- * 载入箱体脉冲响应，并对音频帧执行卷积与滤波。
- * Loads cabinet impulse responses and applies convolution and filtering to audio frames.
+ * 载入箱体脉冲响应，并对音频帧执行卷积与滤波（支持多实例 CabIrState_t）。
+ * Loads cabinet impulse responses and applies partitioned FFT convolution and
+ * mic/XYZ/cut filtering to audio frames. Fully reentrant across multiple CAB slots.
  */
 
 #include "cabinet_ir.h"
@@ -9,63 +10,25 @@
 #include <stdint.h>
 #include <string.h>
 #include <stdlib.h>
-#include <signal.h>
 #include "global.h"
-
-#define CABINET_IR_FRAME_SAMPLES (64)
-#define CABINET_IR_IMPULSE_SAMPLES (1024)
-#define CABINET_IR_FFT_POINTS (CABINET_IR_FRAME_SAMPLES * 2)
-#define CABINET_IR_PARTITION_COUNT (CABINET_IR_IMPULSE_SAMPLES / CABINET_IR_FRAME_SAMPLES)
-#define CABINET_IR_FFT_BUFFER_FLOATS  (2*CABINET_IR_FFT_POINTS)
 
 #define CABINET_IR_Q23_SCALE 0.00000011920928955078125f
 #define CABINET_IR_Q15_SCALE 0.000030517578125f
 
-#define CABINET_IR_MIC_FILTER_STAGES 4
+/* Per-frame non-persistent scratch buffers (never carry state across frames or instances) */
+static float s_tmp_store[CABINET_IR_FFT_BUFFER_FLOATS];
+static float s_tmp_mul_add[CABINET_IR_FFT_BUFFER_FLOATS];
+static float s_tmp_ir_store[CABINET_IR_FFT_BUFFER_FLOATS];
+static float s_tmp_add_store[CABINET_IR_FFT_BUFFER_FLOATS];
+static float s_ref_frame[CABINET_IR_FFT_BUFFER_FLOATS];
+static float s_mic_output[CABINET_IR_FRAME_SAMPLES];
 
-float convolution_add_array[CABINET_IR_PARTITION_COUNT][CABINET_IR_FFT_BUFFER_FLOATS];
-float ir_fft[CABINET_IR_PARTITION_COUNT][CABINET_IR_FFT_BUFFER_FLOATS];
-float tmp_store[CABINET_IR_FFT_BUFFER_FLOATS];
-float tmp_mul_add[CABINET_IR_FFT_BUFFER_FLOATS];
-float tmp_ir_store[CABINET_IR_FFT_BUFFER_FLOATS];
-float tmp_add_store[CABINET_IR_FFT_BUFFER_FLOATS];
-
-float ref_old[CABINET_IR_FRAME_SAMPLES];
-float ref_frame[CABINET_IR_FFT_BUFFER_FLOATS];
-float tmp_value;
-int nTmp;
-const float fs_1 = 2.267573696e-5f;
-
-static float knobGain, knobGainOld;
+static const float fs_1 = 2.267573696e-5f;
 
 extern int32_t IR_wav_data[1024];
-extern void init_timer1(void);
 
-static float MIC_output[CABINET_IR_FRAME_SAMPLES];
-
-static float xMicPhone[CABINET_IR_MIC_FILTER_STAGES + 1][3];
-static float yMicPhone[CABINET_IR_MIC_FILTER_STAGES][3];
-
-static float numBass[3];
-static float denBass[3];
-static float xBass[3];
-static float yBass[3];
-
-static float numMiddle[3];
-static float denMiddle[3];
-static float xMiddle[3];
-static float yMiddle[3];
-
-static float numTreble[3];
-static float denTreble[3];
-static float xTreble[3];
-static float yTreble[3];
-
-static  float knobLowCut, knobLowCutOld;
-static  float knobHiCut, knobHiCutOld;
-
-static  float numLP[3], denLP[3], xLP[3], yLP[3];
-static  float numHP[3], denHP[3], xHP[3], yHP[3];
+/* Fallback single instance for legacy callers (kept in SDRAM/IR_CAB_RAM, not FIRMWARE_RAM) */
+static CabIrState_t *s_legacy_cab_state = NULL;
 
 const float numMicro_Cond67[4][3] = {
     1.0210062f, -1.2008714f, 0.1892380f,
@@ -188,355 +151,366 @@ const float denMicro_RibR121[4][2] = {
     -0.8821101f, 0.6175422f,
     0.0562901f, 0.0088558f};
 
-void calcPeakFilterCoeff(float dbGain, uint16_t f0, float *num, float *den)
+static void calcPeakFilterCoeff(float dbGain, uint16_t f0, float *num, float *den)
 {
     float A, w0, a;
     float aDivA;
     float aMultA;
 
-    A = powf(10, (dbGain / 40.f));
-
+    A = powf(10.0f, (dbGain / 40.f));
     w0 = (float)1.308996938995746e-4 * f0;
-
     a = sinf(w0) * 0.25f;
     aDivA = a / A;
     aMultA = a * A;
 
-    num[0] = 1 + aMultA;
+    num[0] = 1.0f + aMultA;
     num[1] = -2.f * cosf(w0);
-    num[2] = 1 - aMultA;
+    num[2] = 1.0f - aMultA;
 
-    den[0] = 1 + aDivA;
+    den[0] = 1.0f + aDivA;
     den[1] = num[1];
-    den[2] = 1 - aDivA;
+    den[2] = 1.0f - aDivA;
 }
 
-void highpass(float f0, float Q, float *num, float *den) {
-  float w0 = 2 * PI * (f0 * fs_1);
-  float a = sinf(w0) / (2 * Q);
-
-  num[0] = (1 + cosf(w0)) * 0.5f;
-  num[1] = -(1 + cosf(w0));
-  num[2] = num[0];
-  den[0] = 1 + a;
-  den[1] = -2 * cosf(w0);
-  den[2] = 1 - a;
-}
-
-void lowpass(float f0, float Q, float *num, float *den) {
-  float w0 = 2 * PI * (f0 * fs_1);
-  float a = sinf(w0) / (2 * Q);
-
-  num[0] = (1 - cosf(w0)) * 0.5f;
-  num[1] = 1 - cosf(w0);
-  num[2] = num[0];
-  den[0] = 1 + a;
-  den[1] = -2 * cosf(w0);
-  den[2] = 1 - a;
-}
-
-void calcLowCutFilterCoeff(void) 
+static void cab_highpass(float f0, float Q, float *num, float *den)
 {
-  float fc = knobLowCutOld;
-  highpass(fc, 0.707f, numHP, denHP);
+    float w0 = 2.0f * PI * (f0 * fs_1);
+    float a = sinf(w0) / (2.0f * Q);
+
+    num[0] = (1.0f + cosf(w0)) * 0.5f;
+    num[1] = -(1.0f + cosf(w0));
+    num[2] = num[0];
+    den[0] = 1.0f + a;
+    den[1] = -2.0f * cosf(w0);
+    den[2] = 1.0f - a;
 }
 
-void calcHiCutFilterCoeff(void) 
+static void cab_lowpass(float f0, float Q, float *num, float *den)
 {
-  float fc = knobHiCutOld;
-  lowpass(fc, 0.707f, numLP, denLP);
+    float w0 = 2.0f * PI * (f0 * fs_1);
+    float a = sinf(w0) / (2.0f * Q);
+
+    num[0] = (1.0f - cosf(w0)) * 0.5f;
+    num[1] = 1.0f - cosf(w0);
+    num[2] = num[0];
+    den[0] = 1.0f + a;
+    den[1] = -2.0f * cosf(w0);
+    den[2] = 1.0f - a;
 }
 
-static void MicPhoneIIR_Filter(float *inOutData, const float num[CABINET_IR_MIC_FILTER_STAGES][3], const float den[CABINET_IR_MIC_FILTER_STAGES][2])
+static void calcLowCutFilterCoeff(CabIrState_t *st)
+{
+    cab_highpass(st->knobLowCutOld, 0.707f, st->numHP, st->denHP);
+}
+
+static void calcHiCutFilterCoeff(CabIrState_t *st)
+{
+    cab_lowpass(st->knobHiCutOld, 0.707f, st->numLP, st->denLP);
+}
+
+static void MicPhoneIIR_Filter(CabIrState_t *st, float *inOutData,
+                               const float num[CABINET_IR_MIC_FILTER_STAGES][3],
+                               const float den[CABINET_IR_MIC_FILTER_STAGES][2])
 {
     uint32_t stage;
     uint32_t next_stage;
     uint32_t sample_index;
     for (sample_index = 0; sample_index < CABINET_IR_FRAME_SAMPLES; sample_index++)
     {
-        xMicPhone[0][0] = inOutData[sample_index];
+        st->xMicPhone[0][0] = inOutData[sample_index];
         for (stage = 0; stage < CABINET_IR_MIC_FILTER_STAGES; stage++)
         {
-            secondOrderFilter((float *)&num[stage][0], (float *)&den[stage][0], &xMicPhone[stage][0], &yMicPhone[stage][0]);
-            next_stage = stage + 1;
-            xMicPhone[next_stage][0] = yMicPhone[stage][0];
+            secondOrderFilter((float *)&num[stage][0], (float *)&den[stage][0],
+                              &st->xMicPhone[stage][0], &st->yMicPhone[stage][0]);
+            next_stage = stage + 1U;
+            st->xMicPhone[next_stage][0] = st->yMicPhone[stage][0];
         }
-        inOutData[sample_index] = yMicPhone[CABINET_IR_MIC_FILTER_STAGES - 1][0];
+        inOutData[sample_index] = st->yMicPhone[CABINET_IR_MIC_FILTER_STAGES - 1U][0];
     }
 }
 
-static void MicPhoneTypeSelect(float *inOutData, __IO uint16_t *knob)
+static void MicPhoneTypeSelect(CabIrState_t *st, float *inOutData, __IO uint16_t *knob)
 {
     switch (knob[0])
     {
     case 1:
-        MicPhoneIIR_Filter(inOutData, numMicro_DynDy57, denMicro_DynDy57);
+        MicPhoneIIR_Filter(st, inOutData, numMicro_DynDy57, denMicro_DynDy57);
         break;
     case 2:
-        MicPhoneIIR_Filter(inOutData, numMicro_DynDy58, denMicro_DynDy58);
+        MicPhoneIIR_Filter(st, inOutData, numMicro_DynDy58, denMicro_DynDy58);
         break;
     case 3:
-        MicPhoneIIR_Filter(inOutData, numMicro_DynDy421, denMicro_DynDy421);
+        MicPhoneIIR_Filter(st, inOutData, numMicro_DynDy421, denMicro_DynDy421);
         break;
     case 4:
-        MicPhoneIIR_Filter(inOutData, numMicro_DynRe16, denMicro_DynRe16);
+        MicPhoneIIR_Filter(st, inOutData, numMicro_DynRe16, denMicro_DynRe16);
         break;
     case 5:
-        MicPhoneIIR_Filter(inOutData, numMicro_DynD112, denMicro_DynD112);
+        MicPhoneIIR_Filter(st, inOutData, numMicro_DynD112, denMicro_DynD112);
         break;
     case 6:
-        MicPhoneIIR_Filter(inOutData, numMicro_DynE609, denMicro_DynE609);
-        break;
     case 7:
-        MicPhoneIIR_Filter(inOutData, numMicro_DynE609, denMicro_DynE609);
+        MicPhoneIIR_Filter(st, inOutData, numMicro_DynE609, denMicro_DynE609);
         break;
     case 8:
-        MicPhoneIIR_Filter(inOutData, numMicro_Cond87A, denMicro_Cond87A);
+        MicPhoneIIR_Filter(st, inOutData, numMicro_Cond87A, denMicro_Cond87A);
         break;
     case 9:
-        MicPhoneIIR_Filter(inOutData, numMicro_CondU87, denMicro_CondU87);
+        MicPhoneIIR_Filter(st, inOutData, numMicro_CondU87, denMicro_CondU87);
         break;
     case 10:
-        MicPhoneIIR_Filter(inOutData, numMicro_RibR121, denMicro_RibR121);
+        MicPhoneIIR_Filter(st, inOutData, numMicro_RibR121, denMicro_RibR121);
         break;
     case 11:
-        MicPhoneIIR_Filter(inOutData, numMicro_Cond67, denMicro_Cond67);
+        MicPhoneIIR_Filter(st, inOutData, numMicro_Cond67, denMicro_Cond67);
         break;
     case 12:
-        MicPhoneIIR_Filter(inOutData, numMicro_Invert, denMicro_Invert);
+        MicPhoneIIR_Filter(st, inOutData, numMicro_Invert, denMicro_Invert);
         break;
     default:
         break;
     }
 }
 
-void AllFiterInit(__IO uint16_t *knob, int flag)
+static void AllFiterInit(CabIrState_t *st, __IO uint16_t *knob, int flag)
 {
-    static float gainBass;
-    static float gainBassOld;
-
-    static float gainMiddle;
-    static float gainMiddleOld;
-
-    static float gainTreble;
-    static float gainTrebleOld;
-
-    gainBass = (float)12.f * knob[2] / 255.f;
-    if ((gainBass != gainBassOld) || flag)
+    float gainBass = 12.f * knob[2] / 255.f;
+    if ((gainBass != st->gainBassOld) || flag)
     {
-        calcPeakFilterCoeff(gainBass, 80.f, numBass, denBass);
-
-        gainBassOld = gainBass;
+        calcPeakFilterCoeff(gainBass, 80, st->numBass, st->denBass);
+        st->gainBassOld = gainBass;
     }
 
-    gainMiddle = (float)(-8.f * knob[4] / 255.f);
-    if (gainMiddle != gainMiddleOld || flag)
+    float gainMiddle = -8.f * knob[4] / 255.f;
+    if ((gainMiddle != st->gainMiddleOld) || flag)
     {
-        calcPeakFilterCoeff(gainMiddle, 500.f, numMiddle, denMiddle);
-
-        gainMiddleOld = gainMiddle;
+        calcPeakFilterCoeff(gainMiddle, 500, st->numMiddle, st->denMiddle);
+        st->gainMiddleOld = gainMiddle;
     }
 
-    gainTreble = (float)12.f * knob[3] / 255.f;
-    if (gainTreble != gainTrebleOld || flag)
+    float gainTreble = 12.f * knob[3] / 255.f;
+    if ((gainTreble != st->gainTrebleOld) || flag)
     {
-        calcPeakFilterCoeff(gainTreble, 2000.f, numTreble, denTreble);
-
-        gainTrebleOld = gainTreble;
+        calcPeakFilterCoeff(gainTreble, 2000, st->numTreble, st->denTreble);
+        st->gainTrebleOld = gainTreble;
     }
 
-    calcLowCutFilterCoeff();
-    calcHiCutFilterCoeff();
+    calcLowCutFilterCoeff(st);
+    calcHiCutFilterCoeff(st);
 }
 
-void XYZ_Filter(float *inOutData, __IO uint16_t *knob)
+static void XYZ_Filter(CabIrState_t *st, float *inOutData, __IO uint16_t *knob)
 {
     if (knob[0] != 0)
     {
         for (uint16_t cnt = 0; cnt < CABINET_IR_FRAME_SAMPLES; cnt++)
         {
-            xBass[0] = inOutData[cnt];
-            SecondOrderFilterVA(numBass, denBass, xBass, yBass);
-            inOutData[cnt] = yBass[0];
+            st->xBass[0] = inOutData[cnt];
+            SecondOrderFilterVA(st->numBass, st->denBass, st->xBass, st->yBass);
+            inOutData[cnt] = st->yBass[0];
 
-            xMiddle[0] = inOutData[cnt];
-            SecondOrderFilterVA(numMiddle, denMiddle, xMiddle, yMiddle);
-            inOutData[cnt] = yMiddle[0];
+            st->xMiddle[0] = inOutData[cnt];
+            SecondOrderFilterVA(st->numMiddle, st->denMiddle, st->xMiddle, st->yMiddle);
+            inOutData[cnt] = st->yMiddle[0];
 
-            xTreble[0] = inOutData[cnt];
-            SecondOrderFilterVA(numTreble, denTreble, xTreble, yTreble);
-            inOutData[cnt] = yTreble[0] * (1.f - (knob[4] / 2550.f));
+            st->xTreble[0] = inOutData[cnt];
+            SecondOrderFilterVA(st->numTreble, st->denTreble, st->xTreble, st->yTreble);
+            inOutData[cnt] = st->yTreble[0] * (1.f - (knob[4] / 2550.f));
         }
     }
 }
 
-static float Limit(float x, float Line)
+static float cab_limit(float x, float Line)
 {
     if (x < -Line)
-    {
-        x = -Line;
-    }
-    else if (x > Line)
-    {
-        x = Line;
-    }
+        return -Line;
+    if (x > Line)
+        return Line;
     return x;
 }
 
-void complex_mul_and_add(float *tmpConv, float *tmpRef)
+static void complex_mul_and_add(float *tmpConv, float *tmpRef)
 {
-  memset(tmp_mul_add, 0, sizeof(float) * CABINET_IR_FFT_BUFFER_FLOATS);
-	arm_cmplx_mult_cmplx_f32(tmpConv, tmpRef, tmp_mul_add, CABINET_IR_FFT_BUFFER_FLOATS);
-	for (int j = 0; j < CABINET_IR_FFT_BUFFER_FLOATS; j++)
-			tmp_add_store[j] += tmp_mul_add[j];
+    memset(s_tmp_mul_add, 0, sizeof(float) * CABINET_IR_FFT_BUFFER_FLOATS);
+    arm_cmplx_mult_cmplx_f32(tmpConv, tmpRef, s_tmp_mul_add, CABINET_IR_FFT_BUFFER_FLOATS);
+    for (uint32_t j = 0; j < CABINET_IR_FFT_BUFFER_FLOATS; j++)
+        s_tmp_add_store[j] += s_tmp_mul_add[j];
 }
 
-void LoadIR_File(__IO uint16_t *knob)
+void cabinet_ir_native_init(void *state, void *sdram_buf, uint32_t sdram_bytes,
+                            volatile uint16_t *knob, uint16_t *tap_tempo)
 {
-    knobLowCutOld = knob[5];
-    knobHiCutOld = knob[6];
+    CabIrState_t *st = (CabIrState_t *)state;
+    (void)tap_tempo;
 
-    knobGainOld = knob[1]*d255;
+    if (!st || !sdram_buf || (sdram_bytes < sizeof(CabIrSdram_t)) || !knob)
+    {
+        return;
+    }
 
-    memset(MIC_output, 0, sizeof(MIC_output));
-    memset(xMicPhone, 0, sizeof(xMicPhone));
-    memset(yMicPhone, 0, sizeof(yMicPhone));
-    memset(xBass, 0, sizeof(xBass));
-    memset(yBass, 0, sizeof(yBass));
-    memset(xMiddle, 0, sizeof(xMiddle));
-    memset(yMiddle, 0, sizeof(yMiddle));
-    memset(xTreble, 0, sizeof(xTreble));
-    memset(yTreble, 0, sizeof(yTreble));
+    memset(st, 0, sizeof(*st));
+    st->sdram = (CabIrSdram_t *)sdram_buf;
+    s_legacy_cab_state = st;
 
-    memset(ir_fft, 0, sizeof(float) * CABINET_IR_PARTITION_COUNT * CABINET_IR_FFT_BUFFER_FLOATS);
-	memset(convolution_add_array, 0, sizeof(float) * CABINET_IR_PARTITION_COUNT * CABINET_IR_FFT_BUFFER_FLOATS);
-	memset(ref_old, 0, sizeof(float) * CABINET_IR_FRAME_SAMPLES);
-	memset(tmp_store, 0, sizeof(float) * CABINET_IR_FFT_BUFFER_FLOATS);
-	memset(tmp_add_store, 0, sizeof(float) * CABINET_IR_FFT_BUFFER_FLOATS);
+    st->knobLowCutOld = knob[5];
+    st->knobHiCutOld  = knob[6];
+    st->knobGainOld   = knob[1] * d255;
 
-	for (int i = 0; i < CABINET_IR_PARTITION_COUNT; i++)
-	{
-		memset(tmp_ir_store, 0, sizeof(float) * CABINET_IR_FFT_BUFFER_FLOATS);
-		for (int j = 0; j < CABINET_IR_FRAME_SAMPLES; j++)
-   	{
-			tmp_ir_store[2*j] = IR_wav_data[i*CABINET_IR_FRAME_SAMPLES+j]* CABINET_IR_Q23_SCALE;
-		}
-		arm_cfft_f32(&arm_cfft_sR_f32_len128, tmp_ir_store, 0, 1);
-		for (int j = 0; j < CABINET_IR_FFT_BUFFER_FLOATS; j++)
-			ir_fft[i][j] = tmp_ir_store[j]; 	
-	}
+    memset(st->sdram, 0, sizeof(CabIrSdram_t));
+    memset(s_tmp_store, 0, sizeof(s_tmp_store));
+    memset(s_tmp_add_store, 0, sizeof(s_tmp_add_store));
 
-  AllFiterInit(knob, 1);
+    for (uint32_t i = 0; i < CABINET_IR_PARTITION_COUNT; i++)
+    {
+        memset(s_tmp_ir_store, 0, sizeof(s_tmp_ir_store));
+        for (uint32_t j = 0; j < CABINET_IR_FRAME_SAMPLES; j++)
+        {
+            s_tmp_ir_store[2U * j] = IR_wav_data[i * CABINET_IR_FRAME_SAMPLES + j] * CABINET_IR_Q23_SCALE;
+        }
+        arm_cfft_f32(&arm_cfft_sR_f32_len128, s_tmp_ir_store, 0, 1);
+        for (uint32_t j = 0; j < CABINET_IR_FFT_BUFFER_FLOATS; j++)
+        {
+            st->sdram->ir_fft[i][j] = s_tmp_ir_store[j];
+        }
+    }
+
+    AllFiterInit(st, knob, 1);
+}
+
+void cabinet_ir_native_process(void *state, float *data, uint16_t frame_size,
+                               volatile uint16_t *knob, uint8_t *bypass_type,
+                               uint8_t *module_switch, uint16_t *tap_tempo,
+                               uint16_t *ext_param)
+{
+    CabIrState_t *st = (CabIrState_t *)state;
+    (void)bypass_type;
+    (void)tap_tempo;
+    (void)ext_param;
+
+    if (!st || !st->sdram || !data || !knob || !module_switch)
+    {
+        return;
+    }
+
+    st->knobGain = knob[1] * d255;
+    {
+        float gain_smoothing_factor = 2.2676e-04f;
+        float gain_delta = (st->knobGain - st->knobGainOld) * gain_smoothing_factor;
+        st->knobGainOld += gain_delta;
+        st->knobGainOld = knobRotateDelta(st->knobGainOld, st->knobGain, 0.002f);
+    }
+
+    if (!(*module_switch))
+    {
+        return;
+    }
+
+    st->knobLowCut = knob[5];
+    st->knobHiCut  = knob[6];
+
+    for (uint16_t i = 0; i < frame_size; i += 2U)
+    {
+        float tmp_value = data[i];
+        s_ref_frame[i / 2U + CABINET_IR_FRAME_SAMPLES] = tmp_value;
+        s_ref_frame[i / 2U] = st->ref_old[i / 2U];
+        st->ref_old[i / 2U] = tmp_value;
+    }
+
+    memset(s_tmp_store, 0, sizeof(s_tmp_store));
+    {
+        arm_rfft_fast_instance_f32 real_fft;
+        arm_rfft_fast_init_f32(&real_fft, CABINET_IR_FFT_POINTS);
+        arm_rfft_fast_f32(&real_fft, s_ref_frame, s_tmp_store, 0);
+    }
+
+    s_tmp_store[2U * CABINET_IR_FRAME_SAMPLES] = s_tmp_store[1];
+    s_tmp_store[1] = 0.0f;
+    s_tmp_store[2U * CABINET_IR_FRAME_SAMPLES + 1U] = 0.0f;
+    for (uint32_t i = CABINET_IR_FFT_POINTS + 2U; i < CABINET_IR_FFT_BUFFER_FLOATS; i++)
+    {
+        if (!(i % 2U))
+            s_tmp_store[i] = s_tmp_store[CABINET_IR_FFT_BUFFER_FLOATS - i];
+        else
+            s_tmp_store[i] = -s_tmp_store[CABINET_IR_FFT_BUFFER_FLOATS - i + 2U];
+    }
+
+    memset(s_tmp_add_store, 0, sizeof(s_tmp_add_store));
+    for (int i = (int)CABINET_IR_PARTITION_COUNT - 2; i >= 0; i--)
+    {
+        memcpy(st->sdram->convolution_add_array[i + 1],
+               st->sdram->convolution_add_array[i],
+               sizeof(float) * CABINET_IR_FFT_BUFFER_FLOATS);
+        complex_mul_and_add(st->sdram->convolution_add_array[i + 1], st->sdram->ir_fft[i + 1]);
+    }
+    memcpy(st->sdram->convolution_add_array[0], s_tmp_store, sizeof(float) * CABINET_IR_FFT_BUFFER_FLOATS);
+    complex_mul_and_add(st->sdram->convolution_add_array[0], st->sdram->ir_fft[0]);
+
+    arm_cfft_f32(&arm_cfft_sR_f32_len128, s_tmp_add_store, 1, 1);
+
+    for (size_t i = 0; i < CABINET_IR_FRAME_SAMPLES; i++)
+    {
+        s_mic_output[i] = s_tmp_add_store[CABINET_IR_FFT_POINTS + i * 2U];
+    }
+
+    MicPhoneTypeSelect(st, s_mic_output, knob);
+    AllFiterInit(st, knob, 0);
+    XYZ_Filter(st, s_mic_output, knob);
+
+    for (size_t i = 0; i < CABINET_IR_FRAME_SAMPLES; i++)
+    {
+        float limited_sample = cab_limit(s_mic_output[i] * st->knobGainOld * 0.27f, 2.7549f);
+
+        if (st->knobLowCutOld != st->knobLowCut)
+        {
+            st->knobLowCutOld = st->knobLowCut;
+            calcLowCutFilterCoeff(st);
+        }
+        if (st->knobHiCutOld != st->knobHiCut)
+        {
+            st->knobHiCutOld = st->knobHiCut;
+            calcHiCutFilterCoeff(st);
+        }
+
+        if (st->knobHiCutOld > 20000.0f)
+        {
+            st->yLP[0] = limited_sample;
+        }
+        else
+        {
+            st->xLP[0] = limited_sample;
+            SecondOrderFilterVA(st->numLP, st->denLP, st->xLP, st->yLP);
+        }
+
+        if (st->knobLowCutOld < 20.0f)
+        {
+            st->yHP[0] = st->yLP[0];
+        }
+        else
+        {
+            st->xHP[0] = st->yLP[0];
+            SecondOrderFilterVA(st->numHP, st->denHP, st->xHP, st->yHP);
+        }
+
+        data[2U * i + 1U] = data[2U * i] = st->yHP[0];
+    }
 }
 
 void IR_CAB_IR_init(__IO uint16_t *knob, uint16_t *tapTempo)
 {
-    LoadIR_File(knob);
+    if (s_legacy_cab_state && s_legacy_cab_state->sdram)
+    {
+        cabinet_ir_native_init(s_legacy_cab_state, s_legacy_cab_state->sdram,
+                               sizeof(CabIrSdram_t), knob, tapTempo);
+    }
 }
 
-void IR_CAB_IR_process(float *data, 
-	uint16_t frameSize, 
-__IO uint16_t *knob, 
-uchar *bypassType, 
-uchar *moduleSwitch, 
-uint16_t *tapTempo, 
-uint16_t *extParam)
+void IR_CAB_IR_process(float *data, uint16_t frameSize, __IO uint16_t *knob,
+                       uchar *bypassType, uchar *moduleSwitch,
+                       uint16_t *tapTempo, uint16_t *extParam)
 {
-	knobGain = knob[1]*d255;
-	float gain_smoothing_factor = 2.2676e-04;
-    float gain_delta = (knobGain - knobGainOld) * gain_smoothing_factor;
-    knobGainOld += gain_delta;
-    knobGainOld = knobRotateDelta(knobGainOld, knobGain, 0.002f);
-
-    if (*moduleSwitch)
+    if (s_legacy_cab_state)
     {
-        knobLowCut = knob[5];
-        knobHiCut = knob[6];
-
-        for (int i = 0; i < frameSize; i += 2)
-        {
-        		tmp_value = data[i];
-        		ref_frame[i/2 + CABINET_IR_FRAME_SAMPLES] = tmp_value;
-        		ref_frame[i/2] = ref_old[i/2];
-        		ref_old[i/2] = tmp_value;
-        }
-
-        memset(tmp_store,0,sizeof(float)*CABINET_IR_FFT_BUFFER_FLOATS);
-        arm_rfft_fast_instance_f32 real_fft;
-        arm_rfft_fast_init_f32(&real_fft, CABINET_IR_FFT_POINTS);
-        arm_rfft_fast_f32(&real_fft, ref_frame, tmp_store, 0);
-
-        tmp_store[2 * CABINET_IR_FRAME_SAMPLES] = tmp_store[1];
-        tmp_store[1] = 0;
-        tmp_store[2 * CABINET_IR_FRAME_SAMPLES + 1] = 0;
-        for (int i = CABINET_IR_FFT_POINTS + 2; i < CABINET_IR_FFT_BUFFER_FLOATS; i++)
-        {
-        	if (!(i % 2))
-        		tmp_store[i] = tmp_store[CABINET_IR_FFT_BUFFER_FLOATS - i];
-        	else
-        		tmp_store[i] = -tmp_store[CABINET_IR_FFT_BUFFER_FLOATS - i + 2];
-        }
-
-        memset(tmp_add_store, 0, sizeof(float) * CABINET_IR_FFT_BUFFER_FLOATS);
-        for (int i = CABINET_IR_PARTITION_COUNT - 2; i >= 0; i--)
-        {
-        		memcpy(convolution_add_array[i + 1], convolution_add_array[i], sizeof(float) * CABINET_IR_FFT_BUFFER_FLOATS);
-        		complex_mul_and_add(convolution_add_array[i + 1], ir_fft[i + 1]);
-        }
-        memcpy(convolution_add_array[0], tmp_store, sizeof(float) * CABINET_IR_FFT_BUFFER_FLOATS);
-        complex_mul_and_add(convolution_add_array[0], ir_fft[0]);
-
-        arm_cfft_f32(&arm_cfft_sR_f32_len128, tmp_add_store, 1, 1);
-
-        for (size_t i = 0; i < CABINET_IR_FRAME_SAMPLES; i++)
-        {
-        	MIC_output[i] = tmp_add_store[CABINET_IR_FFT_POINTS+i*2];
-        }
-
-        MicPhoneTypeSelect(MIC_output, knob);
-
-        AllFiterInit(knob, 0);
-
-        XYZ_Filter(MIC_output, knob);
-
-        for (size_t i = 0; i < CABINET_IR_FRAME_SAMPLES; i++)
-        {
-        	float limited_sample = Limit(MIC_output[i]*knobGainOld*0.27f, 2.7549f);
-
-            if (knobLowCutOld != knobLowCut) 
-            {
-                knobLowCutOld = knobLowCut;
-                calcLowCutFilterCoeff();
-            }
-            if (knobHiCutOld != knobHiCut) 
-            {
-                knobHiCutOld = knobHiCut;
-                calcHiCutFilterCoeff();
-            }
-
-            if(knobHiCutOld > 20000)
-                yLP[0] = limited_sample;
-            else
-            {
-                xLP[0] = limited_sample;
-                SecondOrderFilterVA(numLP, denLP, xLP, yLP);
-            }
-            if(knobLowCutOld < 20)
-                yHP[0] = yLP[0];
-            else
-            {
-                xHP[0] = yLP[0];
-                SecondOrderFilterVA(numHP, denHP, xHP, yHP);
-            }
-            data[2*i + 1] = data[2*i] = yHP[0];
-        }
-    }
-    else
-    {
-        for (size_t i = 0; i < frameSize; i++ )
-        {
-            data[2*i] = data[2*i];
-            data[2*i + 1] = data[2*i + 1];
-        }
+        cabinet_ir_native_process(s_legacy_cab_state, data, frameSize, knob,
+                                  bypassType, moduleSwitch, tapTempo, extParam);
     }
 }

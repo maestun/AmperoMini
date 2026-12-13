@@ -191,6 +191,9 @@ const uint8_t * FX2_Sound_Clone5_Name[] = {
 const uint8_t * FX2_Poly_Whammy_Name[] = {
 (uint8_t*)"Position",(uint8_t*)"Shift",(uint8_t*)"Heel",(uint8_t*)"Detune",(uint8_t*)"Mix",(uint8_t*)"Tone",(uint8_t*)"Level"
 };
+const uint8_t * FX2_Native_OD_Name[] = {
+(uint8_t*)"Gain",(uint8_t*)"Tone",(uint8_t*)"Volume"
+};
 
 const uint8_t **FX2_AlgorParaName[FX2_DRV_ALGOR_AMOUNT] = {
 	FX2_Green_Drive_Name,
@@ -254,6 +257,7 @@ const uint8_t **FX2_AlgorParaName[FX2_DRV_ALGOR_AMOUNT] = {
 	FX2_Sound_Clone4_Name,
 	FX2_Sound_Clone5_Name,
 	FX2_Poly_Whammy_Name,
+	FX2_Native_OD_Name,
 };
 
 #define FX2_GET_PARA_NUM(x)	(sizeof((x))/sizeof((x)[0]))
@@ -320,6 +324,7 @@ const uint8_t FX2_AlgorParaNum[FX2_DRV_ALGOR_AMOUNT] = {
 	FX2_GET_PARA_NUM(FX2_Sound_Clone4_Name),
 	FX2_GET_PARA_NUM(FX2_Sound_Clone5_Name),
 	FX2_GET_PARA_NUM(FX2_Poly_Whammy_Name),
+	FX2_GET_PARA_NUM(FX2_Native_OD_Name),
 };
 
 const uint8_t *GetParaNameFX2(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
@@ -651,18 +656,14 @@ uint32_t CLONE_FX2_NAME[CLONE_NAME_MAX_NUM>>2];
 
 const uint8_t *GetAlgorNameFX2(uint16_t algorType, uint16_t algor)
 {
-	int SoundCloneName = algor - AMP_CLONE_BASE;
+	int SoundCloneName = (int)algor - AMP_CLONE_BASE;
 	if(algorType == FX2_DRV_ALGOR_NUM)
 	{
 		if(algor < AMP_CLONE_BASE)
 		{
 			return FX2_AlgorName[algor];
 		}
-		else if(algor == FX2_TYPE_Poly_Whammy)
-		{
-			return (const uint8_t *)"Poly Whammy";
-		}
-		else if(algor >= AMP_CLONE_BASE && algor < (AMP_CLONE_BASE + AMP_CLONE_NUM_MIN))
+		else if(algor < (AMP_CLONE_BASE + AMP_CLONE_NUM_MIN))
 		{
 			ReadCloneName(SoundCloneName, CLONE_FX2_NAME);
 			if(*(((uint8_t *)CLONE_FX2_NAME)) == 0xff)
@@ -694,6 +695,14 @@ const uint8_t *GetAlgorNameFX2(uint16_t algorType, uint16_t algor)
 					(*(((uint8_t *)CLONE_FX2_NAME)+i) = 0x0);
 			}
 			return (const uint8_t *)CLONE_FX2_NAME;	
+		}
+		else if(algor == FX2_TYPE_Poly_Whammy)
+		{
+			return (const uint8_t *)"Poly Whammy";
+		}
+		else if(algor == FX2_TYPE_Native_OD)
+		{
+			return (const uint8_t *)"Native OD";
 		}
 		else
 		{

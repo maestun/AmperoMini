@@ -990,9 +990,10 @@ static void _cbDialog1(WM_MESSAGE * pMsg)
 
 				if (j < 9)
 				{
-					strcpy(str, (char *)AlgorithmModule[j]);
+					uint8_t cat = GetSlotCategory(j);
+					strcpy(str, (char *)AlgorithmModule[cat]);
 					strcat(str, ": ");
-					strcat(str, (char *)GetAlgorName(j, Effect));
+					strcat(str, (char *)GetAlgorName(cat, Effect));
 				}
 				else if (j == 9)
 				{
@@ -1651,9 +1652,10 @@ void NormalWorking1ms(void)
 
 				if (j<9)
 				{
-					strcpy(str, (char *)AlgorithmModule[j]);
+					uint8_t cat = GetSlotCategory(j);
+					strcpy(str, (char *)AlgorithmModule[cat]);
 					strcat(str, ": ");
-					strcat(str, (char *)GetAlgorName(j, Effect));
+					strcat(str, (char *)GetAlgorName(cat, Effect));
 				}
 				else if(j == 9)
 				{

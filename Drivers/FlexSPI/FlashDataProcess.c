@@ -401,6 +401,30 @@ uint8_t WriteFlashPresetSnapshots(uint32_t BankNum, PresetSnapshots_t *Data)
 	return FlashAnyWrite((const uint8_t *)Data, addr, sizeof(PresetSnapshots_t));
 }
 
+uint8_t ReadFlashPresetExtSlots(uint32_t BankNum, PresetExtSlots_t *Data)
+{
+	uint32_t addr;
+	if (!Data || (BankNum < USER_BANK_NUM_MIN) || (BankNum > USER_BANK_NUM_MAX))
+	{
+		return 1U;
+	}
+	addr = FLASH_USER_EXT_SLOTS_START_ADDER + ((BankNum - USER_BANK_NUM_MIN) * (uint32_t)sizeof(PresetExtSlots_t));
+	PageRead(addr, sizeof(PresetExtSlots_t), (uint8_t *)Data);
+	return ExtSlotsIsValid(Data) ? 0U : 1U;
+}
+
+uint8_t WriteFlashPresetExtSlots(uint32_t BankNum, PresetExtSlots_t *Data)
+{
+	uint32_t addr;
+	if (!Data || (BankNum < USER_BANK_NUM_MIN) || (BankNum > USER_BANK_NUM_MAX))
+	{
+		return 1U;
+	}
+	ExtSlotsRefreshFlagsAndCrc(Data);
+	addr = FLASH_USER_EXT_SLOTS_START_ADDER + ((BankNum - USER_BANK_NUM_MIN) * (uint32_t)sizeof(PresetExtSlots_t));
+	return FlashAnyWrite((const uint8_t *)Data, addr, sizeof(PresetExtSlots_t));
+}
+
 static const unsigned int crc32tab[] = {
  0x00000000L, 0x77073096L, 0xee0e612cL, 0x990951baL,
  0x076dc419L, 0x706af48fL, 0xe963a535L, 0x9e6495a3L,

@@ -233,7 +233,7 @@ static void DefaultPresetPara(PresetPara_t * PresetPara)
 	PresetPara->FileNum = 0;
 }
 
-static void PresetParaCheck(PresetPara_t * PresetPara)
+static void PresetParaCheck(PresetPara_t * PresetPara, const PresetExtSlots_t *extSlots)
 {
 	uint32_t flag = 0;
 	uint32_t para;
@@ -287,7 +287,9 @@ static void PresetParaCheck(PresetPara_t * PresetPara)
 
 	for(int i=FX1_ALGOR_NUM;i<=(REVB_ALGOR_NUM);i++)
 	{
-		if(PresetPara->LoadAlgorNum[i]>=AudioAlgorCun[i])
+		uint8_t cat = (extSlots && (extSlots->slot[i].category < EXT_CAT_COUNT))
+		              ? extSlots->slot[i].category : (uint8_t)i;
+		if(PresetPara->LoadAlgorNum[i]>=AudioAlgorCun[cat])
 			PresetPara->LoadAlgorNum[i]= 0;
 	}
 
@@ -300,14 +302,16 @@ static void PresetParaCheck(PresetPara_t * PresetPara)
 
 	for(int i = 0; i<9; i++)
 	{
-		for(int j=0;j<GetPareNum(i, PresetPara->LoadAlgorNum[i]);j++)
+		uint8_t cat = (extSlots && (extSlots->slot[i].category < EXT_CAT_COUNT))
+		              ? extSlots->slot[i].category : (uint8_t)i;
+		for(int j=0;j<GetPareNum(cat, PresetPara->LoadAlgorNum[i]);j++)
 		{
-			para = GetParaMaxVal(i, PresetPara->LoadAlgorNum[i], j);
+			para = GetParaMaxVal(cat, PresetPara->LoadAlgorNum[i], j);
 
 			if(PresetPara->AlgorPresetPara[i][j] > para)
 			{
 				PresetPara->AlgorPresetPara[i][j] = \
-					GetParaDefaultValue(i, PresetPara->LoadAlgorNum[i], j);
+					GetParaDefaultValue(cat, PresetPara->LoadAlgorNum[i], j);
 			}
 		}
 
@@ -1276,25 +1280,35 @@ void WorkState(uint8_t State)
 	HardwareParamter.WorkState = State;
 }
 
+__attribute__((section("LOOP_MEMORY_SDRAM"), aligned(4)))
+static PresetExtSlots_t s_cur_ext_slots;
+static uint8_t s_ext_slots_initialized = 0U;
+
 void SetAlgor(uint16_t AlgorType, uint16_t Algor, uint16_t OFFON)
 {
+	uint16_t cat = (AlgorType < EXT_SLOTS_COUNT) ? (uint16_t)GetSlotCategory((uint8_t)AlgorType) : AlgorType;
 #line 1752
 	_assert_(AlgorType < MAX_ALGOR_NUM);
-	_assert_(Algor < AudioAlgorCun[AlgorType]);
+	_assert_(Algor < AudioAlgorCun[cat]);
 	_assert_(OFFON <= 1);
 #line 1285
+	if ((AlgorType < EXT_SLOTS_COUNT) && SlotHasLegacyConflict((uint8_t)AlgorType, (uint8_t)cat, Algor))
+	{
+		return;
+	}
+
 	uint16_t OldLoadAlgor = HardwareParamter.PresetPara.LoadAlgorNum[AlgorType];
 	if(OldLoadAlgor != Algor)
 	{
-		for(int j=0;j<GetPareNum(AlgorType, Algor);j++)
+		for(int j=0;j<GetPareNum(cat, Algor);j++)
 		{
 			HardwareParamter.PresetPara.AlgorPresetPara[AlgorType][j] = \
-				GetParaDefaultValue(AlgorType, Algor, j);
+				GetParaDefaultValue(cat, Algor, j);
 		}
 	}
-	else if((AlgorType != IR_CAB_ALGOR_NUM))
+	else if((cat != IR_CAB_ALGOR_NUM))
 	{
-		if(!((AlgorType == FX1_ALGOR_NUM || AlgorType == FX2_DRV_ALGOR_NUM || AlgorType == AMP_ALGOR_NUM) && OldLoadAlgor >= AMP_CLONE_BASE && OldLoadAlgor < (AMP_CLONE_BASE + AMP_CLONE_NUM_MIN)))
+		if(!ExtEffectIsLegacyClone((uint8_t)cat, OldLoadAlgor))
 		{
 			if(HardwareParamter.PresetPara.AlgorOFFON[AlgorType] == OFFON)
 			{
@@ -1305,33 +1319,38 @@ void SetAlgor(uint16_t AlgorType, uint16_t Algor, uint16_t OFFON)
 
 	HardwareParamter.PresetPara.LoadAlgorNum[AlgorType] = Algor;
 	HardwareParamter.PresetPara.AlgorOFFON[AlgorType] = OFFON;
+	if (AlgorType < EXT_SLOTS_COUNT)
+	{
+		s_cur_ext_slots.slot[AlgorType].effect_id = Algor;
+		ExtSlotsRefreshFlagsAndCrc(&s_cur_ext_slots);
+	}
 	if(OFFON == 1)
 	{
-		if((AlgorType == IR_CAB_ALGOR_NUM) )
+		if((cat == IR_CAB_ALGOR_NUM) )
 		{
 			SetIRWavNum(Algor,OFFON);
 		}
 	}
-	if((AlgorType == AMP_ALGOR_NUM) && (Algor >= AMP_NAM_A2_BASE))
+	if((cat == AMP_ALGOR_NUM) && (Algor >= AMP_NAM_A2_BASE))
 	{
 		SetNamA2Slot(Algor, OFFON);
 	}
-	else if(((AlgorType == FX1_ALGOR_NUM) || ((AlgorType == FX2_DRV_ALGOR_NUM)) || (AlgorType == AMP_ALGOR_NUM)) )
+	else if(((cat == FX1_ALGOR_NUM) || ((cat == FX2_DRV_ALGOR_NUM)) || (cat == AMP_ALGOR_NUM)) )
 	{
-		if(AlgorType == AMP_ALGOR_NUM)
+		if(cat == AMP_ALGOR_NUM)
 		{
 			InvalidateNamA2Cache();
 		}
-		if((Algor >= AMP_CLONE_BASE) && (Algor < AMP_NAM_A2_BASE))
+		if(ExtEffectIsLegacyClone((uint8_t)cat, Algor))
 		{
-			SetCloneNamNum(AlgorType,Algor,OFFON);
+			SetCloneNamNum(cat,Algor,OFFON);
 		}
 	}
 	uint16_t AlgorPresetPara_Temp[ALGOR_PARA_NUM];
-	for(int i=0;i<(GetPareNum(AlgorType, Algor));i++)
+	for(int i=0;i<(GetPareNum(cat, Algor));i++)
 	{
 		AlgorPresetPara_Temp[i] = \
-		MCUParaValToADSPParaVal(AlgorType, Algor,  i, \
+		MCUParaValToADSPParaVal(cat, Algor,  i, \
 		HardwareParamter.PresetPara.AlgorPresetPara[AlgorType][i]);
 	}
 
@@ -1349,12 +1368,12 @@ void SetAlgor(uint16_t AlgorType, uint16_t Algor, uint16_t OFFON)
 	}
 	SetWarningFlag();
 
-	if(!GetSendToPC())
+	if(!GetSendToPC() && (cat == AlgorType))
 	{
 		ReturnAlgor( AlgorType,  Algor,  OFFON);
 
 		uint16_t i,temp,paraVaule[1];
-		temp = GetPareNum( AlgorType, Algor);
+		temp = GetPareNum( cat, Algor);
 		for(i = 0;i < temp;i++)
 		{
 			GetPara( AlgorType,  Algor, i, paraVaule);
@@ -1456,10 +1475,10 @@ void SetCloneNamNum(uint16_t AlgorType,uint16_t CloneNamNum, uint16_t OFFON)
 	switch (AlgorType)
 	{
 	case FX1_ALGOR_NUM:
-		cloneAlgoIdx = CloneNamNum - AMP_CLONE_BASE;
+		cloneAlgoIdx = CloneNamNum - AMP_LEGACY_CLONE_BASE;
 		break;
 	case FX2_DRV_ALGOR_NUM:
-		cloneAlgoIdx = CloneNamNum - AMP_CLONE_BASE;
+		cloneAlgoIdx = CloneNamNum - AMP_LEGACY_CLONE_BASE;
 		break;
 	case AMP_ALGOR_NUM:
 		cloneAlgoIdx = (CloneNamNum + AMP_CLONE_NUM_MIN) - AMP_CLONE_BASE;
@@ -1521,6 +1540,132 @@ static PresetSnapshots_t s_cur_snapshots;
 static uint8_t s_active_snap = 0U;
 static uint8_t s_snapshots_initialized = 0U;
 
+uint8_t GetSlotCategory(uint8_t slot_idx)
+{
+	if (slot_idx >= EXT_SLOTS_COUNT)
+	{
+		return slot_idx;
+	}
+	if (!s_ext_slots_initialized)
+	{
+		return slot_idx;
+	}
+	if (s_cur_ext_slots.slot[slot_idx].category >= EXT_CAT_COUNT)
+	{
+		return slot_idx;
+	}
+	return s_cur_ext_slots.slot[slot_idx].category;
+}
+
+const PresetExtSlots_t *GetCurrentExtSlots(void)
+{
+	return &s_cur_ext_slots;
+}
+
+uint8_t SlotHasLegacyConflict(uint8_t slot_idx, uint8_t category, uint16_t effect_id)
+{
+	if (!s_ext_slots_initialized)
+	{
+		return 0U;
+	}
+	return ExtSlotsHasLegacyConflict(&s_cur_ext_slots, slot_idx, category, effect_id);
+}
+
+uint16_t GetEstimatedDspCpuPct(void)
+{
+	uint8_t off_on[EXT_SLOTS_COUNT];
+	uint8_t i;
+	if (!s_ext_slots_initialized)
+	{
+		return 0U;
+	}
+	for (i = 0U; i < EXT_SLOTS_COUNT; i++)
+	{
+		off_on[i] = (HardwareParamter.PresetPara.AlgorOFFON[i] != 0U) ? 1U : 0U;
+	}
+	return ExtSlotsEstimateTotalCpuPct(&s_cur_ext_slots, off_on);
+}
+
+uint8_t SetSlotCategory(uint8_t slot_idx, uint8_t new_category, uint16_t preferred_effect_id)
+{
+	uint16_t chosen_id = preferred_effect_id;
+	uint16_t offon;
+	uint8_t prev_cat;
+	uint16_t prev_id;
+
+	if ((slot_idx >= EXT_SLOTS_COUNT) || (new_category >= EXT_CAT_COUNT))
+	{
+		return 0U;
+	}
+	if (!s_ext_slots_initialized)
+	{
+		uint16_t ids[EXT_SLOTS_COUNT];
+		for (uint8_t k = 0U; k < EXT_SLOTS_COUNT; k++)
+		{
+			ids[k] = HardwareParamter.PresetPara.LoadAlgorNum[k];
+		}
+		ExtSlotsInitDefault(&s_cur_ext_slots, ids);
+		s_ext_slots_initialized = 1U;
+	}
+
+	prev_cat = s_cur_ext_slots.slot[slot_idx].category;
+	prev_id = HardwareParamter.PresetPara.LoadAlgorNum[slot_idx];
+	offon = HardwareParamter.PresetPara.AlgorOFFON[slot_idx];
+
+	if (chosen_id >= AudioAlgorCun[new_category])
+	{
+		chosen_id = 0U;
+	}
+
+	/* If the requested model is a legacy blob whose category is already occupied by another slot,
+	 * automatically select this category's multi-instance native effect instead! */
+	if (ExtSlotsHasLegacyConflict(&s_cur_ext_slots, slot_idx, new_category, chosen_id))
+	{
+		uint16_t native_id = ExtSlotsDefaultNativeForCategory(new_category);
+		if ((native_id == 0xFFFFU) || (native_id >= AudioAlgorCun[new_category]) ||
+		    ExtSlotsHasLegacyConflict(&s_cur_ext_slots, slot_idx, new_category, native_id))
+		{
+			return 0U;
+		}
+		chosen_id = native_id;
+	}
+
+	/* Apply new category locally + push to MainDSP */
+	s_cur_ext_slots.slot[slot_idx].category = new_category;
+	s_cur_ext_slots.slot[slot_idx].effect_id = chosen_id;
+	ExtSlotsRefreshFlagsAndCrc(&s_cur_ext_slots);
+
+	/* CPU budget check if slot is enabled */
+	if (offon && (GetEstimatedDspCpuPct() > EXT_SLOTS_MAX_CPU_PCT))
+	{
+		s_cur_ext_slots.slot[slot_idx].category = prev_cat;
+		s_cur_ext_slots.slot[slot_idx].effect_id = prev_id;
+		ExtSlotsRefreshFlagsAndCrc(&s_cur_ext_slots);
+		return 0U;
+	}
+
+	if (!ADSP_SetSlotCategory(slot_idx, new_category))
+	{
+		for (int r = 0; r < 5; r++)
+		{
+			H_Delay(5);
+			if (ADSP_SetSlotCategory(slot_idx, new_category))
+				break;
+		}
+	}
+
+	/* Reset default parameters for the new category+effect and push to MainDSP */
+	for (int j = 0; j < GetPareNum(new_category, chosen_id); j++)
+	{
+		HardwareParamter.PresetPara.AlgorPresetPara[slot_idx][j] =
+			GetParaDefaultValue(new_category, chosen_id, j);
+	}
+	/* Force SetAlgor to run even if numeric effect_id happens to equal prev_id */
+	HardwareParamter.PresetPara.LoadAlgorNum[slot_idx] = 0xFFFFU;
+	SetAlgor(slot_idx, chosen_id, offon);
+	return 1U;
+}
+
 static void snapshot_capture_live(SnapshotSlot_t *dst, uint8_t idx)
 {
 	uint8_t off_on[SNAPSHOT_BLOCKS];
@@ -1545,10 +1690,11 @@ static void snapshot_apply_to_live_preset(const SnapshotSlot_t *src)
 	uint8_t b, p;
 	for (b = 0U; b < SNAPSHOT_BLOCKS; b++)
 	{
+		uint8_t cat = GetSlotCategory(b);
 		HardwareParamter.PresetPara.AlgorOFFON[b] = (uint8_t)((src->bypass_mask >> b) & 1U);
 		for (p = 0U; p < SNAPSHOT_PARAMS_PER_BLOCK; p++)
 		{
-			if ((b == SNAPSHOT_CAB_BLOCK_IDX) && (p == 0U))
+			if ((cat == EXT_CAT_CAB) && (p == 0U))
 			{
 				continue; /* CAB IR slot stays preset-level */
 			}
@@ -1632,7 +1778,8 @@ void RecallSnapshot(uint8_t snap_idx)
 	/* 2. Build minimal parameter delta list (skipping CAB param 0) and convert to DSP units */
 	for (b = 0U; b < SNAPSHOT_BLOCKS; b++)
 	{
-		uint16_t cnt = GetPareNum(b, HardwareParamter.PresetPara.LoadAlgorNum[b]);
+		uint8_t cat = GetSlotCategory(b);
+		uint16_t cnt = GetPareNum(cat, HardwareParamter.PresetPara.LoadAlgorNum[b]);
 		param_counts[b] = (cnt > SNAPSHOT_PARAMS_PER_BLOCK) ? SNAPSHOT_PARAMS_PER_BLOCK : (uint8_t)cnt;
 	}
 	delta_count = SnapshotBuildDeltas(cur_slot->param_val, tgt_slot->param_val,
@@ -1641,10 +1788,11 @@ void RecallSnapshot(uint8_t snap_idx)
 	{
 		uint8_t sb = raw_deltas[i].slot;
 		uint8_t sp = raw_deltas[i].param_idx;
+		uint8_t cat = GetSlotCategory(sb);
 		dsp_deltas[i].slot = sb;
 		dsp_deltas[i].param_idx = sp;
 		dsp_deltas[i].value = MCUParaValToADSPParaVal(
-			sb,
+			cat,
 			HardwareParamter.PresetPara.LoadAlgorNum[sb],
 			sp,
 			raw_deltas[i].value);
@@ -1726,52 +1874,63 @@ void SetNamA2Slot(uint16_t Algor, uint16_t OFFON)
 
 void AlgorOFFON(uint16_t AlgorType, uint16_t Algor, uint16_t OFFON)
 {
+	uint16_t cat = (AlgorType < EXT_SLOTS_COUNT) ? (uint16_t)GetSlotCategory((uint8_t)AlgorType) : AlgorType;
 #line 2099
 	_assert_(AlgorType < MAX_ALGOR_NUM);
-	_assert_(Algor < AudioAlgorCun[AlgorType]);
+	_assert_(Algor < AudioAlgorCun[cat]);
 	_assert_(OFFON <= 1);
 #line 1513
+	if ((AlgorType < EXT_SLOTS_COUNT) && SlotHasLegacyConflict((uint8_t)AlgorType, (uint8_t)cat, Algor))
+	{
+		return;
+	}
+
 	uint16_t OldLoadAlgor = HardwareParamter.PresetPara.LoadAlgorNum[AlgorType];
 
 	if(OldLoadAlgor != Algor)
 	{
-		for(int j=0;j<GetPareNum(AlgorType, Algor);j++)
+		for(int j=0;j<GetPareNum(cat, Algor);j++)
 		{
 			HardwareParamter.PresetPara.AlgorPresetPara[AlgorType][j] = \
-				GetParaDefaultValue(AlgorType, Algor, j);
+				GetParaDefaultValue(cat, Algor, j);
 		}
 	}
 
 	HardwareParamter.PresetPara.LoadAlgorNum[AlgorType] = Algor;
 	HardwareParamter.PresetPara.AlgorOFFON[AlgorType] = OFFON;
+	if (AlgorType < EXT_SLOTS_COUNT)
+	{
+		s_cur_ext_slots.slot[AlgorType].effect_id = Algor;
+		ExtSlotsRefreshFlagsAndCrc(&s_cur_ext_slots);
+	}
 	if(OFFON == 1)
 	{
-		if((AlgorType == IR_CAB_ALGOR_NUM) )
+		if((cat == IR_CAB_ALGOR_NUM) )
 		{
 			SetIRWavNum(Algor,OFFON);
 		}
 	}
-	if((AlgorType == AMP_ALGOR_NUM) && (Algor >= AMP_NAM_A2_BASE))
+	if((cat == AMP_ALGOR_NUM) && (Algor >= AMP_NAM_A2_BASE))
 	{
 		SetNamA2Slot(Algor, OFFON);
 	}
-	else if(((AlgorType == FX1_ALGOR_NUM) || ((AlgorType == FX2_DRV_ALGOR_NUM)) || (AlgorType == AMP_ALGOR_NUM)) )
+	else if(((cat == FX1_ALGOR_NUM) || ((cat == FX2_DRV_ALGOR_NUM)) || (cat == AMP_ALGOR_NUM)) )
 	{
-		if(AlgorType == AMP_ALGOR_NUM)
+		if(cat == AMP_ALGOR_NUM)
 		{
 			InvalidateNamA2Cache();
 		}
-		if((Algor >= AMP_CLONE_BASE) && (Algor < AMP_NAM_A2_BASE))
+		if(ExtEffectIsLegacyClone((uint8_t)cat, Algor))
 		{
-			SetCloneNamNum(AlgorType,Algor,OFFON);
+			SetCloneNamNum(cat,Algor,OFFON);
 		}
 	}
 
 	uint16_t AlgorPresetPara_Temp[ALGOR_PARA_NUM];
-	for(int i=0;i<(GetPareNum(AlgorType, Algor));i++)
+	for(int i=0;i<(GetPareNum(cat, Algor));i++)
 	{
 		AlgorPresetPara_Temp[i] = \
-			MCUParaValToADSPParaVal(AlgorType, Algor,  i, \
+			MCUParaValToADSPParaVal(cat, Algor,  i, \
 				HardwareParamter.PresetPara.AlgorPresetPara[AlgorType][i]);
 	}
 
@@ -1789,7 +1948,7 @@ void AlgorOFFON(uint16_t AlgorType, uint16_t Algor, uint16_t OFFON)
 	}
 	SetWarningFlag();
 
-	if(!GetSendToPC())
+	if(!GetSendToPC() && (cat == AlgorType))
 	{
 		 ReturnAlgorOFFON( AlgorType,  Algor,  OFFON);
 	}
@@ -1806,14 +1965,15 @@ void GetAlgorOFFON(uint16_t *ModelOFFON)
 void SetPara(uint16_t Paratype, uint16_t Effect, uint16_t ParaNum, uint16_t para)
 {
 	uint16_t SyncFlag[6];
+	uint16_t cat = (Paratype < EXT_SLOTS_COUNT) ? (uint16_t)GetSlotCategory((uint8_t)Paratype) : Paratype;
 #line 2266
 	_assert_(Paratype < MAX_ALGOR_NUM);
-	_assert_(Effect < AudioAlgorCun[Paratype]);
-	_assert_(ParaNum <= GetPareNum(Paratype, Effect));
+	_assert_(Effect < AudioAlgorCun[cat]);
+	_assert_(ParaNum <= GetPareNum(cat, Effect));
 #line 1585
 
 #line 2270
-	_assert_(para <= GetParaMaxVal(Paratype, Effect, ParaNum));
+	_assert_(para <= GetParaMaxVal(cat, Effect, ParaNum));
 #line 1589
 
 	if(HardwareParamter.PresetPara.LoadAlgorNum[Paratype] == Effect)
@@ -1826,14 +1986,14 @@ void SetPara(uint16_t Paratype, uint16_t Effect, uint16_t ParaNum, uint16_t para
 				break;
 			}
 
-			if (!GetSendToPC())
+			if (!GetSendToPC() && (cat == Paratype))
 			{
 				ReturnPara(Paratype, Effect, ParaNum, para);
 			}
 
 			HardwareParamter.PresetPara.AlgorPresetPara[Paratype][ParaNum] = para;
 
-			para = MCUParaValToADSPParaVal(Paratype, Effect, ParaNum, para);
+			para = MCUParaValToADSPParaVal(cat, Effect, ParaNum, para);
 
 			if (ADSP_SetPara(Paratype, Effect, ParaNum, para) == 0)
 			{
@@ -1848,7 +2008,7 @@ void SetPara(uint16_t Paratype, uint16_t Effect, uint16_t ParaNum, uint16_t para
 					Reset_ADSP((HardwareParamter_t *)&HardwareParamter, NOP);
 			}
 
-			uint8_t ReturnVal = JudgeSyncProc(Paratype, Effect, SyncFlag);
+			uint8_t ReturnVal = JudgeSyncProc(cat, Effect, SyncFlag);
 			for (int i = 0; i < ReturnVal; i++)
 			{
 				if (ParaNum == SyncFlag[i * 3 + 0])
@@ -1856,14 +2016,14 @@ void SetPara(uint16_t Paratype, uint16_t Effect, uint16_t ParaNum, uint16_t para
 					if (para == 0)
 					{
 						HardwareParamter.PresetPara.AlgorPresetPara[Paratype][SyncFlag[i * 3 + 1]] =
-							GetParaDefaultValue(Paratype, Effect, SyncFlag[i * 3 + 1]);
+							GetParaDefaultValue(cat, Effect, SyncFlag[i * 3 + 1]);
 					}
 					else if (para == 1)
 					{
 						HardwareParamter.PresetPara.AlgorPresetPara[Paratype][SyncFlag[i * 3 + 1]] = 4;
 					}
 
-					if (!GetSendToPC())
+					if (!GetSendToPC() && (cat == Paratype))
 					{
 						ReturnPara(Paratype, Effect, SyncFlag[i * 3 + 1],
 								   HardwareParamter.PresetPara.AlgorPresetPara[Paratype][SyncFlag[i * 3 + 1]]);
@@ -1886,23 +2046,24 @@ void SetPara(uint16_t Paratype, uint16_t Effect, uint16_t ParaNum, uint16_t para
 void FillPara(uint16_t Paratype, uint16_t Effect, uint16_t ParaNum, uint16_t para, uint16_t *ADSPSharePara)
 {
 	ADSPSharePara_t *ADSPPara = (ADSPSharePara_t *)ADSPSharePara;
+	uint16_t cat = (Paratype < EXT_SLOTS_COUNT) ? (uint16_t)GetSlotCategory((uint8_t)Paratype) : Paratype;
 #line 2357
 	_assert_(Paratype < MAX_ALGOR_NUM);
-	_assert_(Effect < AudioAlgorCun[Paratype]);
-	_assert_(ParaNum <= GetPareNum(Paratype, Effect));
-	_assert_(para <= GetParaMaxVal(Paratype, Effect, ParaNum));
+	_assert_(Effect < AudioAlgorCun[cat]);
+	_assert_(ParaNum <= GetPareNum(cat, Effect));
+	_assert_(para <= GetParaMaxVal(cat, Effect, ParaNum));
 #line 1666
 
 	if(HardwareParamter.PresetPara.LoadAlgorNum[Paratype] == Effect)
 	{
-		if(!GetSendToPC())
+		if(!GetSendToPC() && (cat == Paratype))
 		{
 			 ReturnPara( Paratype,  Effect,  ParaNum,  para);
 		}
 
 		HardwareParamter.PresetPara.AlgorPresetPara[Paratype][ParaNum] = para;
 
-		para = MCUParaValToADSPParaVal(Paratype, Effect, ParaNum, para);
+		para = MCUParaValToADSPParaVal(cat, Effect, ParaNum, para);
 
 		ADSPPara->AlgorPara[Paratype][ParaNum] = para;
 	}
@@ -1910,10 +2071,11 @@ void FillPara(uint16_t Paratype, uint16_t Effect, uint16_t ParaNum, uint16_t par
 
 void GetPara(uint16_t Paratype, uint16_t Effect, uint16_t ParaNum, uint16_t *para)
 {
+	uint16_t cat = (Paratype < EXT_SLOTS_COUNT) ? (uint16_t)GetSlotCategory((uint8_t)Paratype) : Paratype;
 #line 2391
 	_assert_(Paratype < MAX_ALGOR_NUM);
-	_assert_(Effect < AudioAlgorCun[Paratype]);
-	_assert_(ParaNum <= GetPareNum(Paratype, Effect));
+	_assert_(Effect < AudioAlgorCun[cat]);
+	_assert_(ParaNum <= GetPareNum(cat, Effect));
 #line 1689
 
 	if(HardwareParamter.PresetPara.LoadAlgorNum[Paratype] == Effect)
@@ -2166,68 +2328,69 @@ uint8_t PresetParaChange(PresetPara_t *PresetData)
 	uint16_t ParaNum;
 	uint16_t algor;
 	uint16_t para;
-	uint16_t ModuleOffon;
-	uint16_t ModuleAlgor;
+	uint8_t slot_cats[EXT_SLOTS_COUNT];
+	uint8_t nam_a2_used = 0U;
 
 	ADSPSharePara.ALgorVol = HardwareParamter.PresetPara.PatchVol;
 	for(uint16_t j=0;j<(ALGOR_TYPE_NUM);j++)
 	{
+		uint16_t cat = (j < EXT_SLOTS_COUNT) ? (uint16_t)GetSlotCategory((uint8_t)j) : j;
+		if (j < EXT_SLOTS_COUNT)
+		{
+			slot_cats[j] = (uint8_t)cat;
+		}
 		ADSPSharePara.AlgorProcessSequence[j] = PresetData->AlgorProcessSequence[j];
 
 		ADSPSharePara.AlgorFunction[j] = PresetData->LoadAlgorNum[j];
 		ADSPSharePara.AlgorOFFON[j] = PresetData->AlgorOFFON[j];
 
 		algor = PresetData->LoadAlgorNum[j];
-		ParaNum = GetPareNum(j, algor);
+		ParaNum = GetPareNum(cat, algor);
 		for(uint16_t i=0;i<(ParaNum);i++)
 		{
 			para = PresetData->AlgorPresetPara[j][i];
-			para = MCUParaValToADSPParaVal(j, algor, i, para);
+			para = MCUParaValToADSPParaVal(cat, algor, i, para);
 			ADSPSharePara.AlgorPara[j][i] = para;
 		}
 	}
 
-	if (PresetData->FileNum != PresetData->LoadAlgorNum[IR_CAB_ALGOR_NUM])
+	/* Push all 9 slot categories to MainDSP BEFORE ADSP_SetPresetPara triggers algorithm_list_load */
+	if (ADSP_SetAllSlotCategories(slot_cats) == 0U)
 	{
-		PresetData->FileNum = PresetData->LoadAlgorNum[IR_CAB_ALGOR_NUM];
-	}
-	GetAlgor(IR_CAB_ALGOR_NUM, &ModuleAlgor, &ModuleOffon);
-	SetIRWavNum(PresetData->FileNum,ModuleOffon);
-	if((PresetData->LoadAlgorNum[FX1_ALGOR_NUM] >= AMP_CLONE_BASE) && (PresetData->LoadAlgorNum[FX1_ALGOR_NUM] < (AMP_CLONE_BASE + AMP_CLONE_NUM_MIN)))
-	{
-		if (PresetData->FileNum != PresetData->LoadAlgorNum[FX1_ALGOR_NUM])
+		for (int i = 0; i < 5; i++)
 		{
-			PresetData->FileNum = (PresetData->LoadAlgorNum[FX1_ALGOR_NUM]);
+			H_Delay(5);
+			if (ADSP_SetAllSlotCategories(slot_cats) == 1U)
+				break;
 		}
-		GetAlgor(FX1_ALGOR_NUM, &ModuleAlgor, &ModuleOffon);
-		SetCloneNamNum(FX1_ALGOR_NUM,PresetData->FileNum,ModuleOffon);
 	}
-	if((PresetData->LoadAlgorNum[FX2_DRV_ALGOR_NUM] >= AMP_CLONE_BASE) && (PresetData->LoadAlgorNum[FX2_DRV_ALGOR_NUM] < (AMP_CLONE_BASE + AMP_CLONE_NUM_MIN)))
+
+	/* Load external Flash payloads (IR WAV, Tone Clone, NAM A2) for whichever slot holds them */
+	for (uint8_t s = 0U; s < EXT_SLOTS_COUNT; s++)
 	{
-		if (PresetData->FileNum != PresetData->LoadAlgorNum[FX2_DRV_ALGOR_NUM])
+		uint8_t cat = slot_cats[s];
+		uint16_t s_alg = PresetData->LoadAlgorNum[s];
+		uint16_t s_on  = PresetData->AlgorOFFON[s];
+
+		if (cat == IR_CAB_ALGOR_NUM)
 		{
-			PresetData->FileNum = PresetData->LoadAlgorNum[FX2_DRV_ALGOR_NUM];
+			PresetData->FileNum = s_alg;
+			SetIRWavNum(s_alg, s_on);
 		}
-		GetAlgor(FX2_DRV_ALGOR_NUM, &ModuleAlgor, &ModuleOffon);
-		SetCloneNamNum(FX2_DRV_ALGOR_NUM,PresetData->FileNum,ModuleOffon);
+		else if ((cat == AMP_ALGOR_NUM) && (s_alg >= AMP_NAM_A2_BASE))
+		{
+			nam_a2_used = 1U;
+			SetNamA2Slot(s_alg, s_on);
+		}
+		else if (ExtEffectIsLegacyClone(cat, s_alg))
+		{
+			PresetData->FileNum = s_alg;
+			SetCloneNamNum(cat, s_alg, s_on);
+		}
 	}
-	if(PresetData->LoadAlgorNum[AMP_ALGOR_NUM] >= AMP_NAM_A2_BASE)
-	{
-		GetAlgor(AMP_ALGOR_NUM, &ModuleAlgor, &ModuleOffon);
-		SetNamA2Slot(PresetData->LoadAlgorNum[AMP_ALGOR_NUM], ModuleOffon);
-	}
-	else
+	if (!nam_a2_used)
 	{
 		InvalidateNamA2Cache();
-		if(PresetData->LoadAlgorNum[AMP_ALGOR_NUM] >= AMP_CLONE_BASE)
-		{
-			if (PresetData->FileNum != PresetData->LoadAlgorNum[AMP_ALGOR_NUM])
-			{
-				PresetData->FileNum = PresetData->LoadAlgorNum[AMP_ALGOR_NUM];
-			}
-			GetAlgor(AMP_ALGOR_NUM, &ModuleAlgor, &ModuleOffon);
-			SetCloneNamNum(AMP_ALGOR_NUM,PresetData->FileNum,ModuleOffon);
-		}
 	}
 
 	if(ADSP_SetPresetPara(ADSPSharePara)==0)
@@ -2260,6 +2423,8 @@ uint8_t ReadParaSet(uint8_t PresetNum,
 	_assert_(flag <= 1);
 #line 2024
 	uint16_t algorNum;
+	PresetExtSlots_t ext_tmp;
+	uint8_t has_ext = 0U;
 
 	if(ReadFlashBankData(PresetNum, &PresetParaTemp) == 1)
 	{
@@ -2284,7 +2449,31 @@ uint8_t ReadParaSet(uint8_t PresetNum,
 		}
 		PresetParaTemp.LoadAlgorNum[i] = algorNum;
 	}
-	PresetParaCheck(&PresetParaTemp);
+
+	/* Load extended slot map (if present for user presets) before checking/clamping parameters */
+	if ((PresetNum <= USER_BANK_NUM_MAX) && (ReadFlashPresetExtSlots(PresetNum, &ext_tmp) == 0U))
+	{
+		has_ext = 1U;
+		for (uint8_t i = 0U; i < EXT_SLOTS_COUNT; i++)
+		{
+			uint8_t cat = ext_tmp.slot[i].category;
+			if ((cat < EXT_CAT_COUNT) && (ext_tmp.slot[i].effect_id < AudioAlgorCun[cat]))
+			{
+				PresetParaTemp.LoadAlgorNum[i] = ext_tmp.slot[i].effect_id;
+			}
+		}
+	}
+	else
+	{
+		uint16_t ids[EXT_SLOTS_COUNT];
+		for (uint8_t i = 0U; i < EXT_SLOTS_COUNT; i++)
+		{
+			ids[i] = PresetParaTemp.LoadAlgorNum[i];
+		}
+		ExtSlotsInitDefault(&ext_tmp, ids);
+	}
+
+	PresetParaCheck(&PresetParaTemp, has_ext ? &ext_tmp : NULL);
 
 	if(flag == 1)
 	{
@@ -2292,6 +2481,14 @@ uint8_t ReadParaSet(uint8_t PresetNum,
 		{
 			for(int i=0;i<(sizeof(PresetPara_t));i++)
 				((uint8_t *)(&HardwareParamter.PresetPara))[i] = ((uint8_t *)(&PresetParaTemp))[i];
+
+			memcpy(&s_cur_ext_slots, &ext_tmp, sizeof(PresetExtSlots_t));
+			for (uint8_t i = 0U; i < EXT_SLOTS_COUNT; i++)
+			{
+				s_cur_ext_slots.slot[i].effect_id = HardwareParamter.PresetPara.LoadAlgorNum[i];
+			}
+			ExtSlotsRefreshFlagsAndCrc(&s_cur_ext_slots);
+			s_ext_slots_initialized = 1U;
 
 			snapshot_load_for_preset(PresetNum);
 
@@ -2331,14 +2528,15 @@ uint8_t SavePara(uint8_t PresetNum)
 	int ParaNum;
 	for(int i=0;i<(MAX_ALGOR_NUM-3);i++)
 	{
-		ParaNum = GetPareNum(i, HardwareParamter.PresetPara.LoadAlgorNum[i]);
+		uint8_t cat = GetSlotCategory((uint8_t)i);
+		ParaNum = GetPareNum(cat, HardwareParamter.PresetPara.LoadAlgorNum[i]);
 		for(uint16_t j=0;j<(ParaNum);j++)
 		{
 			if(HardwareParamter.PresetPara.AlgorPresetPara[i][j] > 
-				GetParaMaxVal(i, HardwareParamter.PresetPara.LoadAlgorNum[i], j))
+				GetParaMaxVal(cat, HardwareParamter.PresetPara.LoadAlgorNum[i], j))
 			{
 				HardwareParamter.PresetPara.AlgorPresetPara[i][j] = \
-				GetParaMaxVal(i, HardwareParamter.PresetPara.LoadAlgorNum[i], j);
+				GetParaMaxVal(cat, HardwareParamter.PresetPara.LoadAlgorNum[i], j);
 			}
 		}
 	}
@@ -2348,8 +2546,14 @@ uint8_t SavePara(uint8_t PresetNum)
 
 	for(int i=0;i<(MAX_ALGOR_NUM);i++)
 	{
-		uint16_t encoded_algor = PresetParaTemp.LoadAlgorNum[i];
-		AlgorNumberToEncode(i, encoded_algor, &encoded_algor);
+		uint16_t safe_id = PresetParaTemp.LoadAlgorNum[i];
+		uint16_t encoded_algor = 0U;
+		if ((i < EXT_SLOTS_COUNT) && (GetSlotCategory((uint8_t)i) != (uint8_t)i))
+		{
+			/* Keep PresetPara_t valid for stock Hotone PC Editor; true mapping is stored in PresetExtSlots_t */
+			safe_id = 0U;
+		}
+		AlgorNumberToEncode(i, safe_id, &encoded_algor);
 		PresetParaTemp.LoadAlgorNum[i] = encoded_algor;
 	}
 
@@ -2359,6 +2563,15 @@ uint8_t SavePara(uint8_t PresetNum)
 	}
 
 	WriteUserBankData(PresetNum, (PresetPara_t *)(&PresetParaTemp));
+
+	if (s_ext_slots_initialized)
+	{
+		for (uint8_t i = 0U; i < EXT_SLOTS_COUNT; i++)
+		{
+			s_cur_ext_slots.slot[i].effect_id = HardwareParamter.PresetPara.LoadAlgorNum[i];
+		}
+		WriteFlashPresetExtSlots(PresetNum, &s_cur_ext_slots);
+	}
 
 	if (s_snapshots_initialized)
 	{

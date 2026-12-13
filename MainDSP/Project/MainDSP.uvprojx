@@ -855,6 +855,21 @@
               <FilePath>..\..\Components\Effects\Custom\poly_whammy.c</FilePath>
             </File>
             <File>
+              <FileName>native_arena.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Components\Effects\NativeFX\native_arena.c</FilePath>
+            </File>
+            <File>
+              <FileName>native_fx_engines.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Components\Effects\NativeFX\native_fx_engines.c</FilePath>
+            </File>
+            <File>
+              <FileName>native_fx_registry.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Components\Effects\NativeFX\native_fx_registry.c</FilePath>
+            </File>
+            <File>
               <FileName>TestAlgorithm.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\Components\Effects\TestAlgorithm.c</FilePath>

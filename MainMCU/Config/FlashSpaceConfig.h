@@ -54,6 +54,15 @@
 #define FLASH_USER_SNAPSHOT_START_ADDER		(FLASH_RSER_BANK_DATA_START_ADDER+(128*1024))
 #define FLASH_USER_SNAPSHOT_SIZE			(128*1024)
 
+/* Extended Slot Maps (99 presets * 64 B = 6,336 B) for "Any Effect in Any Block"
+ * stored at 0x007B8000..0x007BFFFF (32 KB reserved inside FLASH_RSER_BANK_DATA tail). */
+#define FLASH_USER_EXT_SLOTS_START_ADDER	(FLASH_USER_SNAPSHOT_START_ADDER+FLASH_USER_SNAPSHOT_SIZE)
+#define FLASH_USER_EXT_SLOTS_SIZE			(32*1024)
+
+	#if (FLASH_USER_EXT_SLOTS_START_ADDER&(4LU * 1024LU - 1LU))
+		#error "Extended slot map address must be 4K aligned"
+	#endif
+
 	#if (FLASH_RSER_BANK_DATA_START_ADDER&(4LU * 1024LU - 1LU))
 		#error "用户Bank预设数据保存地址没有4K对齐"
 	#endif
