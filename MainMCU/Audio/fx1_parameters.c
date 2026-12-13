@@ -188,6 +188,9 @@ const uint8_t * const FX1_Sound_Clone4_Name[] = {
 const uint8_t * const FX1_Sound_Clone5_Name[] = {
 (uint8_t*)"Gain",(uint8_t*)"VOL",(uint8_t*)"Bass",(uint8_t*)"Middle",(uint8_t*)"Treble"
 };
+const uint8_t * const FX1_Poly_Whammy_Name[] = {
+(uint8_t*)"Position",(uint8_t*)"Shift",(uint8_t*)"Heel",(uint8_t*)"Detune",(uint8_t*)"Mix",(uint8_t*)"Tone",(uint8_t*)"Level"
+};
 const uint8_t *const *const FX1_AlgorParaName[FX1_ALGOR_AMOUNT] = {
 	FX1_Comprosso_Name,
 	FX1_Squeezer_Name,
@@ -249,6 +252,7 @@ const uint8_t *const *const FX1_AlgorParaName[FX1_ALGOR_AMOUNT] = {
 	FX1_Sound_Clone3_Name,
 	FX1_Sound_Clone4_Name,
 	FX1_Sound_Clone5_Name,
+	FX1_Poly_Whammy_Name,
 };
 
 #define FX1_GET_PARA_NUM(x)	(sizeof((x))/sizeof((x)[0]))
@@ -316,6 +320,7 @@ const uint8_t FX1_AlgorParaNum[FX1_ALGOR_AMOUNT] = {
 	FX1_GET_PARA_NUM(FX1_Sound_Clone3_Name),
 	FX1_GET_PARA_NUM(FX1_Sound_Clone4_Name),
 	FX1_GET_PARA_NUM(FX1_Sound_Clone5_Name),
+	FX1_GET_PARA_NUM(FX1_Poly_Whammy_Name),
 };
 
 const uint8_t *GetParaNameFX1(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
@@ -472,6 +477,18 @@ uint8_t *GetParaValDisplayFX1(uint16_t algorType, uint16_t algor, uint8_t ParaNu
 		case ((((uint16_t)(FX1_TYPE_Precise_Attack))<<8) | ((uint16_t)(4-1))):
 			StrCopy(paraNameFX1, get_argument_name(20, val));
 			break;
+		case ((((uint16_t)(FX1_TYPE_Poly_Whammy))<<8) | ((uint16_t)(2-1))):
+			if(val >= 49)
+				StrCopy(paraNameFX1, (uint8_t*)"Dive");
+			else
+				ValToStr22(val, paraNameFX1);
+			break;
+		case ((((uint16_t)(FX1_TYPE_Poly_Whammy))<<8) | ((uint16_t)(3-1))):
+			ValToStr22(val, paraNameFX1);
+			break;
+		case ((((uint16_t)(FX1_TYPE_Poly_Whammy))<<8) | ((uint16_t)(4-1))):
+			ValToStr5(val, paraNameFX1);
+			break;
 		default:
 			ValToStr6(val, paraNameFX1);
 	}
@@ -529,7 +546,11 @@ uint32_t GetParaMaxValFX1(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
 			MaxVal = 24;
 			break;
 		case ((((uint32_t)(FX1_TYPE_Pitch_Shift))<<8) | ((uint32_t)(1-1))):
+		case ((((uint16_t)(FX1_TYPE_Poly_Whammy))<<8) | ((uint16_t)(3-1))):
 			MaxVal = 48;
+			break;
+		case ((((uint16_t)(FX1_TYPE_Poly_Whammy))<<8) | ((uint16_t)(2-1))):
+			MaxVal = 49;
 			break;
 		case ((((uint32_t)(FX1_TYPE_Sweller))<<8) | ((uint32_t)(1-1))):
 			MaxVal = 3920;
@@ -630,14 +651,18 @@ uint32_t CLONE_FX1_NAME[CLONE_NAME_MAX_NUM>>2];
 
 const uint8_t *GetAlgorNameFX1(uint16_t algorType, uint16_t algor)
 {
-	int SoundCloneName = algor - (FX1_ALGOR_AMOUNT - AMP_CLONE_NUM_MIN);
+	int SoundCloneName = algor - AMP_CLONE_BASE;
 	if(algorType == FX1_ALGOR_NUM)
 	{
-		if(algor < (FX1_ALGOR_AMOUNT - AMP_CLONE_NUM_MIN))
+		if(algor < AMP_CLONE_BASE)
 		{
 			return FX1_AlgorName[algor];
 		}
-		else if(algor >= (FX1_ALGOR_AMOUNT - AMP_CLONE_NUM_MIN))
+		else if(algor == FX1_TYPE_Poly_Whammy)
+		{
+			return (const uint8_t *)"Poly Whammy";
+		}
+		else if(algor >= AMP_CLONE_BASE && algor < (AMP_CLONE_BASE + AMP_CLONE_NUM_MIN))
 		{
 			ReadCloneName(SoundCloneName, CLONE_FX1_NAME);
 			if(*(((uint8_t *)CLONE_FX1_NAME)) == 0xff)

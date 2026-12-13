@@ -18,6 +18,7 @@
 #define MIDI_CC_SET_CHANNEL      90U  /* 0 = Omni (all channels), 1..16 = Channel 1..16 (saved to Flash) */
 #define MIDI_CC_CLOCK_SYNC       91U  /* 0..63 = MIDI Clock Sync OFF, 64..127 = ON (saved to Flash) */
 #define MIDI_CC_SNAPSHOT         92U  /* 0..3 = Recall S1..S4, 126 = Prev, 127 = Next (zero-latency) */
+#define MIDI_CC_WHAMMY_PEDAL     93U  /* 0..127 -> Poly Whammy Position 0..100 on any active FX1/FX2/FX3 Whammy */
 #define MIDI_MAX_CHANNEL         16U
 
 /* MIDI Real-Time status bytes */
@@ -44,13 +45,13 @@ static inline uint16_t MidiGetBlockEffectCount(uint8_t block)
 {
 	switch (block)
 	{
-	case 0U: return 60U;  /* FX1 */
-	case 1U: return 60U;  /* FX2 / DRV */
+	case 0U: return 61U;  /* FX1 (55 built-in + 5 Sound Clones + Poly Whammy) */
+	case 1U: return 61U;  /* FX2 / DRV (55 built-in + 5 Sound Clones + Poly Whammy) */
 	case 2U: return 68U;  /* AMP (55 built-in + 5 Sound Clones + 8 NAM A2 Lite) */
 	case 3U: return 2U;   /* NR */
 	case 4U: return 70U;  /* CAB / IR */
 	case 5U: return 7U;   /* EQ */
-	case 6U: return 30U;  /* FX3 / MOD */
+	case 6U: return 32U;  /* FX3 / MOD (30 built-in + Stone Pha + Poly Whammy) */
 	case 7U: return 17U;  /* DLY */
 	case 8U: return 11U;  /* REVB */
 	default: return 0U;
@@ -110,6 +111,31 @@ static inline uint16_t MidiScaleCC7ToParam(uint8_t cc_val, uint16_t min_val, uin
 
 	span = (uint32_t)(max_val - min_val);
 	scaled = ((uint32_t)cc_val * span + 63U) / 127U;
+	return (uint16_t)(min_val + scaled);
+}
+
+/* Linearly scales a 14-bit MIDI Pitch Bend value (lsb, msb in 0..127 -> 0..16383)
+ * into [min_val .. max_val] with rounding. */
+static inline uint16_t MidiScalePitchBend14ToParam(uint8_t lsb, uint8_t msb,
+                                                   uint16_t min_val, uint16_t max_val)
+{
+	uint32_t pb14;
+	uint32_t span;
+	uint32_t scaled;
+
+	if (max_val <= min_val)
+	{
+		return min_val;
+	}
+
+	pb14 = ((uint32_t)(msb & 0x7FU) << 7) | (uint32_t)(lsb & 0x7FU);
+	if (pb14 >= 16383U)
+	{
+		return max_val;
+	}
+
+	span = (uint32_t)(max_val - min_val);
+	scaled = (pb14 * span + 8191U) / 16383U;
 	return (uint16_t)(min_val + scaled);
 }
 

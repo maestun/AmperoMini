@@ -104,6 +104,16 @@ static void MidiDispatchChannelMsg(MidiCmd_t *midiCmd)
 		}
 		break;
 
+	case PB_DATA:
+		GetUSBMIDI_CH(CH);
+		if (MidiChannelMatches(CH[0], dataType))
+		{
+			uint16_t pos = MidiScalePitchBend14ToParam(
+				midiCmd->MidiCmdData_p[1], midiCmd->MidiCmdData_p[2], 0U, 100U);
+			MidiSetPolyWhammyPosition(pos);
+		}
+		break;
+
 	default:
 		break;
 	}

@@ -1986,6 +1986,31 @@ static void MidiSetSelectedBlockParamCC(uint8_t block, uint8_t param_idx, uint8_
 	SetPara(block, cur_algor[0], param_idx, scaled_val);
 }
 
+void MidiSetPolyWhammyPosition(uint16_t pos_0_100)
+{
+	static const uint8_t k_blocks[3] = { FX1_ALGOR_NUM, FX2_DRV_ALGOR_NUM, FX3_MOD_ALGOR_NUM };
+	static const uint16_t k_ids[3]   = { FX1_TYPE_Poly_Whammy, FX2_TYPE_Poly_Whammy, FX3_TYPE_Poly_Whammy };
+	uint16_t cur_algor[1];
+	uint16_t cur_onoff[1];
+
+	if (pos_0_100 > 100U)
+	{
+		pos_0_100 = 100U;
+	}
+
+	for (uint8_t i = 0U; i < 3U; i++)
+	{
+		GetAlgor(k_blocks[i], cur_algor, cur_onoff);
+		if (cur_algor[0] == k_ids[i])
+		{
+			if (HardwareParamter.PresetPara.AlgorPresetPara[k_blocks[i]][0] != pos_0_100)
+			{
+				SetPara(k_blocks[i], cur_algor[0], 0U, pos_0_100);
+			}
+		}
+	}
+}
+
 void CCControlDeal(MidiCmd_t *midiCmd)
 {
 	uint8_t controllerNumber = midiCmd->MidiCmdData_p[1];
@@ -2298,6 +2323,10 @@ void CCControlDeal(MidiCmd_t *midiCmd)
 			{
 				RecallSnapshotNext();
 			}
+			break;
+
+		case MIDI_CC_WHAMMY_PEDAL:
+			MidiSetPolyWhammyPosition(MidiScaleCC7ToParam((uint8_t)controlValue, 0U, 100U));
 			break;
 
 		case MIDI_CC_SELECT_BLOCK:
@@ -3113,10 +3142,10 @@ void SysExSendDeal(MidiCmd_t *midiCmd)
 						if(midiCmd->MidiCmdData_p[DATA_MSB] <= FX_CLONE_NUM_MAX)
 						{
 							GetAlgor(FX1_ALGOR_NUM, &ModuleAlgor, &ModuleOffon);
-							SetCloneNamNum(FX1_ALGOR_NUM,(midiCmd->MidiCmdData_p[DATA_MSB]+(FX1_ALGOR_AMOUNT - AMP_CLONE_NUM_MIN)),ModuleOffon);
+							SetCloneNamNum(FX1_ALGOR_NUM,(midiCmd->MidiCmdData_p[DATA_MSB]+AMP_CLONE_BASE),ModuleOffon);
 							SetAlgor(FX1_ALGOR_NUM, HardwareParamter.PresetPara.LoadAlgorNum[FX1_ALGOR_NUM], ModuleOffon);
 							GetAlgor(FX2_DRV_ALGOR_NUM, &ModuleAlgor, &ModuleOffon);
-							SetCloneNamNum(FX2_DRV_ALGOR_NUM,(midiCmd->MidiCmdData_p[DATA_MSB]+(FX2_DRV_ALGOR_AMOUNT - AMP_CLONE_NUM_MIN)),ModuleOffon);
+							SetCloneNamNum(FX2_DRV_ALGOR_NUM,(midiCmd->MidiCmdData_p[DATA_MSB]+AMP_CLONE_BASE),ModuleOffon);
 							SetAlgor(FX2_DRV_ALGOR_NUM, HardwareParamter.PresetPara.LoadAlgorNum[FX2_DRV_ALGOR_NUM], ModuleOffon);
 						}
 						if(midiCmd->MidiCmdData_p[DATA_MSB] >= AMP_CLONE_NUM_MIN)
@@ -3454,11 +3483,11 @@ void SysExSendDeal(MidiCmd_t *midiCmd)
 					if(midiCmd->MidiCmdData_p[DATA_MSB] <= FX_CLONE_NUM_MAX)
 					{
 						GetAlgor(FX1_ALGOR_NUM, &ModuleAlgor, &ModuleOffon);
-						SetCloneNamNum(FX1_ALGOR_NUM,(midiCmd->MidiCmdData_p[DATA_MSB]+(FX1_ALGOR_AMOUNT - AMP_CLONE_NUM_MIN)),ModuleOffon);
+						SetCloneNamNum(FX1_ALGOR_NUM,(midiCmd->MidiCmdData_p[DATA_MSB]+AMP_CLONE_BASE),ModuleOffon);
 
 						SetAlgor(FX1_ALGOR_NUM, HardwareParamter.PresetPara.LoadAlgorNum[FX1_ALGOR_NUM], ModuleOffon);
 						GetAlgor(FX2_DRV_ALGOR_NUM, &ModuleAlgor, &ModuleOffon);
-						SetCloneNamNum(FX2_DRV_ALGOR_NUM,(midiCmd->MidiCmdData_p[DATA_MSB]+(FX2_DRV_ALGOR_AMOUNT - AMP_CLONE_NUM_MIN)),ModuleOffon);
+						SetCloneNamNum(FX2_DRV_ALGOR_NUM,(midiCmd->MidiCmdData_p[DATA_MSB]+AMP_CLONE_BASE),ModuleOffon);
 
 						SetAlgor(FX2_DRV_ALGOR_NUM, HardwareParamter.PresetPara.LoadAlgorNum[FX2_DRV_ALGOR_NUM], ModuleOffon);
 					}

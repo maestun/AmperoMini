@@ -99,6 +99,9 @@ const uint8_t * FX3_MOD_Classic_PS_ParaName[] = {
 const uint8_t * FX3_MOD_Stone_Pha_ParaName[] = {
 (uint8_t*)"Rate",(uint8_t*)"Color"
 };
+const uint8_t * FX3_MOD_Poly_Whammy_ParaName[] = {
+(uint8_t*)"Position",(uint8_t*)"Shift",(uint8_t*)"Heel",(uint8_t*)"Detune",(uint8_t*)"Mix",(uint8_t*)"Tone",(uint8_t*)"Level"
+};
 const uint8_t **FX3_MOD_AlgorParaName[FX3_MOD_ALGOR_AMOUNT] = {
 	FX3_MOD_Aozora_Chorus_ParaName,
 	FX3_MOD_Grand_Choruium_ParaName,
@@ -131,6 +134,7 @@ const uint8_t **FX3_MOD_AlgorParaName[FX3_MOD_ALGOR_AMOUNT] = {
 	FX3_MOD_Sweller_ParaName,
 	FX3_MOD_Classic_PS_ParaName,
 	FX3_MOD_Stone_Pha_ParaName,
+	FX3_MOD_Poly_Whammy_ParaName,
 };
 
 #define FX3_MOD_GET_PARA_NUM(x)	(sizeof((x))/sizeof((x)[0]))
@@ -167,6 +171,7 @@ const uint8_t FX3_MOD_AlgorParaNum[FX3_MOD_ALGOR_AMOUNT] = {
 	FX3_MOD_GET_PARA_NUM(FX3_MOD_Sweller_ParaName),
 	FX3_MOD_GET_PARA_NUM(FX3_MOD_Classic_PS_ParaName),
 	FX3_MOD_GET_PARA_NUM(FX3_MOD_Stone_Pha_ParaName),
+	FX3_MOD_GET_PARA_NUM(FX3_MOD_Poly_Whammy_ParaName),
 };
 
 const uint8_t *GetParaNameFX3_MOD(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
@@ -356,6 +361,18 @@ uint8_t *GetParaValDisplayFX3_MOD(uint16_t algorType, uint16_t algor, uint8_t Pa
 			else
 				StrCopy(paraNameFX3_MOD, (uint8_t*)"NULL");
 			break;
+		case ((((uint16_t)(FX3_TYPE_Poly_Whammy))<<8) | ((uint16_t)(2-1))):
+			if(val >= 49)
+				StrCopy(paraNameFX3_MOD, (uint8_t*)"Dive");
+			else
+				ValToStr22(val, paraNameFX3_MOD);
+			break;
+		case ((((uint16_t)(FX3_TYPE_Poly_Whammy))<<8) | ((uint16_t)(3-1))):
+			ValToStr22(val, paraNameFX3_MOD);
+			break;
+		case ((((uint16_t)(FX3_TYPE_Poly_Whammy))<<8) | ((uint16_t)(4-1))):
+			ValToStr5(val, paraNameFX3_MOD);
+			break;
 		default:
 			ValToStr6(val, paraNameFX3_MOD);
 	}
@@ -440,6 +457,12 @@ uint32_t GetParaMaxValFX3_MOD(uint16_t algorType, uint16_t algor, uint8_t ParaNu
 		case ((((uint32_t)(FX3_TYPE_Classic_PS))<<8) | ((uint32_t)(1-1))):
 			MaxVal = 5;
 			break;
+		case ((((uint16_t)(FX3_TYPE_Poly_Whammy))<<8) | ((uint16_t)(2-1))):
+			MaxVal = 49;
+			break;
+		case ((((uint16_t)(FX3_TYPE_Poly_Whammy))<<8) | ((uint16_t)(3-1))):
+			MaxVal = 48;
+			break;
 		default:
 			MaxVal = 100;
 	}
@@ -479,6 +502,7 @@ const uint8_t *FX3_AlgorName[FX3_MOD_ALGOR_AMOUNT] = {
 	(uint8_t *)"Sweller",
 	(uint8_t *)"Classic PS",
 	(uint8_t *)"Stone Pha",
+	(uint8_t *)"Poly Whammy",
 };
 
 const uint8_t *GetAlgorNameFX3_MOD(uint16_t algorType, uint16_t algor)

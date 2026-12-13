@@ -54,14 +54,22 @@ int main(void) {
     assert(MidiScaleCC7ToParam(64, 10, 10) == 10);
     assert(MidiScaleCC7ToParam(64, 50, 10) == 50);
 
+    /* 3b. 14-bit MIDI Pitch Bend scaling (for Poly Whammy pedal control) */
+    assert(MidiScalePitchBend14ToParam(0x00, 0x00, 0, 100) == 0);
+    assert(MidiScalePitchBend14ToParam(0x00, 0x40, 0, 100) == 50);
+    assert(MidiScalePitchBend14ToParam(0x7F, 0x7F, 0, 100) == 100);
+    assert(MidiScalePitchBend14ToParam(0x00, 0x20, 0, 100) == 25);
+    assert(MidiScalePitchBend14ToParam(0x00, 0x60, 0, 100) == 75);
+    assert(MidiScalePitchBend14ToParam(0x00, 0x40, 10, 10) == 10);
+
     /* 4. Block effect counts */
-    assert(MidiGetBlockEffectCount(0) == 60);  /* FX1 */
-    assert(MidiGetBlockEffectCount(1) == 60);  /* FX2 */
+    assert(MidiGetBlockEffectCount(0) == 61);  /* FX1 (55 + 5 clone + Poly Whammy) */
+    assert(MidiGetBlockEffectCount(1) == 61);  /* FX2 (55 + 5 clone + Poly Whammy) */
     assert(MidiGetBlockEffectCount(2) == 68);  /* AMP (55 built-in + 5 clone + 8 NAM A2 Lite) */
     assert(MidiGetBlockEffectCount(3) == 2);   /* NR */
     assert(MidiGetBlockEffectCount(4) == 70);  /* CAB */
     assert(MidiGetBlockEffectCount(5) == 7);   /* EQ */
-    assert(MidiGetBlockEffectCount(6) == 30);  /* FX3 */
+    assert(MidiGetBlockEffectCount(6) == 32);  /* FX3 (30 + Stone Pha + Poly Whammy) */
     assert(MidiGetBlockEffectCount(7) == 17);  /* DLY */
     assert(MidiGetBlockEffectCount(8) == 11);  /* REVB */
     assert(MidiGetBlockEffectCount(9) == 0);   /* Out of range */

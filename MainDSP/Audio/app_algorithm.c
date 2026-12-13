@@ -8,6 +8,7 @@
 #include "cabinet_ir.h"
 #include "nam_a2_engine.h"
 #include "Custom/ZoomMS70-CDR/stone_pha.h"
+#include "Custom/poly_whammy.h"
 #include "namClo.c"
 
 #define ALGOR_FUNC_LOADADDR1     0x000B2000
@@ -160,7 +161,7 @@ void algorithm_list_load(void)
 
         if(load_flag && (algorithm_list[i].fun_init_addr !=0) && (algorithm_list[i].fun_process_addr != 0))
         {
-            if(!((i == ALG_FX1 && Algor >= 55)||(i == ALG_FX2 && Algor >= 55)||(i == ALG_AMP && Algor >= 55)))
+            if(!((i == ALG_FX1 && Algor >= 55 && Algor < 60)||(i == ALG_FX2 && Algor >= 55 && Algor < 60)||(i == ALG_AMP && Algor >= 55)))
             {
                 continue;
             }
@@ -178,12 +179,36 @@ void algorithm_list_load(void)
             algorithm_list[i].fun_init_addr = (uint32_t)nam_a2_algor_init;
             algorithm_list[i].fun_process_addr = (uint32_t)nam_a2_algor_process;
         }
+        else if((i == ALG_FX1) && (Algor == FX1_POLY_WHAMMY_ID))
+        {
+            HardwareParamter.AlgorNum[i] = 0xFFFFU;
+            algorithm_list[i].fun_init = poly_whammy_fx1_algor_init;
+            algorithm_list[i].fun_process = poly_whammy_fx1_algor_process;
+            algorithm_list[i].fun_init_addr = (uint32_t)poly_whammy_fx1_algor_init;
+            algorithm_list[i].fun_process_addr = (uint32_t)poly_whammy_fx1_algor_process;
+        }
+        else if((i == ALG_FX2) && (Algor == FX2_POLY_WHAMMY_ID))
+        {
+            HardwareParamter.AlgorNum[i] = 0xFFFFU;
+            algorithm_list[i].fun_init = poly_whammy_fx2_algor_init;
+            algorithm_list[i].fun_process = poly_whammy_fx2_algor_process;
+            algorithm_list[i].fun_init_addr = (uint32_t)poly_whammy_fx2_algor_init;
+            algorithm_list[i].fun_process_addr = (uint32_t)poly_whammy_fx2_algor_process;
+        }
         else if((i == ALG_FX3) && (Algor == FX3_MOD_STONE_PHA_ID))
         {
             algorithm_list[i].fun_init = stone_pha_algor_init;
             algorithm_list[i].fun_process = stone_pha_algor_process;
             algorithm_list[i].fun_init_addr = (uint32_t)stone_pha_algor_init;
             algorithm_list[i].fun_process_addr = (uint32_t)stone_pha_algor_process;
+        }
+        else if((i == ALG_FX3) && (Algor == FX3_MOD_POLY_WHAMMY_ID))
+        {
+            HardwareParamter.AlgorNum[i] = 0xFFFFU;
+            algorithm_list[i].fun_init = poly_whammy_fx3_algor_init;
+            algorithm_list[i].fun_process = poly_whammy_fx3_algor_process;
+            algorithm_list[i].fun_init_addr = (uint32_t)poly_whammy_fx3_algor_init;
+            algorithm_list[i].fun_process_addr = (uint32_t)poly_whammy_fx3_algor_process;
         }
         else
         {    
@@ -209,7 +234,7 @@ void algorithm_list_load(void)
             algorithm_list[i].fun_process = (algorithmProcess_t)(algorithm_list[i].fun_process_addr);
         }
 
-        if((i == ALG_FX1 && Algor >= 55)||(i == ALG_FX2 && Algor >= 55)||(i == ALG_AMP && Algor >= 55 && Algor < AMP_NAM_A2_BASE))
+        if((i == ALG_FX1 && Algor >= 55 && Algor < 60)||(i == ALG_FX2 && Algor >= 55 && Algor < 60)||(i == ALG_AMP && Algor >= 55 && Algor < AMP_NAM_A2_BASE))
         {
             extern uint32_t Clone_Nam_data[2048];
             (algorithm_list[i].fun_init)(algorithm_list[i].param_val, (uint16_t*)Clone_Nam_data); 
