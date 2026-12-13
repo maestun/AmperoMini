@@ -86,8 +86,12 @@ class TestBinTools(unittest.TestCase):
         self.assertEqual(reparsed[0]["patch_vol"], 200)
 
     def test_app_and_usb_package_inspection(self):
-        mcu_bytes = (BIN_DIR / "MainMCU.bin").read_bytes()
-        dsp_bytes = (BIN_DIR / "MainDSP.bin").read_bytes()
+        mcu_path = BIN_DIR / "MainMCU.bin"
+        dsp_path = BIN_DIR / "MainDSP.bin"
+        if not (mcu_path.exists() and dsp_path.exists()):
+            self.skipTest("Built MainMCU.bin/MainDSP.bin not present (run `make pack` first)")
+        mcu_bytes = mcu_path.read_bytes()
+        dsp_bytes = dsp_path.read_bytes()
         ir_bytes = (BIN_DIR / "SysWavIR.bin").read_bytes()
         bank_bytes = (BIN_DIR / "SysBank.bin").read_bytes()
 

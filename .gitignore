@@ -9,9 +9,17 @@ JLinkLog.txt
 JLinkSettings.ini
 EventRecorderStub.scvd
 
-# Keep the complete packaging directory, including generated files
-!/Tools/
-!/Tools/**
+# Keep Tools/ tracked, except generated firmware build outputs & caches
+/Tools/Bin/MainDSP.bin
+/Tools/Bin/MainMCU.bin
+/Tools/Output/*.bin
+/Tools/Output/.pack_usb.lock
 
+# Python bytecode caches and macOS Finder metadata
+__pycache__/
+*.py[cod]
+.DS_Store
+
+# Local extracted firmware binaries & disassembly
 bin/
 __pycache__/
