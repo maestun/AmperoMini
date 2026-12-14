@@ -21,11 +21,23 @@ void GIF_Init(void)
 	YPos = (480 - GifInfo.ySize)/2;
 }
 
+static void DrawCustomSplashLabel(void)
+{
+	GUI_SetTextMode(GUI_TM_TRANS);
+	GUI_SetFont(&GUI_Fontmp100ENCNRegular30);
+	GUI_SetColor(0x00C8C8C8);
+	GUI_DispStringHCenterAt("Custom Firmware " VERSIONS, 400, 415);
+}
+
 void GIF_Frame(void)
 { 
 	if (FrameCun < GifInfo.NumImages)
 	{
 		GUI_GIF_DrawSub((char *)_acPower_ON, sizeof(_acPower_ON), XPos, YPos, FrameCun);
+		if (FrameCun == 0)
+		{
+			DrawCustomSplashLabel();
+		}
 
 		GUI_GIF_GetImageInfo((char *)_acPower_ON, sizeof(_acPower_ON), &ImageInfo, FrameCun);
 		GUI_Delay(ImageInfo.Delay ? ImageInfo.Delay * 8 : 80);

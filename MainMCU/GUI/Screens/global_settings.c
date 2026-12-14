@@ -124,7 +124,7 @@ static const GUI_WIDGET_CREATE_INFO _aDialogCreate[] =
 	{PROGBAR_CreateIndirect, "", ID_PROGBAR_0, 109, 420, 180, 50, 0, 0x0, 0},
 	{PROGBAR_CreateIndirect, "", ID_PROGBAR_1, 310, 420, 180, 50, 0, 0x0, 0},
 	{PROGBAR_CreateIndirect, "", ID_PROGBAR_2, 512, 420, 180, 50, 0, 0x0, 0},
-	{TEXT_CreateIndirect, " ", ID_TEXT_7, 108, 369, 502, 51, 0, 0x0, 0},
+	{TEXT_CreateIndirect, " ", ID_TEXT_7, 108, 369, 620, 51, 0, 0x0, 0},
 	{TEXT_CreateIndirect, " ", ID_TEXT_8, 130, 420, 570, 55, 0, 0x0, 0},
 };
 
