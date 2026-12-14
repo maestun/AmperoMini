@@ -10,6 +10,7 @@
 #include "algorithm.h"
 #include "config.h"
 #include "snapshot.h"
+#include "ext_slots.h"
 #include "w25q64_flexspi.h"
 
 uint8_t FlashDataProcessInit(void);
@@ -34,6 +35,8 @@ uint8_t WriteUserBankData(uint32_t BankNum, PresetPara_t *Data);
 uint8_t DeleUserBankData(uint32_t BankNum);
 uint8_t ReadFlashPresetSnapshots(uint32_t BankNum, PresetSnapshots_t *Data);
 uint8_t WriteFlashPresetSnapshots(uint32_t BankNum, PresetSnapshots_t *Data);
+uint8_t ReadFlashPresetExtSlots(uint32_t BankNum, PresetExtSlots_t *Data);
+uint8_t WriteFlashPresetExtSlots(uint32_t BankNum, PresetExtSlots_t *Data);
 
 uint8_t ReadGlobalData(GlobalPara_t *GlobalPara);
 uint8_t WriteGlobalData(GlobalPara_t *GlobalPara);

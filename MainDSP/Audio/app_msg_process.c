@@ -8,6 +8,7 @@
 #include "lpspi1_dma_slave.h"
 #include "nam_a2_engine.h"
 #include "snapshot.h"
+#include "ext_slots.h"
 
 typedef struct
 {
@@ -152,6 +153,7 @@ void MIDI_write_data(uint32_t addr, __IO uint8_t *rec_data, __IO uint8_t *send_d
         case ADDR_SNAPSHOT_BEGIN:
         case ADDR_SNAPSHOT_DELTA:
         case ADDR_SNAPSHOT_COMMIT:
+        case ADDR_SET_SLOT_CONFIG:
             send_data[count++] = ack;
             break;
         case ADDR_CHECK_DRUM_PIN:            
@@ -921,7 +923,7 @@ static int Process1(msg_struct *msg)
 
                     if ((slot < SNAPSHOT_BLOCKS) &&
                         (pidx < SNAPSHOT_PARAMS_PER_BLOCK) &&
-                        !((slot == ALG_CAB) && (pidx == 0U)) &&
+                        !((algorithm_list[slot].slot_category == EXT_CAT_CAB) && (pidx == 0U)) &&
                         (s_dsp_snap_stage.count < SNAPSHOT_MAX_DELTAS))
                     {
                         s_dsp_snap_stage.deltas[s_dsp_snap_stage.count].slot = slot;
@@ -961,6 +963,29 @@ static int Process1(msg_struct *msg)
                 }
                 s_dsp_snap_stage.active = 0U;
                 s_dsp_snap_stage.count = 0U;
+            }
+            break;
+        }
+        case ADDR_SET_SLOT_CONFIG:
+        {
+            uint8_t mode = (uint8_t)(msg->msg_buff[count++] & 0x0FU);
+            mode |= (uint8_t)((msg->msg_buff[count++] & 0x0FU) << 4);
+            if (mode == 0xFFU)
+            {
+                /* Batch update: 9 slot categories sent right before ADDR_SET_PRESET_PARA */
+                for (int i = 0; i < ALGOR_MODULE_NUM; i++)
+                {
+                    uint8_t cat = (uint8_t)(msg->msg_buff[count++] & 0x0FU);
+                    cat |= (uint8_t)((msg->msg_buff[count++] & 0x0FU) << 4);
+                    algorithm_list[i].tmp_slot_category = (cat < EXT_CAT_COUNT) ? cat : (uint8_t)i;
+                }
+            }
+            else if (mode < ALGOR_MODULE_NUM)
+            {
+                /* Single-slot category change (followed by ADDR_SET_ALGOR_PARAM / gradual_check) */
+                uint8_t cat = (uint8_t)(msg->msg_buff[count++] & 0x0FU);
+                cat |= (uint8_t)((msg->msg_buff[count++] & 0x0FU) << 4);
+                algorithm_list[mode].tmp_slot_category = (cat < EXT_CAT_COUNT) ? cat : mode;
             }
             break;
         }
@@ -1051,7 +1076,7 @@ static int Process1(msg_struct *msg)
 
             algorithm_list[algor_type].tmp_param_val[para_num] = param_val;
 
-            if(algor_type == ALG_CAB && para_num == 0)
+            if(algorithm_list[algor_type].slot_category == EXT_CAT_CAB && para_num == 0)
             {                
                 _param.algorithm_init_flag = 1;
 

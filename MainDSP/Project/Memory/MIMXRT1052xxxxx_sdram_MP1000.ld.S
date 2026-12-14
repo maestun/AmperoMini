@@ -227,6 +227,13 @@ SECTIONS
         . = ALIGN(4);
     } > OCRAM AT> VOIDEO_SDRAM
 
+    /* Dedicated fallback SDRAM pool for multi-instance native DSP effects (NOLOAD, zero binary size impact) */
+    .native_sdram (NOLOAD) : ALIGN(8)
+    {
+        KEEP(*(NATIVE_FX_SDRAM))
+        . = ALIGN(8);
+    } > VOIDEO_SDRAM
+
     .ocram_bss (NOLOAD) : ALIGN(4)
     {
         *(NonCacheable)

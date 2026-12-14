@@ -284,4 +284,11 @@ void RecallSnapshotNext(void);
 void RecallSnapshotPrev(void);
 void SnapshotSyncLiveToActive(void);
 
+/* Any Effect in Any Block (Plan 5) generic slot routing & resource gating */
+uint8_t GetSlotCategory(uint8_t slot_idx);
+uint8_t SetSlotCategory(uint8_t slot_idx, uint8_t new_category, uint16_t preferred_effect_id);
+uint8_t SlotHasLegacyConflict(uint8_t slot_idx, uint8_t category, uint16_t effect_id);
+uint16_t GetEstimatedDspCpuPct(void);
+const PresetExtSlots_t *GetCurrentExtSlots(void);
+
 #endif

@@ -214,7 +214,7 @@ uint8_t  TouchUserFunc(GUI_PID_STATE * pState)
 {
 	uint8_t i;
 	uint32_t Time = GetSysTime();
-	static WM_MESSAGE * TouchUserMsg;
+	static WM_MESSAGE TouchUserMsg;
 	static uint8_t konb_id = 0xff;
 	static uint8_t konb_id_pre = 0xff;
 	static uint8_t konb_state = 0;
@@ -360,29 +360,29 @@ uint8_t  TouchUserFunc(GUI_PID_STATE * pState)
 			if((pState->x>=FocusRectXY_mapped[konb_id][0])
 				&&(pState->x<=FocusRectXY_mapped[konb_id][2]))
 			{
-				TouchUserMsg->Data.v = (pState->x-FocusRectXY_mapped[konb_id][0])*100/(FocusRectXY_mapped[konb_id][2]-FocusRectXY_mapped[konb_id][0]);
-				if((TouchUserMsg->Data.v) < 0)
+				TouchUserMsg.Data.v = (pState->x-FocusRectXY_mapped[konb_id][0])*100/(FocusRectXY_mapped[konb_id][2]-FocusRectXY_mapped[konb_id][0]);
+				if((TouchUserMsg.Data.v) < 0)
 				{
-					TouchUserMsg->Data.v = 0;
+					TouchUserMsg.Data.v = 0;
 				}
-				else if((TouchUserMsg->Data.v) > 100)
+				else if((TouchUserMsg.Data.v) > 100)
 				{
-					TouchUserMsg->Data.v = 100;
+					TouchUserMsg.Data.v = 100;
 				}
 			}
 			else if((pState->x < FocusRectXY_mapped[konb_id][0]))
 			{
-				TouchUserMsg->Data.v = 0;
+				TouchUserMsg.Data.v = 0;
 			}
 			else if((pState->x > FocusRectXY_mapped[konb_id][2]))
 			{
-				TouchUserMsg->Data.v = 100;
+				TouchUserMsg.Data.v = 100;
 			}
-			TouchUserMsg->MsgId = MY_MESSAGE_1+send_msg+konb_id*4;
+			TouchUserMsg.MsgId = MY_MESSAGE_1+send_msg+konb_id*4;
 
 			if(WM_GetActiveWindow()==hWinNormalWorking)
 			{
-				WM_SendMessage(hWinNormalWorking, TouchUserMsg);
+				WM_SendMessage(hWinNormalWorking, &TouchUserMsg);
                 TouchKnobFlag = 1;
 			}
 		}
@@ -990,9 +990,10 @@ static void _cbDialog1(WM_MESSAGE * pMsg)
 
 				if (j < 9)
 				{
-					strcpy(str, (char *)AlgorithmModule[j]);
+					uint8_t cat = GetSlotCategory(j);
+					strcpy(str, (char *)AlgorithmModule[cat]);
 					strcat(str, ": ");
-					strcat(str, (char *)GetAlgorName(j, Effect));
+					strcat(str, (char *)GetAlgorName(cat, Effect));
 				}
 				else if (j == 9)
 				{
@@ -1651,9 +1652,10 @@ void NormalWorking1ms(void)
 
 				if (j<9)
 				{
-					strcpy(str, (char *)AlgorithmModule[j]);
+					uint8_t cat = GetSlotCategory(j);
+					strcpy(str, (char *)AlgorithmModule[cat]);
 					strcat(str, ": ");
-					strcat(str, (char *)GetAlgorName(j, Effect));
+					strcat(str, (char *)GetAlgorName(cat, Effect));
 				}
 				else if(j == 9)
 				{

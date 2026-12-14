@@ -163,6 +163,7 @@ typedef enum _SPI_CMD_ADDR
     ADDR_SNAPSHOT_BEGIN   = 0x30010051,
     ADDR_SNAPSHOT_DELTA   = 0x30010052,
     ADDR_SNAPSHOT_COMMIT  = 0x30010053,
+    ADDR_SET_SLOT_CONFIG  = 0x30010060,
 
     ADDR_GET_LOOP_PLAY_VOL = 0x30020001,
     ADDR_SET_LOOP_PLAY_VOL,
@@ -253,6 +254,16 @@ typedef struct _algorithm_list_struct
     uint16_t tmp_param_val[ALGOR_PARA_NUM];
     uchar bypass_type;
     uint16_t ext_param_val[ALGOR_PARA_NUM];
+
+    /* Generic N-slot "Any Effect in Any Block" runtime bindings */
+    uint8_t  slot_category;
+    uint8_t  tmp_slot_category;
+    uint8_t  is_native;
+    uint8_t  slot_pad;
+    const void *native_vtable;
+    void    *dtcm_state;
+    void    *sdram_buf;
+    uint32_t sdram_bytes;
 }algorithm_list_struct; 
 
 typedef struct _sys_param_struct

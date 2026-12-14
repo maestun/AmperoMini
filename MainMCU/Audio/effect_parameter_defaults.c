@@ -72,6 +72,7 @@ const uint16_t FX1_Sound_Clone3_ParaDefaultValue[] = {50, 50, 50, 50, 50};
 const uint16_t FX1_Sound_Clone4_ParaDefaultValue[] = {50, 50, 50, 50, 50};
 const uint16_t FX1_Sound_Clone5_ParaDefaultValue[] = {50, 50, 50, 50, 50};
 const uint16_t FX1_Poly_Whammy_ParaDefaultValue[] = {100, 36, 24, 50, 100, 65, 50};
+const uint16_t FX1_Native_OD_ParaDefaultValue[] = {45, 55, 65};
 
 const uint16_t * const FX1_ParaDefaultValue[]={
 	FX1_Comprosso_ParaDefaultValue,
@@ -141,6 +142,7 @@ const uint16_t * const FX1_ParaDefaultValue[]={
 	FX1_Sound_Clone4_ParaDefaultValue,
 	FX1_Sound_Clone5_ParaDefaultValue,
 	FX1_Poly_Whammy_ParaDefaultValue,
+	FX1_Native_OD_ParaDefaultValue,
 };
 
 const uint16_t FX2_Green_Drive_ParaDefaultValue[] = {50, 80, 50};
@@ -210,6 +212,7 @@ const uint16_t FX2_Sound_Clone3_ParaDefaultValue[] = {50, 50, 50, 50, 50};
 const uint16_t FX2_Sound_Clone4_ParaDefaultValue[] = {50, 50, 50, 50, 50};
 const uint16_t FX2_Sound_Clone5_ParaDefaultValue[] = {50, 50, 50, 50, 50};
 const uint16_t FX2_Poly_Whammy_ParaDefaultValue[] = {100, 36, 24, 50, 100, 65, 50};
+const uint16_t FX2_Native_OD_ParaDefaultValue[] = {45, 55, 65};
 
 const uint16_t *const FX2_ParaDefaultValue[] = {
 	FX2_Green_Drive_ParaDefaultValue,
@@ -278,6 +281,7 @@ const uint16_t *const FX2_ParaDefaultValue[] = {
 	FX2_Sound_Clone4_ParaDefaultValue,
 	FX2_Sound_Clone5_ParaDefaultValue,
 	FX2_Poly_Whammy_ParaDefaultValue,
+	FX2_Native_OD_ParaDefaultValue,
 };
 
 const uint16_t AMP_Tweed_Lux_ParaDefaultValue[] = {33, 60, 50};
@@ -427,10 +431,12 @@ const uint16_t *const AMP_ParaDefaultValue[] = {
 
 const uint16_t NR_Smart_Gate_ParaDefaultValue[] = {20};
 const uint16_t NR_Fast_Gate_ParaDefaultValue[] = {20, 0};
+const uint16_t NR_Native_Gate_ParaDefaultValue[] = {35, 30};
 
 const uint16_t * const NR_ParaDefaultValue[]={
 	NR_Smart_Gate_ParaDefaultValue, 
 	NR_Fast_Gate_ParaDefaultValue,
+	NR_Native_Gate_ParaDefaultValue,
 };
 
 const uint16_t CAB_Super_Zep_1x6_ParaDefaultValue[] = {1, 50, 30, 15, 60, 0, 1801};
@@ -585,6 +591,7 @@ const uint16_t EQ_Bass_EQ_2_ParaDefaultValue[] = {50, 50, 50, 50, 50, 50};
 const uint16_t EQ_Para_EQ_ParaDefaultValue[] = {15, 9, 12, 30, 9, 12, 10, 9, 12, 31, 9, 12, 12, 12, 50};
 const uint16_t EQ_Graphic_EQ_ParaDefaultValue[] = {12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 50};
 const uint16_t EQ_V_EQ_ParaDefaultValue[] = {50, 50, 50, 50, 50};
+const uint16_t EQ_Native_PEQ_ParaDefaultValue[] = {50, 50, 50, 50, 50};
 
 const uint16_t * const EQ_ParaDefaultValue[]={
 	EQ_Guitar_EQ_1_ParaDefaultValue,
@@ -594,6 +601,7 @@ const uint16_t * const EQ_ParaDefaultValue[]={
 	EQ_Para_EQ_ParaDefaultValue,
 	EQ_Graphic_EQ_ParaDefaultValue,
 	EQ_V_EQ_ParaDefaultValue,
+	EQ_Native_PEQ_ParaDefaultValue,
 };
 
 const uint16_t FX3_Aozora_Chorus_ParaDefaultValue[] = {70, 20, 50, 0};
@@ -683,6 +691,7 @@ const uint16_t DLY_Lofi_Eko_ParaDefaultValue[] = {33, 50, 450-20, 50, 50, 0, 0};
 const uint16_t DLY_Ring_Eko_ParaDefaultValue[] = {50, 50, 450-20, 50, 50, 50, 0, 0};
 const uint16_t DLY_Ekoverb_ParaDefaultValue[] = {35, 50, 450-20, 70, 50, 70, 0, 0};
 const uint16_t DLY_2290_Mod_ParaDefaultValue[] = {20, 20, 500-20, 9, 50, 2, 0, 0, 50, 0, 0};
+const uint16_t DLY_Dual_Tape_ParaDefaultValue[] = {35, 45, 35, 60, 20, 50, 0, 1};
 
 const uint16_t *const DLY_ParaDefaultValue[] = {
 	DLY_Sweetie_ParaDefaultValue,
@@ -702,6 +711,7 @@ const uint16_t *const DLY_ParaDefaultValue[] = {
 	DLY_Ring_Eko_ParaDefaultValue,
 	DLY_Ekoverb_ParaDefaultValue,
 	DLY_2290_Mod_ParaDefaultValue,
+	DLY_Dual_Tape_ParaDefaultValue,
 };
 
 const uint16_t RVB_Room_ParaDefaultValue[] = {50, 40, 60, 0};
@@ -715,6 +725,8 @@ const uint16_t RVB_Oceandeep_ParaDefaultValue[] = {50, 70, 0};
 const uint16_t RVB_Sweet_Space_ParaDefaultValue[] = {50, 30, 50, 80, 60, 0};
 const uint16_t RVB_Shimmer_ParaDefaultValue[] = {50, 40, 50, 30, 40, 0};
 const uint16_t RVB_Cloud_ParaDefaultValue[] = {25, 30, 90, 0, 0, 100, 0};
+const uint16_t RVB_FDN_Plate_ParaDefaultValue[] = {35, 55, 40, 1};
+const uint16_t RVB_FDN_Shimmer_ParaDefaultValue[] = {40, 25, 65, 45, 35, 1};
 
 const uint16_t * const RVB_ParaDefaultValue[]={
 	RVB_Room_ParaDefaultValue,
@@ -728,6 +740,8 @@ const uint16_t * const RVB_ParaDefaultValue[]={
 	RVB_Sweet_Space_ParaDefaultValue,
 	RVB_Shimmer_ParaDefaultValue,
 	RVB_Cloud_ParaDefaultValue,
+	RVB_FDN_Plate_ParaDefaultValue,
+	RVB_FDN_Shimmer_ParaDefaultValue,
 };
 
 const uint16_t * const * const ParaDefaultValue[MAX_ALGOR_NUM]={

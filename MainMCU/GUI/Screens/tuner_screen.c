@@ -296,7 +296,7 @@ uint8_t  TunerTouchUserFunc(const GUI_PID_STATE * pState)
 {
 	uint8_t i;
 	uint32_t Time = GetSysTime();
-	static WM_MESSAGE * TouchUserMsg;
+	static WM_MESSAGE TouchUserMsg;
 	static uint8_t konb_id = 0xff;
 	static uint8_t konb_id_pre = 0xff;
 	static uint8_t konb_state = 0; 
@@ -420,28 +420,28 @@ uint8_t  TunerTouchUserFunc(const GUI_PID_STATE * pState)
 			if((pState->x>=TunerFocusRectXY[konb_id][0])
 				&&(pState->x<=TunerFocusRectXY[konb_id][2]))
 			{
-				TouchUserMsg->Data.v = (pState->x-TunerFocusRectXY_mappeed[konb_id][0])*100/(TunerFocusRectXY_mappeed[konb_id][2]-TunerFocusRectXY_mappeed[konb_id][0]);
-				if((TouchUserMsg->Data.v) < 0)
+				TouchUserMsg.Data.v = (pState->x-TunerFocusRectXY_mappeed[konb_id][0])*100/(TunerFocusRectXY_mappeed[konb_id][2]-TunerFocusRectXY_mappeed[konb_id][0]);
+				if((TouchUserMsg.Data.v) < 0)
 				{
-					TouchUserMsg->Data.v = 0;
+					TouchUserMsg.Data.v = 0;
 				}
-				else if((TouchUserMsg->Data.v) > 100)
+				else if((TouchUserMsg.Data.v) > 100)
 				{
-					TouchUserMsg->Data.v = 100;
+					TouchUserMsg.Data.v = 100;
 				}
 			}
 			else if((pState->x < TunerFocusRectXY[konb_id][0]))
 			{
-				TouchUserMsg->Data.v = 0;
+				TouchUserMsg.Data.v = 0;
 			}
 			else if((pState->x > TunerFocusRectXY[konb_id][2]))
 			{
-				TouchUserMsg->Data.v = 100;
+				TouchUserMsg.Data.v = 100;
 			}
-			TouchUserMsg->MsgId = MY_MESSAGE_1+send_msg+konb_id*4;
+			TouchUserMsg.MsgId = MY_MESSAGE_1+send_msg+konb_id*4;
 			if(WM_GetActiveWindow()==hWin_Tuner)
 			{
-				WM_SendMessage(hWin_Tuner, TouchUserMsg);
+				WM_SendMessage(hWin_Tuner, &TouchUserMsg);
 			}
 		}
 	}

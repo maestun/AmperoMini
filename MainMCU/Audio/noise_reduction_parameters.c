@@ -11,10 +11,14 @@ const uint8_t * NR_SmartGate_Name[] = {
 const uint8_t * NR_FastGate_Name[] = {
 (uint8_t *)"Threshold", (uint8_t *)"Mode"
 };
+const uint8_t * NR_NativeGate_Name[] = {
+(uint8_t *)"Threshold", (uint8_t *)"Release"
+};
 
 const uint8_t **NR_AlgorParaName[NR_ALGOR_AMOUNT] = {
 NR_SmartGate_Name,
 NR_FastGate_Name,
+NR_NativeGate_Name,
 };
 
 #define NR_GET_PARA_NUM(x)	(sizeof((x))/sizeof((x)[0]))
@@ -22,6 +26,7 @@ NR_FastGate_Name,
 const uint8_t NR_AlgorParaNum[NR_ALGOR_AMOUNT] = {
 NR_GET_PARA_NUM(NR_SmartGate_Name),
 NR_GET_PARA_NUM(NR_FastGate_Name),
+NR_GET_PARA_NUM(NR_NativeGate_Name),
 };
 
 const uint8_t *GetParaNameNR(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
@@ -85,6 +90,7 @@ uint32_t GetParaMaxValNR(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
 const uint8_t *NR_AlgorName[NR_ALGOR_AMOUNT] = {
 	(uint8_t *)"Smart Gate",
 	(uint8_t *)"Fast Gate",
+	(uint8_t *)"Native Gate",
 };
 
 const uint8_t *GetAlgorNameNR(uint16_t algorType, uint16_t algor)

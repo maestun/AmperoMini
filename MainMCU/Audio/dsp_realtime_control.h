@@ -10,6 +10,7 @@
 #include "algorithm.h"
 #include "config.h"
 #include "snapshot.h"
+#include "ext_slots.h"
 #include "MemoryAllocationFunDeclar.h"
 #include "lpspi1_dma_master.h"
 #include "time.h" 
@@ -99,6 +100,8 @@ uint8_t ADSP_LoadNamA2Data(uint8_t SlotId, const uint8_t *Data, uint32_t Size);
 uint8_t ADSP_ClearNamA2Data(void);
 uint8_t ADSP_ApplySnapshot(uint8_t SnapIdx, uint16_t BypassMask, uint16_t PatchVol,
                            uint16_t TapTempoMs, const SnapshotDelta_t *Deltas, uint16_t DeltaCount);
+uint8_t ADSP_SetAllSlotCategories(const uint8_t categories[EXT_SLOTS_COUNT]);
+uint8_t ADSP_SetSlotCategory(uint8_t slot_idx, uint8_t category);
 uint8_t ADSP_GetAlgorOFFON(__IO uint16_t *ModelOFFON);
 uint8_t ADSP_SetPresetPara(ADSPSharePara_t PresetData);
 uint8_t ADSP_GetPresetPara(ADSPSharePara_t *PresetData);
