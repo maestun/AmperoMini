@@ -80,6 +80,7 @@ COMMON_LDFLAGS := \
 # Shared GCC startup and ARMCC runtime compatibility files
 GCC_STARTUP_SRC := SDK/devices/MIMXRT1052/gcc/startup_MIMXRT1052.S
 GCC_COMPAT_SRC  := SDK/devices/MIMXRT1052/gcc/armcc_compat.c
+GCC_FASTMEM_SRC := SDK/devices/MIMXRT1052/gcc/fast_mem.S
 
 # Build directories (kept inside Keil's gitignored Build/ folders so
 # Tools/pack_usb.py picks up the generated load-region binaries directly)
@@ -137,11 +138,13 @@ endif
 DSP_OBJS := \
 	$(DSP_C_OBJS) \
 	$(DSP_BUILD_DIR)/obj/$(GCC_COMPAT_SRC:.c=.o) \
+	$(DSP_BUILD_DIR)/obj/$(GCC_FASTMEM_SRC:.S=.o) \
 	$(DSP_BUILD_DIR)/obj/$(GCC_STARTUP_SRC:.S=.o)
 
 MCU_OBJS := \
 	$(MCU_C_OBJS) \
 	$(MCU_BUILD_DIR)/obj/$(GCC_COMPAT_SRC:.c=.o) \
+	$(MCU_BUILD_DIR)/obj/$(GCC_FASTMEM_SRC:.S=.o) \
 	$(MCU_BUILD_DIR)/obj/$(GCC_STARTUP_SRC:.S=.o)
 
 # =============================================================================

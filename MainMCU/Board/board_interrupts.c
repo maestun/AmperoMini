@@ -55,7 +55,7 @@ void GPIO1_Combined_16_31_IRQHandler(void)
 	}
 }
 
-static uint8_t touched_flag = 0;
+static volatile uint8_t touched_flag = 0;
 
 void GPIO3_Combined_0_15_IRQHandler(void)
 {

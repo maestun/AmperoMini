@@ -1,82 +1,16 @@
 /*
- * ARM Compiler 5 (armcc) AEABI & hardfp runtime compatibility shims and
- * minimal newlib heap/syscall support for GNU arm-none-eabi-gcc builds.
+ * ARM Compiler 5 (armcc) hardfp math compatibility shims and minimal newlib
+ * heap/syscall support for GNU arm-none-eabi-gcc builds.
  *
  * Prebuilt archives (emWin_M4F.lib, tunerlib3.lib, arm_cortexM7lfsp_math.lib)
- * reference AEABI memory helpers and __hardfp_* math entry points.
+ * reference __hardfp_* math entry points (and __aeabi_mem* helpers, which are
+ * implemented in fast_mem.S using 32-byte Cortex-M7 LDMIA/STMIA bursts).
  */
 
 #include <errno.h>
 #include <math.h>
 #include <stddef.h>
 #include <stdint.h>
-#include <string.h>
-
-/* ------------------------------------------------------------------------- */
-/* ARM AEABI memory helper routines                                          */
-/* Note: __aeabi_memset takes (dest, n, c) -- argument order differs from C  */
-/* memset(dest, c, n)!                                                       */
-/* ------------------------------------------------------------------------- */
-
-void __aeabi_memcpy(void *dest, const void *src, size_t n)
-{
-    memcpy(dest, src, n);
-}
-
-void __aeabi_memcpy4(void *dest, const void *src, size_t n)
-{
-    memcpy(dest, src, n);
-}
-
-void __aeabi_memcpy8(void *dest, const void *src, size_t n)
-{
-    memcpy(dest, src, n);
-}
-
-void __aeabi_memmove(void *dest, const void *src, size_t n)
-{
-    memmove(dest, src, n);
-}
-
-void __aeabi_memmove4(void *dest, const void *src, size_t n)
-{
-    memmove(dest, src, n);
-}
-
-void __aeabi_memmove8(void *dest, const void *src, size_t n)
-{
-    memmove(dest, src, n);
-}
-
-void __aeabi_memset(void *dest, size_t n, int c)
-{
-    memset(dest, c, n);
-}
-
-void __aeabi_memset4(void *dest, size_t n, int c)
-{
-    memset(dest, c, n);
-}
-
-void __aeabi_memset8(void *dest, size_t n, int c)
-{
-    memset(dest, c, n);
-}
-
-void __aeabi_memclr(void *dest, size_t n)
-{
-    memset(dest, 0, n);
-}
-
-void __aeabi_memclr4(void *dest, size_t n)
-{
-    memset(dest, 0, n);
-}
-
-void __aeabi_memclr8(void *dest, size_t n)
-{
-    memset(dest, 0, n);
-}
 
 /* ------------------------------------------------------------------------- */
 /* ARM Compiler 5 hardfp math entry points referenced by emWin_M4F.lib       */

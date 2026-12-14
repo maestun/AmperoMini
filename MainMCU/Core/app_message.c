@@ -7,8 +7,8 @@
 #include <string.h>
 
 uint64_t MsgBuff[MSGBUFF_SIZE];
-uint16_t Writew;
-uint16_t Readw;
+volatile uint16_t Writew;
+volatile uint16_t Readw;
 
 void MsgInit(void)
 {
@@ -45,8 +45,8 @@ void ClearMsg(void)
 }
 
 uint64_t TouchProcMsgBuff[MSGBUFF_SIZE];
-uint16_t TouchProcWritew;
-uint16_t TouchProcReadw;
+volatile uint16_t TouchProcWritew;
+volatile uint16_t TouchProcReadw;
 
 void TouchProcMsgInit(void)
 {
