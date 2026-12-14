@@ -603,7 +603,7 @@ static void GlobalParaCheck(GlobalPara_t * GlobalPara)
 
 	if(GlobalPara->DreamLoopSync > 1)
 		GlobalPara->DreamLoopSync = 1;
-	if(GlobalPara->Reserve[GLOBAL_SKINTYPE] > 6)
+	if(GlobalPara->Reserve[GLOBAL_SKINTYPE] >= SKINCOLOR_NUM)
 	{
 		GlobalPara->Reserve[GLOBAL_SKINTYPE] = 0;
 	}
@@ -4222,6 +4222,10 @@ void Getlanguagetype(uint16_t *languagetype)
 
 void  SetSkin(uint16_t Skintype)
 {
+	if (Skintype >= SKINCOLOR_NUM)
+	{
+		Skintype = 0;
+	}
 	HardwareParamter.GlobalPara.Reserve[GLOBAL_SKINTYPE] = Skintype;
 	GlobalSave();
 }

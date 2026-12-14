@@ -80,6 +80,15 @@ const uint8_t GlobalText[6] =
 #define KONB3_INDEX		2
 
 const char *ch[] = {"Omni", "1","2","3","4","5","6","7","8","9","10","11","12","13","14","15","16" };
+static const char *GetSkinColorName(uint16_t skin_type)
+{
+	if (skin_type == 7U)
+	{
+		return "Burg. Mist";
+	}
+	return LoadString(STATIC_STR_COLOR_GOLD + skin_type);
+}
+
 static const char *GetExp2FsFuncName(uint16_t fs_fun)
 {
 	switch (fs_fun)
@@ -281,13 +290,9 @@ static uint8_t  GlobalTouchUserFunc(const GUI_PID_STATE * pState)
 					if ((Time - Globalfirst_pressed_time) < SHORTTAPTIME)
 					{
 						Globalfirst_unpressed_time = Time;
-						konb_state = 0;
 						send_msg = MSG_TAP;
 					}
-					else if ((Time - Globalfirst_pressed_time) > LONGTAPTIME)
-					{
-						konb_state = 0;
-					}
+					konb_state = 0;
 				}
 			}
 			else if (konb_state == 4)
@@ -1123,7 +1128,11 @@ static void _cbDialog(WM_MESSAGE * pMsg)
 			{
 				if (GlobalSecondPage == 0)
 				{
-					skintypenum = pMsg->Data.v * (SKINCOLOR_NUM - 1) / 100;
+					skintypenum = (pMsg->Data.v * SKINCOLOR_NUM) / 96;
+					if (skintypenum >= SKINCOLOR_NUM)
+					{
+						skintypenum = SKINCOLOR_NUM - 1;
+					}
 					SetSkin(skintypenum);
 				}
 			}
@@ -1325,6 +1334,7 @@ void GlobalWork1ms(void)
 		WM_SetFocus(hItem);
 		SkinType_pre = SkinType;
 		GlobalRedrawFlag = 1;
+		WM_InvalidateWindow(hWinGlobalWork);
 	}
 	if (GlobalRedrawFlag == 1)
 	{
@@ -1571,8 +1581,8 @@ void GlobalWork1ms(void)
 				hItem = WM_GetDialogItem(hWinGlobalWork, ID_PROGBAR_2);
 
 				GetSkin(&SkinType);
-				PROGBAR_SetText(hItem, LoadString(STATIC_STR_COLOR_GOLD + SkinType));
-				PROGBAR_SetMinMax(hItem, 0, 6);
+				PROGBAR_SetText(hItem, GetSkinColorName(SkinType));
+				PROGBAR_SetMinMax(hItem, 0, SKINCOLOR_NUM - 1);
 				PROGBAR_SetValue(hItem, SkinType);
 				PROGBAR_SetTextColor(hItem, 0, SetUserColor(COLOR_TEXT_LIGHT));
 			}
@@ -1726,6 +1736,7 @@ void GlobalWorkInit(void)
 	GetBankPreSeleFlag(&BankPreSele_pre);
 	GetNameNumSel(&NameNumSel_pre);
 	Getlanguagetype(&language_pre);
+	GetSkin(&SkinType_pre);
 	GlobalLanguageLockAreaRefreshFunc();
 
 	sleeptime_pre = GetSleepTime();

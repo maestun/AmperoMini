@@ -2602,12 +2602,59 @@ const uint32_t COLORTYPE[SKINCOLOR_NUM][32] =
       0x0015181B,
       0x003b4f66,
 	},
+	/* [7] Burgundy Mist (dusty rose / gold-pink metallic, emWin 0x00BBGGRR) */
+	{
+		0x000E0E0D,
+
+		GUI_WHITE,
+		GUI_GRAY,
+		0x000E0E0D,
+		0x0026212D,
+
+		0x00493A63,
+		0x00967BC6,
+		0x00967BC6,
+
+		0x0026212D,
+		0x00967BC6,
+		0x00625478,
+
+		0x00493A63,
+		0x000E0E0D,
+		0x00967BC6,
+		0x0026212D,
+
+		GUI_BLACK,
+		0x0026212D,
+		0x00967BC6,
+
+		0x0026212D,
+		0x00967BC6,
+
+		0x00625478,
+		GUI_WHITE,
+		0x00967BC6,
+		GUI_RED,
+		GUI_BLACK,
+		0x00967BC6,
+		0x00493A63,
+		0x0026212D,
+		0x00967BC6,
+		0x0026212D,
+
+		0x0019161D,
+		0x00493A63,
+	},
 };
 
 uint32_t SetUserColor(uint16_t color_type)
 {
 	uint16_t skintype = 0;
 	GetSkin(&skintype);
+	if (skintype >= SKINCOLOR_NUM)
+	{
+		skintype = 0;
+	}
 	return COLORTYPE[skintype][color_type];				
 }
 

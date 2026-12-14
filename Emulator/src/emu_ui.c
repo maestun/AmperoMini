@@ -23,14 +23,15 @@ typedef struct {
     Col_t accent;
 } SkinTheme_t;
 
-static const SkinTheme_t kSkins[7] = {
-    { "Vanilla",  { 44, 46, 52, 255 }, { 64, 67, 75, 255 }, { 236, 178,  72, 255 } },
-    { "Orange",   { 66, 38, 24, 255 }, { 92, 54, 34, 255 }, { 255, 128,  42, 255 } },
-    { "Marigold", { 62, 52, 22, 255 }, { 88, 74, 32, 255 }, { 248, 200,  48, 255 } },
-    { "Matcha",   { 32, 52, 42, 255 }, { 48, 76, 62, 255 }, { 104, 212, 138, 255 } },
-    { "Ocean",    { 24, 44, 64, 255 }, { 38, 66, 94, 255 }, {  64, 186, 255, 255 } },
-    { "Purple",   { 46, 32, 64, 255 }, { 68, 48, 94, 255 }, { 184, 118, 255, 255 } },
-    { "Crimson",  { 64, 26, 34, 255 }, { 92, 38, 50, 255 }, { 255,  86, 106, 255 } },
+static const SkinTheme_t kSkins[8] = {
+    { "Vanilla",       { 44, 46, 52, 255 }, { 64, 67, 75, 255 }, { 236, 178,  72, 255 } },
+    { "Orange",        { 66, 38, 24, 255 }, { 92, 54, 34, 255 }, { 255, 128,  42, 255 } },
+    { "Marigold",      { 62, 52, 22, 255 }, { 88, 74, 32, 255 }, { 248, 200,  48, 255 } },
+    { "Matcha",        { 32, 52, 42, 255 }, { 48, 76, 62, 255 }, { 104, 212, 138, 255 } },
+    { "Ocean",         { 24, 44, 64, 255 }, { 38, 66, 94, 255 }, {  64, 186, 255, 255 } },
+    { "Purple",        { 46, 32, 64, 255 }, { 68, 48, 94, 255 }, { 184, 118, 255, 255 } },
+    { "Crimson",       { 64, 26, 34, 255 }, { 92, 38, 50, 255 }, { 255,  86, 106, 255 } },
+    { "Pinkgold",      { 58, 36, 46, 255 }, { 86, 54, 68, 255 }, { 198, 123, 150, 255 } },
 };
 
 /* Per-block Ampero Mini signal-chain colors */
@@ -512,7 +513,7 @@ void emu_ui_handle_event(EmuUiState_t *ui, EmuAudioHost_t *ah, const SDL_Event *
         if (tab == 2) { ui->screen = UI_SCREEN_EXP;     SDL_LockMutex(ah->lock); dsp->tuner_on = 0; SDL_UnlockMutex(ah->lock); }
         if (tab == 3) { ui->screen = UI_SCREEN_TUNER;   SDL_LockMutex(ah->lock); dsp->tuner_on = 1; SDL_UnlockMutex(ah->lock); }
         if (tab == 4) { ui->screen = UI_SCREEN_PRESETS; SDL_LockMutex(ah->lock); dsp->tuner_on = 0; SDL_UnlockMutex(ah->lock); }
-        if (tab == 5) { ui->skin_idx = (ui->skin_idx + 1) % 7; emu_ui_toast(ui, kSkins[ui->skin_idx].name); }
+        if (tab == 5) { ui->skin_idx = (ui->skin_idx + 1) % 8; emu_ui_toast(ui, kSkins[ui->skin_idx].name); }
         return;
     }
 
