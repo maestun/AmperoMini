@@ -1,6 +1,21 @@
-# EXPERIMENTAL, UNTESTED, AI-ASSISTED FORK
+# EXPERIMENTAL, AI-ASSISTED CUSTOM FIRMWARE FORK
 
 Use at your own risk.
+
+### What this firmware adds over stock Ampero Mini V2.2
+
+- **Any Effect in Any Block**: Assign any effect category (`FX1`, `FX2`, `AMP`, `NR`, `CAB`, `EQ`, `FX3`, `DLY`, `RVB`) to any of the 9 signal-chain slots, including multiple instances of native C effects (reentrant `EffectVTable_t` + dynamic DTCM/SDRAM arena allocator).
+- **Zero-Latency Snapshots (S1–S4)**: 4 per-preset snapshots (touchscreen pills, footswitches, and MIDI CC) that atomically switch bypass states, parameters, patch volume, and tempo inside the DSP audio frame with zero mute gap. ([Guide](Docs/SNAPSHOTS.md))
+- **Live DSP Load Meter**: Real-time DSP CPU percentage and color-coded load bar on the Home and Edit screens, plus custom-firmware branding on the boot splash screen and `Global > About`.
+- **Custom & Native DSP Effects**:
+  - **Poly Whammy** (`FX1` / `FX2` / `FX3`): low-latency polyphonic pitch shifter (±2 octaves, static semitone shifting, dive-bomb mode, expression pedal & MIDI CC control). ([Docs](Docs/Effects/Custom/poly_whammy.md))
+  - **Stone Phaser** (`FX3`): Small Stone phaser emulation ported from Zoom MS-70CDR.
+  - **Decompiled Stock Effects**: all 151 stock `_acADSP_Algor` effects extracted, decompiled to C99, and documented. ([Effects Index](Docs/Effects/README.md))
+- **NAM A2 Lite Amp Capture Support**: 8 native neural amp-capture slots with 48 kHz resampling and SysEx/CLI tooling. ([Guide](Docs/NAM_A2.md))
+- **Expanded MIDI Control**: Full USB-C MIDI CC control (block selection, effect/parameter control, snapshots, Whammy pedal, MIDI Clock sync) plus optional DIY hardware UART MIDI IN. ([MIDI Reference](Docs/MIDI.md) · [Hardware Mod](Docs/MIDI_HARDWARE_MOD.md))
+- **Open-Source Linux & macOS Build + Performance Fixes**: Build both `MainDSP` and `MainMCU` with `arm-none-eabi-gcc` and pack USB `.bin` updates without Keil, including Cortex-M7 32-byte burst `memcpy`/`memset` for fast emWin UI rendering. ([Build Guide](Docs/BUILD.md))
+- **Desktop Emulator & macOS Audio Unit (AUv2) Plugin**: Standalone macOS/desktop Ampero Mini UI & DSP emulator and DAW plugin (`AmperoMini.component`) running the firmware's effects in real time. ([Emulator README](Emulator/README.md))
+- **Binary Modding & Drum Tools**: CLI tools for inspecting/editing presets, IRs, drum samples/patterns, and USB packages. ([Binary Formats Guide](Docs/BIN_FORMATS.md))
 
 # Ampero Mini 固件 / Firmware
 
@@ -24,6 +39,7 @@ Use at your own risk.
 ├── Tools/          算法转换与 USB 固件打包工具
 │   ├── Bin/        MCU、DSP 应用镜像及出厂资源
 │   └── Output/     生成的 USB 固件包
+├── Emulator/       桌面端模拟器与 macOS Audio Unit (AUv2) 插件
 └── Docs/           构建指南、技术架构文档、底层原理文档及依赖校验清单
 ```
 
@@ -36,6 +52,8 @@ Use at your own risk.
 - [Tools/Bin 二进制格式与魔改指南](Docs/BIN_FORMATS.md)
 - [NAM A2 Lite 音箱捕获支持指南](Docs/NAM_A2.md)
 - [零延迟快照（Snapshots）指南](Docs/SNAPSHOTS.md)
+- [内置及自定义效果文档索引](Docs/Effects/README.md) · [Poly Whammy 效果说明](Docs/Effects/Custom/poly_whammy.md)
+- [桌面模拟器与 DAW 插件](Emulator/README.md)
 - [未来固件改造与功能规划](Docs/MODIFICATION_PLANS.md)
 - [依赖校验清单](Docs/mcu-local-dependencies.sha256)
 
@@ -92,6 +110,7 @@ This repository makes the two Keil application projects and the USB firmware pac
 ├── Tools/          Algorithm conversion and USB firmware packaging tools
 │   ├── Bin/        MCU and DSP application images and factory resources
 │   └── Output/     Generated USB firmware packages
+├── Emulator/       Desktop Ampero Mini emulator and macOS Audio Unit (AUv2) plugin
 └── Docs/           Build guide, architecture docs, low-level internals, and checksums
 ```
 
@@ -104,6 +123,8 @@ This repository makes the two Keil application projects and the USB firmware pac
 - [Tools/Bin Binary Formats & Hacking Guide](Docs/BIN_FORMATS.md)
 - [NAM A2 Lite Capture Support](Docs/NAM_A2.md)
 - [Zero-Latency Snapshots Guide](Docs/SNAPSHOTS.md)
+- [Stock & Custom Effects Index](Docs/Effects/README.md) · [Poly Whammy Docs](Docs/Effects/Custom/poly_whammy.md)
+- [Desktop Emulator & DAW Plugin](Emulator/README.md)
 - [Future Firmware Modification Plans (Roadmap)](Docs/MODIFICATION_PLANS.md)
 - [Dependency Checksums](Docs/mcu-local-dependencies.sha256)
 
