@@ -1024,11 +1024,11 @@ static void LEDProc(void)
 		static uint16_t FS_FUN_PRE[FS_NUM] = {0xff,0xff,};
 		uint16_t FS_FUN;
 		uint16_t LoopState;
-		uint16_t Speed;
+		uint16_t Speed = SpeedOld;
 		uint16_t Progress;
 		uint16_t Time;
-		uint16_t Order;
-		uint8_t Drumonoff;
+		uint16_t Order = OrderOld;
+		uint8_t Drumonoff = DrumonoffOld;
 		static uint8_t redraw_flag = 0;
 		State = 0;
 
@@ -1450,7 +1450,7 @@ void SetIRWavNum(uint16_t IRWavNum, uint16_t OFFON)
 
 void SetCloneNamNum(uint16_t AlgorType,uint16_t CloneNamNum, uint16_t OFFON)
 {
-	uint32_t cloneAlgoIdx;
+	uint32_t cloneAlgoIdx = 0;
 	uint32_t DataFlag = 0;
 
 	switch (AlgorType)
@@ -1465,7 +1465,7 @@ void SetCloneNamNum(uint16_t AlgorType,uint16_t CloneNamNum, uint16_t OFFON)
 		cloneAlgoIdx = (CloneNamNum + AMP_CLONE_NUM_MIN) - AMP_CLONE_BASE;
 		break;	
 	default:
-		break;
+		return;
 	} 
 
 	if(!CheckUserCloneNam(cloneAlgoIdx))
@@ -2348,7 +2348,9 @@ uint8_t SavePara(uint8_t PresetNum)
 
 	for(int i=0;i<(MAX_ALGOR_NUM);i++)
 	{
-		AlgorNumberToEncode(i, PresetParaTemp.LoadAlgorNum[i], (uint16_t *)&(PresetParaTemp.LoadAlgorNum[i]));
+		uint16_t encoded_algor = PresetParaTemp.LoadAlgorNum[i];
+		AlgorNumberToEncode(i, encoded_algor, &encoded_algor);
+		PresetParaTemp.LoadAlgorNum[i] = encoded_algor;
 	}
 
 	if(!GetSendToPC())
@@ -3540,7 +3542,7 @@ void SetEXPCalibrationMinMax(uint16_t EXP_Num,
 
 void SaveEXPCalibrationData(void)
 {
-	WriteEXPCalibrationData(&HardwareParamter.EXPCalibration);
+	WriteEXPCalibrationData((EXPCalibration_t *)&HardwareParamter.EXPCalibration);
 }
 
 void GetInputGain(uint16_t *Gain)
@@ -4084,7 +4086,7 @@ void PresetParaReStore(uint8_t PresetNum)
 	for(int i=0;i<(sizeof(PresetPara_t));i++)
 			((uint8_t *)(&HardwareParamter.PresetPara))[i] = ((uint8_t *)(&PresetParaTemp_FSrestore))[i];
 
-			PresetParaChange(&HardwareParamter.PresetPara);
+			PresetParaChange((PresetPara_t *)&HardwareParamter.PresetPara);
 
 			SetPatchVol(HardwareParamter.PresetPara.PatchVol);
 

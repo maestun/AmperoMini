@@ -2273,6 +2273,7 @@ const char* LoadString(int StringID)
 	{
 		return "NULL";
 	}
+	return "NULL";
 }
 
 static const char *PresetName[] =

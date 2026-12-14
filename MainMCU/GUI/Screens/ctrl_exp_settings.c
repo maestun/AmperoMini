@@ -680,8 +680,8 @@ void CtrlExpDataChangeFunc(uint8_t DataIndex,uint8_t Flag)
 	uint16_t Konb_ParaNum = 0;
 
 	uint16_t OFFON=0;
-	uint8_t exp_target_data;
-	uint8_t knob_target_data;
+	uint8_t exp_target_data = exp_target_none;
+	uint8_t knob_target_data = knob_target_none;
 
 	uint16_t Min[4] = {0};
 	uint16_t Max[4] = {0};
@@ -1612,7 +1612,7 @@ void CTRL_EXP_Set1ms(void)
 	const uint8_t *Display;
 	char str[350];
 	char TextTemp[10];
-	uint8_t val;
+	uint8_t val = 0;
 	uint8_t ParaNum;
 	WM_SelectWindow(hWin_Set);
 

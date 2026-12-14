@@ -14451,7 +14451,7 @@ GUI_CONST_STORAGE GUI_CHARINFO GUI_FontMP100PresetFont255_CharInfo[56] = {
   ,{  43,  43,  6, acGUI_FontMP100PresetFont255_02DC }
   ,{  43,  43,  6, acGUI_FontMP100PresetFont255_02DD }
   ,{   8,   8,  1, acGUI_FontMP100PresetFont255_2013 }
-  ,{ 271, 271, 34, acGUI_FontMP100PresetFont255_2116 }
+  ,{ (unsigned char)271, (unsigned char)271, 34, acGUI_FontMP100PresetFont255_2116 }
   ,{ 179, 179, 23, acGUI_FontMP100PresetFont255_2122 }
   ,{  37,  37,  5, acGUI_FontMP100PresetFont255_2202 }
   ,{  36,  36,  5, acGUI_FontMP100PresetFont255_2206 }

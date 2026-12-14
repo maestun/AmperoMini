@@ -257,6 +257,7 @@ void ADValHandler(uint16_t *ADValw)
 	for (channel_index = 0; channel_index < AD_CNT; channel_index++)
 	{
 		int32_t average_sample = (ADValSum[channel_index] / AD_VAL_CNT);
+		filtered_sample = ADBankVal[channel_index];
 
 		if (channel_index == VOL_ADC0_3)
 		{

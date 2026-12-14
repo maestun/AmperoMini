@@ -909,7 +909,7 @@ void EditDataChangeFunc(uint8_t DataIndex, uint8_t Flag)
 	uint16_t para = 0;
 	uint32_t MaxVal = 0;
 	uint32_t MinVal = 0;
-	uint16_t para_pre;
+	uint16_t para_pre = 0;
 	switch (DataIndex)
 	{
 	case 0:

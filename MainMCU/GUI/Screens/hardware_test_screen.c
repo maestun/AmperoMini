@@ -241,6 +241,7 @@ void SetBottonLineDouble(WM_HWIN hWin, int Id)
 		Color[1] = ((~Color[1]) & 0x00ffffff);
 		GUI_SetColor(Color[1]);
 		GUI_DrawLine(100 - 5, 355 - 5, 100 + 100 + 5, 355 + 20 + 5);
+		WM_SelectWindow(oldWm);
 	}
 	else if (Id == ID_BUTTON_2)
 	{
@@ -250,8 +251,8 @@ void SetBottonLineDouble(WM_HWIN hWin, int Id)
 		Color[2] = ((~Color[2]) & 0x00ffffff);
 		GUI_SetColor(Color[2]);
 		GUI_DrawLine(600 - 5, 355 - 5, 600 + 100 + 5, 355 + 20 + 5);
+		WM_SelectWindow(oldWm);
 	}
-	WM_SelectWindow(oldWm);
 
 	GUI_Exec();
 }

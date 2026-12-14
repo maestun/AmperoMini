@@ -12,7 +12,7 @@ uint16_t Readw;
 
 void MsgInit(void)
 {
-	memset(MsgBuff, 0, MSGBUFF_SIZE);
+	memset(MsgBuff, 0, sizeof(MsgBuff));
 	Writew  = Readw = 0;
 }
 
@@ -50,7 +50,7 @@ uint16_t TouchProcReadw;
 
 void TouchProcMsgInit(void)
 {
-	memset(TouchProcMsgBuff, 0, MSGBUFF_SIZE);
+	memset(TouchProcMsgBuff, 0, sizeof(TouchProcMsgBuff));
 	TouchProcWritew  = TouchProcReadw = 0;
 }
 

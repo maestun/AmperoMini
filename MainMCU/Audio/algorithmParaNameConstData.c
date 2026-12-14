@@ -1698,7 +1698,7 @@ const uint8_t * const argument_name20[] = {
 
 uint8_t * get_argument_name(uint8_t argument_array_index, uint8_t num)
 {
-	const uint8_t * const * p_argument_name_array;
+	const uint8_t * const * p_argument_name_array = NULL;
 
 	switch (argument_array_index)
 	{
@@ -1769,5 +1769,7 @@ uint8_t * get_argument_name(uint8_t argument_array_index, uint8_t num)
 		break;
 	}
 
+	if (!p_argument_name_array)
+		return (uint8_t *)"";
 	return (uint8_t*)(p_argument_name_array[num]);
 }

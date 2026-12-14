@@ -11,7 +11,9 @@
 
 #define AUDIO_BUFF		(1)
 #define FS						(44100)
+#ifndef PI
 #define PI						(3.1415926535f)
+#endif
 #define unit					(3045000.f)
 #define UNIT					(3045000.f)
 #define half					(1522500.f)
