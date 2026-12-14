@@ -322,7 +322,7 @@ extern void fx_2290_Mod_process(float *data, uint16_t frameSize, uint16_t *knob,
 extern void fx_90_Phaser_init(uint16_t *knob, uint16_t *tapTempo);
 extern void fx_90_Phaser_process(float *data, uint16_t frameSize, uint16_t *knob, uint8_t *bypassType, uint8_t *moduleSwitch, uint16_t *tapTempo, uint16_t *extParam);
 
-static const EmuEffectDesc_t k_block_0_effects[61] = {
+static const EmuEffectDesc_t k_block_0_effects[62] = {
     { "Comprosso", 0U, 2U, 0U, { "Sustain", "Output" }, { 25, 50 }, { 100, 100 }, Comprosso_init, Comprosso_process },
     { "Squeezer", 1U, 7U, 0U, { "Threshold", "Ratio", "Output", "Attack", "Release", "Tone", "Blend" }, { 50, 50, 50, 50, 50, 50, 50 }, { 100, 100, 100, 100, 100, 100, 100 }, Squeezer_init, Squeezer_process },
     { "Affinity Boost", 2U, 4U, 0U, { "Gain", "Volume", "Bass", "Treble" }, { 50, 50, 50, 50 }, { 100, 100, 100, 100 }, Affinity_Boost_init, Affinity_Boost_process },
@@ -384,9 +384,10 @@ static const EmuEffectDesc_t k_block_0_effects[61] = {
     { "Sound Clone 4", 277U, 5U, 0U, { "Gain", "VOL", "Bass", "Middle", "Treble" }, { 50, 50, 50, 50, 50 }, { 100, 100, 100, 100, 100 }, SoundClone_init, SoundClone_process },
     { "Sound Clone 5", 278U, 5U, 0U, { "Gain", "VOL", "Bass", "Middle", "Treble" }, { 50, 50, 50, 50, 50 }, { 100, 100, 100, 100, 100 }, SoundClone_init, SoundClone_process },
     { "Poly Whammy", 279U, 7U, 1U, { "Position", "Shift", "Heel", "Detune", "Mix", "Tone", "Level" }, { 100, 36, 24, 50, 100, 65, 50 }, { 100, 49, 48, 100, 100, 100, 100 }, emu_poly_whammy_fx1_init, emu_poly_whammy_fx1_process },
+    { "FX1 61", 512U, 3U, 0U, { "Gain", "Tone", "Volume" }, { 45, 55, 65 }, { 100, 100, 100 }, emu_bypass_init, emu_bypass_process },
 };
 
-static const EmuEffectDesc_t k_block_1_effects[61] = {
+static const EmuEffectDesc_t k_block_1_effects[62] = {
     { "Green Drive", 0U, 3U, 0U, { "Gain", "Tone", "Volume" }, { 50, 80, 50 }, { 100, 100, 100 }, Green_Drive_init, Green_Drive_process },
     { "Super Drive", 1U, 3U, 0U, { "Gain", "Tone", "Volume" }, { 50, 70, 50 }, { 100, 100, 100 }, Super_Drive_init, Super_Drive_process },
     { "Screamood", 2U, 5U, 0U, { "Gain", "Tone", "Volume", "Fat", "Air" }, { 40, 80, 50, 0, 1 }, { 100, 100, 100, 1, 1 }, Screamood_init, Screamood_process },
@@ -448,6 +449,7 @@ static const EmuEffectDesc_t k_block_1_effects[61] = {
     { "Sound Clone 4", 261U, 5U, 0U, { "Gain", "VOL", "Bass", "Middle", "Treble" }, { 50, 50, 50, 50, 50 }, { 100, 100, 100, 100, 100 }, SoundClone_init, SoundClone_process },
     { "Sound Clone 5", 262U, 5U, 0U, { "Gain", "VOL", "Bass", "Middle", "Treble" }, { 50, 50, 50, 50, 50 }, { 100, 100, 100, 100, 100 }, SoundClone_init, SoundClone_process },
     { "Poly Whammy", 263U, 7U, 1U, { "Position", "Shift", "Heel", "Detune", "Mix", "Tone", "Level" }, { 100, 36, 24, 50, 100, 65, 50 }, { 100, 49, 48, 100, 100, 100, 100 }, emu_poly_whammy_fx2_init, emu_poly_whammy_fx2_process },
+    { "FX2 61", 512U, 3U, 0U, { "Gain", "Tone", "Volume" }, { 45, 55, 65 }, { 100, 100, 100 }, emu_bypass_init, emu_bypass_process },
 };
 
 static const EmuEffectDesc_t k_block_2_effects[68] = {
@@ -521,9 +523,10 @@ static const EmuEffectDesc_t k_block_2_effects[68] = {
     { "NAM A2 Lite 8", 519U, 6U, 1U, { "Gain", "VOL", "Bass", "Middle", "Treble", "Gate" }, { 50, 67, 50, 50, 50, 0 }, { 100, 100, 100, 100, 100, 100 }, emu_nam_a2_init, emu_nam_a2_process },
 };
 
-static const EmuEffectDesc_t k_block_3_effects[2] = {
+static const EmuEffectDesc_t k_block_3_effects[3] = {
     { "Smart Gate", 0U, 1U, 0U, { "Threshold" }, { 20 }, { 100 }, Smart_Gate_init, Smart_Gate_process },
     { "Fast Gate", 1U, 2U, 0U, { "Threshold", "Mode" }, { 20, 0 }, { 100, 1 }, Fast_Gate_init, Fast_Gate_process },
+    { "Native Gate", 512U, 2U, 0U, { "Threshold", "Release" }, { 35, 30 }, { 100, 100 }, emu_bypass_init, emu_bypass_process },
 };
 
 static const EmuEffectDesc_t k_block_4_effects[70] = {
@@ -599,7 +602,7 @@ static const EmuEffectDesc_t k_block_4_effects[70] = {
     { "User IR 10", 281U, 7U, 0U, { "Mic Type", "Volume", "Position X", "Position Y", "Position Z", "Low Cut", "Hi Cut" }, { 0, 50, 50, 50, 50, 0, 1801 }, { 10, 100, 100, 100, 100, 97, 1801 }, emu_cab_ir_init, emu_cab_ir_process },
 };
 
-static const EmuEffectDesc_t k_block_5_effects[7] = {
+static const EmuEffectDesc_t k_block_5_effects[8] = {
     { "Guitar EQ 1", 0U, 6U, 0U, { "125Hz", "400Hz", "800Hz", "1.6kHz", "4kHz", "Volume" }, { 50, 50, 50, 50, 50, 50 }, { 100, 100, 100, 100, 100, 100 }, Guitar_EQ_1_init, Guitar_EQ_1_process },
     { "Guitar EQ 2", 1U, 6U, 0U, { "100Hz", "500Hz", "1kHz", "3kHz", "6kHz", "Volume" }, { 50, 50, 50, 50, 50, 50 }, { 100, 100, 100, 100, 100, 100 }, Guitar_EQ_2_init, Guitar_EQ_2_process },
     { "Bass EQ 1", 2U, 6U, 0U, { "33Hz", "150Hz", "600Hz", "2kHz", "8kHz", "Volume" }, { 50, 50, 50, 50, 50, 50 }, { 100, 100, 100, 100, 100, 100 }, Bass_EQ_1_init, Bass_EQ_1_process },
@@ -607,6 +610,7 @@ static const EmuEffectDesc_t k_block_5_effects[7] = {
     { "Para EQ", 4U, 15U, 0U, { "Band 1", "Q 1", "Gain 1", "Band 2", "Q 2", "Gain 2", "Band 3", "Q 3", "Gain 3", "Band 4", "Q 4", "Gain 4", "Lo Shelf", "Hi Shelf", "Volume" }, { 15, 9, 12, 30, 9, 12, 10, 9, 12, 31, 9, 12, 12, 12, 50 }, { 35, 99, 100, 100, 99, 100, 90, 99, 100, 110, 99, 100, 100, 100, 100 }, Para_EQ_init, Para_EQ_process },
     { "Graphic EQ", 5U, 11U, 0U, { "31Hz", "63Hz", "125Hz", "250Hz", "500Hz", "1kHz", "2kHz", "4kHz", "8kHz", "16kHz", "Volume" }, { 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 50 }, { 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100 }, Graphic_EQ_init, Graphic_EQ_process },
     { "V-EQ", 6U, 5U, 0U, { "80Hz", "240Hz", "750Hz", "2.2kHz", "6.6kHz" }, { 50, 50, 50, 50, 50 }, { 100, 100, 100, 100, 100 }, V_EQ_init, V_EQ_process },
+    { "Native PEQ", 512U, 5U, 0U, { "Low 100Hz", "LoMid 400", "HiMid 1.6k", "Hi 4.8kHz", "Level" }, { 50, 50, 50, 50, 50 }, { 100, 100, 100, 100, 100 }, emu_bypass_init, emu_bypass_process },
 };
 
 static const EmuEffectDesc_t k_block_6_effects[32] = {
@@ -640,11 +644,11 @@ static const EmuEffectDesc_t k_block_6_effects[32] = {
     { "Ring Mod", 74U, 4U, 0U, { "Mix", "Freq", "Fine", "Tone" }, { 75, 85, 0, 75 }, { 100, 100, 100, 100 }, Ring_Mod_init, Ring_Mod_process },
     { "Sweller", 75U, 2U, 0U, { "Attack", "Curve" }, { 920, 0 }, { 3920, 2 }, Sweller_init, Sweller_process },
     { "Classic PS", 76U, 4U, 0U, { "Range", "Position", "Mix", "Level" }, { 2, 0, 100, 100 }, { 5, 100, 100, 100 }, Classic_PS_init, Classic_PS_process },
-    { "Stone Pha", 17U, 2U, 1U, { "Rate", "Color" }, { 50, 0 }, { 100, 1 }, emu_stone_pha_init, emu_stone_pha_process },
+    { "Stone Pha", 17U, 3U, 1U, { "Rate", "Color", "Blend" }, { 50, 0, 100 }, { 100, 1, 100 }, emu_stone_pha_init, emu_stone_pha_process },
     { "Poly Whammy", 18U, 7U, 1U, { "Position", "Shift", "Heel", "Detune", "Mix", "Tone", "Level" }, { 100, 36, 24, 50, 100, 65, 50 }, { 100, 49, 48, 100, 100, 100, 100 }, emu_poly_whammy_fx3_init, emu_poly_whammy_fx3_process },
 };
 
-static const EmuEffectDesc_t k_block_7_effects[17] = {
+static const EmuEffectDesc_t k_block_7_effects[18] = {
     { "Sweetie", 0U, 5U, 0U, { "Mix", "Feedback", "Time", "Sync", "Trail" }, { 40, 50, 430, 0, 0 }, { 100, 100, 3980, 1, 1 }, Sweetie_init, Sweetie_process },
     { "Recaller", 1U, 5U, 0U, { "Mix", "Feedback", "Time", "Sync", "Trail" }, { 40, 50, 430, 0, 0 }, { 100, 100, 3980, 1, 1 }, Recaller_init, Recaller_process },
     { "Pure Eko", 2U, 5U, 0U, { "Mix", "Feedback", "Time", "Sync", "Trail" }, { 20, 40, 430, 0, 0 }, { 100, 100, 3980, 1, 1 }, Pure_Eko_init, Pure_Eko_process },
@@ -662,9 +666,10 @@ static const EmuEffectDesc_t k_block_7_effects[17] = {
     { "Ring Eko", 14U, 8U, 0U, { "Dly Mix", "Feedback", "Time", "Ring Mix", "Freq", "Tone", "Sync", "Trail" }, { 50, 50, 430, 50, 50, 50, 0, 0 }, { 100, 100, 3980, 100, 100, 100, 1, 1 }, Ring_Eko_init, Ring_Eko_process },
     { "Ekoverb", 15U, 8U, 0U, { "Dly Mix", "Feedback", "Time", "Rvb Mix", "Hi Cut", "Decay", "Sync", "Trail" }, { 35, 50, 430, 70, 50, 70, 0, 0 }, { 100, 100, 3980, 100, 100, 100, 1, 1 }, Ekoverb_init, Ekoverb_process },
     { "2290 Mod", 16U, 11U, 0U, { "Mix", "Feedback", "Time", "Mod Rate", "Mod Depth", "Phase Reverse", "Low Cut", "High Cut", "Level", "Sync", "Trail" }, { 20, 20, 480, 9, 50, 2, 0, 0, 50, 0, 0 }, { 100, 100, 3980, 99, 100, 3, 3, 3, 100, 1, 1 }, fx_2290_Mod_init, fx_2290_Mod_process },
+    { "Dual Tape", 512U, 8U, 0U, { "Mix", "Feedback", "Time", "Tone", "Mod", "PingPong", "Sync", "Trail" }, { 35, 45, 35, 60, 20, 50, 0, 1 }, { 100, 100, 100, 100, 100, 100, 1, 1 }, emu_bypass_init, emu_bypass_process },
 };
 
-static const EmuEffectDesc_t k_block_8_effects[11] = {
+static const EmuEffectDesc_t k_block_8_effects[13] = {
     { "Room", 0U, 4U, 0U, { "Mix", "Pre Delay", "Decay", "Trail" }, { 50, 40, 60, 0 }, { 100, 100, 100, 1 }, Room_init, Room_process },
     { "Hall", 1U, 4U, 0U, { "Mix", "Pre Delay", "Decay", "Trail" }, { 40, 40, 70, 0 }, { 100, 100, 100, 1 }, Hall_init, Hall_process },
     { "Church", 2U, 4U, 0U, { "Mix", "Pre Delay", "Decay", "Trail" }, { 40, 40, 70, 0 }, { 100, 100, 100, 1 }, Church_init, Church_process },
@@ -676,6 +681,8 @@ static const EmuEffectDesc_t k_block_8_effects[11] = {
     { "Sweet Space", 8U, 6U, 0U, { "Mix", "Pre Delay", "Decay", "Lo End", "Hi End", "Trail" }, { 50, 30, 50, 80, 60, 0 }, { 100, 100, 100, 100, 100, 1 }, Sweet_Space_init, Sweet_Space_process },
     { "Shimmer", 9U, 6U, 0U, { "Mix", "Pre Delay", "Decay", "Lo End", "Hi End", "Trail" }, { 50, 40, 50, 30, 40, 0 }, { 100, 100, 100, 100, 100, 1 }, Shimmer_init, Shimmer_process },
     { "Cloud", 10U, 7U, 0U, { "Mix", "Pre Delay", "Decay", "Low Damp", "Hi Damp", "Mod", "Trail" }, { 25, 30, 90, 0, 0, 100, 0 }, { 100, 100, 100, 100, 100, 100, 1 }, Cloud_init, Cloud_process },
+    { "FDN Plate", 512U, 4U, 0U, { "Mix", "Decay", "High Damp", "Trail" }, { 35, 55, 40, 1 }, { 100, 100, 100, 1 }, emu_bypass_init, emu_bypass_process },
+    { "FDN Shimmer", 513U, 6U, 0U, { "Mix", "Pre Delay", "Decay", "Shimmer", "High Damp", "Trail" }, { 40, 25, 65, 45, 35, 1 }, { 100, 100, 100, 100, 100, 1 }, emu_bypass_init, emu_bypass_process },
 };
 
 const char *const g_emu_block_names[EMU_NUM_BLOCKS] = {
@@ -687,7 +694,7 @@ const EmuEffectDesc_t *const g_emu_block_effects[EMU_NUM_BLOCKS] = {
 };
 
 const uint16_t g_emu_block_effect_counts[EMU_NUM_BLOCKS] = {
-    61U, 61U, 68U, 2U, 70U, 7U, 32U, 17U, 11U
+    62U, 62U, 68U, 3U, 70U, 8U, 32U, 18U, 13U
 };
 
 uint16_t emu_decode_algor_id(uint8_t block, uint16_t pc_encode)

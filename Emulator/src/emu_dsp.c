@@ -50,14 +50,16 @@ void emu_poly_whammy_fx3_process(float *data, uint16_t frameSize, uint16_t *knob
 
 void emu_stone_pha_init(uint16_t *knob, uint16_t *tapTempo) {
     (void)tapTempo;
-    stone_pha_reset(&g_stone_st, knob ? knob[0] : 128U, knob ? knob[1] : 0U);
+    stone_pha_reset(&g_stone_st, knob ? knob[0] : 128U, knob ? knob[1] : 0U, knob ? knob[2] : 255U);
 }
 void emu_stone_pha_process(float *data, uint16_t frameSize, uint16_t *knob,
                            uint8_t *bypassType, uint8_t *moduleSwitch,
                            uint16_t *tapTempo, uint16_t *extParam) {
     (void)bypassType; (void)tapTempo; (void)extParam;
     uint8_t en = moduleSwitch ? (*moduleSwitch != 0U) : 1U;
-    stone_pha_process_block(&g_stone_st, data, frameSize, knob ? knob[0] : 128U, knob ? knob[1] : 0U, en);
+    stone_pha_process_block(&g_stone_st, data, frameSize,
+                            knob ? knob[0] : 128U, knob ? knob[1] : 0U,
+                            knob ? knob[2] : 255U, en);
 }
 
 /* Warm tube-preamp fallback for empty NAM A2 Lite slots (knobs: Gain, Vol, Bass, Mid, Treb) */
@@ -316,7 +318,7 @@ static void build_user_showcase_presets(EmuDspEngine_t *eng)
     preset_set_block(p, 2, 2,  1); /* AMP: Black Twin */
     preset_set_block(p, 4, 8,  1); /* CAB: 2x12 */
     preset_set_block(p, 6, 30, 1); /* FX3: Stone Pha */
-    p->params[6][0] = 45; p->params[6][1] = 1; /* Color 2 */
+    p->params[6][0] = 45; p->params[6][1] = 1; p->params[6][2] = 100; /* Color 2, Blend 100% */
     preset_set_block(p, 7, 3,  1); /* DLY: Analog Eko */
     p->params[7][0] = 26;
     preset_set_block(p, 8, 4,  1); /* REVB: Spring */

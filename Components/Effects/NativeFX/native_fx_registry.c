@@ -20,11 +20,12 @@ static void stone_pha_native_init(void *state, void *sdram_buf, uint32_t sdram_b
 	StonePhaState_t *st = (StonePhaState_t *)state;
 	uint16_t rate  = knob ? knob[0] : 85U;
 	uint16_t color = knob ? knob[1] : 0U;
+	uint16_t blend = knob ? knob[2] : 255U;
 	(void)sdram_buf;
 	(void)sdram_bytes;
 	(void)tap_tempo;
 	if (!st) return;
-	stone_pha_reset(st, rate, color);
+	stone_pha_reset(st, rate, color, blend);
 }
 
 static void stone_pha_native_process(void *state, float *data, uint16_t frame_size,
@@ -35,12 +36,13 @@ static void stone_pha_native_process(void *state, float *data, uint16_t frame_si
 	StonePhaState_t *st = (StonePhaState_t *)state;
 	uint16_t rate    = knob ? knob[0] : 85U;
 	uint16_t color   = knob ? knob[1] : 0U;
+	uint16_t blend   = knob ? knob[2] : 255U;
 	uint8_t  enabled = module_switch ? (*module_switch != 0U) : 1U;
 	(void)bypass_type;
 	(void)tap_tempo;
 	(void)ext_param;
 	if (!st || !data) return;
-	stone_pha_process_block(st, data, frame_size, rate, color, enabled);
+	stone_pha_process_block(st, data, frame_size, rate, color, blend, enabled);
 }
 
 #ifndef NATIVE_FX_HOST_TEST

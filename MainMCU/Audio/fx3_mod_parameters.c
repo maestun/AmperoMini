@@ -97,7 +97,7 @@ const uint8_t * FX3_MOD_Classic_PS_ParaName[] = {
 (uint8_t*)"Range",(uint8_t*)"Position",(uint8_t*)"Mix",(uint8_t*)"Level"
 };
 const uint8_t * FX3_MOD_Stone_Pha_ParaName[] = {
-(uint8_t*)"Rate",(uint8_t*)"Color"
+(uint8_t*)"Rate",(uint8_t*)"Color",(uint8_t*)"Blend"
 };
 const uint8_t * FX3_MOD_Poly_Whammy_ParaName[] = {
 (uint8_t*)"Position",(uint8_t*)"Shift",(uint8_t*)"Heel",(uint8_t*)"Detune",(uint8_t*)"Mix",(uint8_t*)"Tone",(uint8_t*)"Level"

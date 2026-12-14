@@ -192,8 +192,8 @@ static int test_two_identical_stone_pha_consecutive(void) {
     void *st1 = NativeArenaAlloc(&dtcm, vt->dtcm_bytes, 8U);
     if (!st0 || !st1 || st0 == st1) return 31;
 
-    volatile uint16_t k0[15] = {80, 0};
-    volatile uint16_t k1[15] = {200, 1};
+    volatile uint16_t k0[15] = {80, 0, 255};
+    volatile uint16_t k1[15] = {200, 1, 255};
     uint16_t tap = 500;
     uint8_t bypass = 0, sw = 1;
 

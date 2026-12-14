@@ -19,6 +19,7 @@
  * Parameters (MainMCU -> MainDSP):
  *   knob[0] = Rate  (UI 0..100 -> DSP 0..255 via MCUParaValToADSPParaVal)
  *   knob[1] = Color (UI 0..1 -> DSP 0..1, displayed as "1" / "2")
+ *   knob[2] = Blend (UI 0..100 -> DSP 0..255, 0 = 100% dry stereo, 100 = 100% Small Stone wet)
  */
 
 #include "stone_pha.h"
@@ -161,20 +162,25 @@ static void clear_filter_states(StonePhaState_t *st)
 	memset(st->eq_y2, 0, sizeof(st->eq_y2));
 }
 
-void stone_pha_reset(StonePhaState_t *st, uint16_t rate_knob, uint16_t color_knob)
+void stone_pha_reset(StonePhaState_t *st, uint16_t rate_knob, uint16_t color_knob,
+                     uint16_t blend_knob)
 {
 	uint8_t color = (color_knob != 0U) ? 1U : 0U;
+	float blend_init = (blend_knob >= 255U) ? 1.0f : ((float)blend_knob * (1.0f / 255.0f));
 
 	memset(st, 0, sizeof(*st));
 	st->fade_gain = 1.0f;
+	st->blend_sm = blend_init;
 	st->pending_color = color;
 	apply_color_coeffs(st, color, rate_knob);
 }
 
 void stone_pha_process_block(StonePhaState_t *st, float *data, uint16_t frameSize,
-                             uint16_t rate_knob, uint16_t color_knob, uint8_t enabled)
+                             uint16_t rate_knob, uint16_t color_knob,
+                             uint16_t blend_knob, uint8_t enabled)
 {
 	uint8_t req_color = (color_knob != 0U) ? 1U : 0U;
+	float blend_tgt = (blend_knob >= 255U) ? 1.0f : ((float)blend_knob * (1.0f / 255.0f));
 	uint32_t num_frames = (uint32_t)frameSize >> 1;
 	uint32_t n;
 
@@ -293,10 +299,20 @@ void stone_pha_process_block(StonePhaState_t *st, float *data, uint16_t frameSiz
 				y = y_next;
 			}
 
-			/* 8. Color loudness trim & clickless switch ramp */
-			float out = y * k_color_level_tbl[c] * st->fade_gain;
-			data[2U * n]      = out;
-			data[2U * n + 1U] = out;
+			/* 8. Color loudness trim, clickless switch ramp, and smooth Wet/Dry Blend */
+			float wet = y * k_color_level_tbl[c] * st->fade_gain;
+			float diff_b = blend_tgt - st->blend_sm;
+			if ((diff_b > -1.0e-5f) && (diff_b < 1.0e-5f)) {
+				st->blend_sm = blend_tgt;
+			} else {
+				st->blend_sm += 0.005f * diff_b;
+			}
+			{
+				float wet_g = st->blend_sm;
+				float dry_g = 1.0f - wet_g;
+				data[2U * n]      = in_l * dry_g + wet * wet_g;
+				data[2U * n + 1U] = in_r * dry_g + wet * wet_g;
+			}
 		}
 	}
 }
@@ -309,8 +325,9 @@ void stone_pha_algor_init(volatile uint16_t *knob, uint16_t *tapTempo)
 {
 	uint16_t rate_k = knob ? knob[0] : 128U;
 	uint16_t color_k = knob ? knob[1] : 0U;
+	uint16_t blend_k = knob ? knob[2] : 255U;
 	(void)tapTempo;
-	stone_pha_reset(&g_stone_pha_state, rate_k, color_k);
+	stone_pha_reset(&g_stone_pha_state, rate_k, color_k, blend_k);
 }
 
 void stone_pha_algor_process(float *data, uint16_t frameSize, volatile uint16_t *knob,
@@ -319,12 +336,13 @@ void stone_pha_algor_process(float *data, uint16_t frameSize, volatile uint16_t 
 {
 	uint16_t rate_k = knob ? knob[0] : 128U;
 	uint16_t color_k = knob ? knob[1] : 0U;
+	uint16_t blend_k = knob ? knob[2] : 255U;
 	uint8_t enabled = (moduleSwitch && (*moduleSwitch != 0U)) ? 1U : 0U;
 	(void)bypassType;
 	(void)tapTempo;
 	(void)extParam;
 
-	stone_pha_process_block(&g_stone_pha_state, data, frameSize, rate_k, color_k, enabled);
+	stone_pha_process_block(&g_stone_pha_state, data, frameSize, rate_k, color_k, blend_k, enabled);
 }
 
 #endif /* STONE_PHA_HOST_TEST */

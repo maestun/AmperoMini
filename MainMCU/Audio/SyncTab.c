@@ -571,7 +571,7 @@ const uint8_t FX3_Bit_Krusher[] = {0, 0, 0, 0, 0};
 const uint8_t FX3_Ring_Mod[] = {0, 0, 0, 0};
 const uint8_t FX3_Sweller[] = {0, 0};
 const uint8_t FX3_Classic_PS[] = {0, 0, 0, 0};
-const uint8_t FX3_Stone_Pha[] = {0, 0};
+const uint8_t FX3_Stone_Pha[] = {0, 0, 0};
 const uint8_t FX3_Poly_Whammy[] = {0, 0, 0, 0, 0, 0, 0};
 
 const uint8_t *FX3_SyncTab[] = {
@@ -640,7 +640,7 @@ const uint16_t FX3_Bit_Krusher_Max[] = {100, 100, 100, 100, 100};
 const uint16_t FX3_Ring_Mod_Max[] = {100, 100, 100, 100};
 const uint16_t FX3_Sweller_Max[] = {3920, 2};
 const uint16_t FX3_Classic_PS_Max[] = {5, 100, 100, 100};
-const uint16_t FX3_Stone_Pha_Max[] = {100, 1};
+const uint16_t FX3_Stone_Pha_Max[] = {100, 1, 100};
 const uint16_t FX3_Poly_Whammy_Max[] = {100, 49, 48, 100, 100, 100, 100};
 
 const uint16_t *FX3_Max[] = {

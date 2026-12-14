@@ -30,6 +30,9 @@ typedef struct {
 	uint16_t fade_samples;
 	uint8_t  fade_dir;   /* 0 = steady, 1 = fading down, 2 = fading up */
 
+	/* Zipper-free wet/dry Blend smoother (0.0 = 100% dry, 1.0 = 100% wet) */
+	float    blend_sm;
+
 	/* Feedback loop state (1st-order FB EQ + 1st-order Pre-EQ) */
 	float    ap_last_out;
 	float    fb_x1;
@@ -54,9 +57,11 @@ typedef struct {
 } StonePhaState_t;
 
 /* Core engine API (usable on MainDSP and host unit tests) */
-void stone_pha_reset(StonePhaState_t *st, uint16_t rate_knob, uint16_t color_knob);
+void stone_pha_reset(StonePhaState_t *st, uint16_t rate_knob, uint16_t color_knob,
+                     uint16_t blend_knob);
 void stone_pha_process_block(StonePhaState_t *st, float *data, uint16_t frameSize,
-                             uint16_t rate_knob, uint16_t color_knob, uint8_t enabled);
+                             uint16_t rate_knob, uint16_t color_knob,
+                             uint16_t blend_knob, uint8_t enabled);
 
 /* MainDSP algorithm_list_load() entry points */
 #ifndef STONE_PHA_HOST_TEST
