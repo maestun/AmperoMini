@@ -12,15 +12,16 @@ extern GUI_CONST_STORAGE GUI_FONT GUI_FontExo2Medium26;
 #define DSP_LOAD_COLOR_WARN  0x0020C0FFU
 #define DSP_LOAD_COLOR_CRIT  0x003030FFU
 #define DSP_LOAD_COLOR_TRACK 0x00212426U
+#define DSP_LOAD_REFRESH_MS  250
 
 WM_HWIN Warning_h;
 WM_HWIN ActiveWindow_hObj;
 
 static uint8_t g_dsp_load_pct = 0;
 static uint8_t g_dsp_overloaded = 0;
-static WM_HWIN s_last_dsp_widget = 0;
-static uint8_t s_last_dsp_pct = 0xFFU;
-static uint8_t s_last_dsp_overloaded = 0xFFU;
+static WM_HWIN s_active_dsp_widget = 0;
+static uint8_t s_painted_dsp_pct = 0xFFU;
+static uint8_t s_painted_dsp_overloaded = 0xFFU;
 
 #define ID_WINDOW_0 (GUI_ID_USER + 0x00)
 #define ID_TEXT_0 (GUI_ID_USER + 0x01)
@@ -117,6 +118,13 @@ void ResourcesWarning1ms(void)
 		g_dsp_overloaded = (ProcessTime > DSP_OVERLOAD_THRESHOLD_US) ? 1U : 0U;
 		g_dsp_load_pct = DspLoadCalcPercent(ProcessTime);
 
+		if (s_active_dsp_widget && WM_IsWindow(s_active_dsp_widget) &&
+		    ((g_dsp_load_pct != s_painted_dsp_pct) ||
+		     (g_dsp_overloaded != s_painted_dsp_overloaded)))
+		{
+			WM_InvalidateWindow(s_active_dsp_widget);
+		}
+
 		if (ProcessTime > DSP_OVERLOAD_THRESHOLD_US)
 		{
 			cnt++;
@@ -176,6 +184,23 @@ static void _cbDspLoadWidget(WM_MESSAGE *pMsg)
 {
 	switch (pMsg->MsgId)
 	{
+	case WM_TIMER:
+		WM_RestartTimer(pMsg->Data.v, DSP_LOAD_REFRESH_MS);
+		if ((g_dsp_load_pct != s_painted_dsp_pct) ||
+		    (g_dsp_overloaded != s_painted_dsp_overloaded))
+		{
+			WM_InvalidateWindow(pMsg->hWin);
+		}
+		break;
+	case WM_DELETE:
+		if (pMsg->hWin == s_active_dsp_widget)
+		{
+			s_active_dsp_widget = 0;
+			s_painted_dsp_pct = 0xFFU;
+			s_painted_dsp_overloaded = 0xFFU;
+		}
+		WM_DefaultProc(pMsg);
+		break;
 	case WM_PAINT:
 	{
 		GUI_RECT client_rect;
@@ -193,7 +218,9 @@ static void _cbDspLoadWidget(WM_MESSAGE *pMsg)
 		int bar_w;
 		int fill_w;
 
-		WM_GetClientRect(&client_rect);
+		s_painted_dsp_pct = pct;
+		s_painted_dsp_overloaded = overloaded;
+		WM_GetClientRectEx(pMsg->hWin, &client_rect);
 
 		switch (level)
 		{
@@ -269,10 +296,12 @@ void DspLoadWidgetInit(WM_HWIN hWin)
 	{
 		return;
 	}
+	WM_ClrHasTrans(hWin);
 	WM_SetCallback(hWin, _cbDspLoadWidget);
-	s_last_dsp_widget = hWin;
-	s_last_dsp_pct = g_dsp_load_pct;
-	s_last_dsp_overloaded = g_dsp_overloaded;
+	s_active_dsp_widget = hWin;
+	s_painted_dsp_pct = 0xFFU;
+	s_painted_dsp_overloaded = 0xFFU;
+	WM_CreateTimer(hWin, 0, DSP_LOAD_REFRESH_MS, 0);
 	WM_InvalidateWindow(hWin);
 }
 
@@ -282,13 +311,11 @@ void DspLoadWidgetUpdate(WM_HWIN hWin)
 	{
 		return;
 	}
-	if ((hWin != s_last_dsp_widget) ||
-	    (g_dsp_load_pct != s_last_dsp_pct) ||
-	    (g_dsp_overloaded != s_last_dsp_overloaded))
+	if ((hWin != s_active_dsp_widget) ||
+	    (g_dsp_load_pct != s_painted_dsp_pct) ||
+	    (g_dsp_overloaded != s_painted_dsp_overloaded))
 	{
-		s_last_dsp_widget = hWin;
-		s_last_dsp_pct = g_dsp_load_pct;
-		s_last_dsp_overloaded = g_dsp_overloaded;
+		s_active_dsp_widget = hWin;
 		WM_InvalidateWindow(hWin);
 	}
 }

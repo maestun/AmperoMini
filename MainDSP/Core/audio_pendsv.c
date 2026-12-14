@@ -25,9 +25,9 @@ void trigger_PendSV(void)
 
 uint64_t audioProcessTime = 0;
 
-static uint32_t dsp_window_peak_us = 0;
+static volatile uint32_t dsp_window_peak_us = 0;
 static uint32_t dsp_smoothed_us = 0;
-static uint8_t  dsp_window_valid = 0;
+static volatile uint8_t  dsp_window_valid = 0;
 
 void DspLoadReset(void)
 {
