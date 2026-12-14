@@ -194,6 +194,9 @@ const uint8_t * const FX1_Poly_Whammy_Name[] = {
 const uint8_t * const FX1_Native_OD_Name[] = {
 (uint8_t*)"Gain",(uint8_t*)"Tone",(uint8_t*)"Volume"
 };
+const uint8_t * const FX1_Stone_Pha_Name[] = {
+(uint8_t*)"Rate",(uint8_t*)"Color",(uint8_t*)"Blend"
+};
 const uint8_t *const *const FX1_AlgorParaName[FX1_ALGOR_AMOUNT] = {
 	FX1_Comprosso_Name,
 	FX1_Squeezer_Name,
@@ -257,6 +260,7 @@ const uint8_t *const *const FX1_AlgorParaName[FX1_ALGOR_AMOUNT] = {
 	FX1_Sound_Clone5_Name,
 	FX1_Poly_Whammy_Name,
 	FX1_Native_OD_Name,
+	FX1_Stone_Pha_Name,
 };
 
 #define FX1_GET_PARA_NUM(x)	(sizeof((x))/sizeof((x)[0]))
@@ -326,6 +330,7 @@ const uint8_t FX1_AlgorParaNum[FX1_ALGOR_AMOUNT] = {
 	FX1_GET_PARA_NUM(FX1_Sound_Clone5_Name),
 	FX1_GET_PARA_NUM(FX1_Poly_Whammy_Name),
 	FX1_GET_PARA_NUM(FX1_Native_OD_Name),
+	FX1_GET_PARA_NUM(FX1_Stone_Pha_Name),
 };
 
 const uint8_t *GetParaNameFX1(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
@@ -494,6 +499,14 @@ uint8_t *GetParaValDisplayFX1(uint16_t algorType, uint16_t algor, uint8_t ParaNu
 		case ((((uint16_t)(FX1_TYPE_Poly_Whammy))<<8) | ((uint16_t)(4-1))):
 			ValToStr5(val, paraNameFX1);
 			break;
+		case ((((uint16_t)(FX1_TYPE_Stone_Pha))<<8) | ((uint16_t)(2-1))):
+			if(val == 0)
+				StrCopy(paraNameFX1, (uint8_t*)"1");
+			else if(val == 1)
+				StrCopy(paraNameFX1, (uint8_t*)"2");
+			else
+				StrCopy(paraNameFX1, (uint8_t*)"NULL");
+			break;
 		default:
 			ValToStr6(val, paraNameFX1);
 	}
@@ -534,6 +547,7 @@ uint32_t GetParaMaxValFX1(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
 		case ((((uint16_t)(FX1_TYPE_Revolver))<<8) | ((uint16_t)(5-1))):
 		case ((((uint16_t)(FX1_TYPE_Helicopter))<<8) | ((uint16_t)(3-1))):
 		case ((((uint16_t)(FX1_TYPE_Custom_Trem))<<8) | ((uint16_t)(7-1))):
+		case ((((uint16_t)(FX1_TYPE_Stone_Pha))<<8) | ((uint16_t)(2-1))):
 			MaxVal = 1;
 			break;
 		case ((((uint16_t)(FX1_TYPE_Solid_Steel))<<8) | ((uint16_t)(4-1))):
@@ -703,6 +717,10 @@ const uint8_t *GetAlgorNameFX1(uint16_t algorType, uint16_t algor)
 		else if(algor == FX1_TYPE_Native_OD)
 		{
 			return (const uint8_t *)"Native OD";
+		}
+		else if(algor == FX1_TYPE_Stone_Pha)
+		{
+			return (const uint8_t *)"Stone Pha";
 		}
 		else
 		{

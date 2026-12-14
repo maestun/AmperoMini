@@ -69,6 +69,7 @@ const uint16_t FX1_TYPE_Encode[FX1_ALGOR_AMOUNT] = {
 	FX1_TYPE_Sound_Clone5_PC_Encode,
 	FX1_TYPE_Poly_Whammy_PC_Encode,
 	FX1_TYPE_Native_OD_PC_Encode,
+	FX1_TYPE_Stone_Pha_PC_Encode,
 };
 
 const uint16_t FX2_TYPE_Encode[FX2_DRV_ALGOR_AMOUNT] = {
@@ -134,6 +135,7 @@ const uint16_t FX2_TYPE_Encode[FX2_DRV_ALGOR_AMOUNT] = {
 	FX2_TYPE_Sound_Clone5_PC_Encode,
 	FX2_TYPE_Poly_Whammy_PC_Encode,
 	FX2_TYPE_Native_OD_PC_Encode,
+	FX2_TYPE_Stone_Pha_PC_Encode,
 };
 
 const uint16_t AMP_TYPE_Encode[AMP_ALGOR_AMOUNT] = {

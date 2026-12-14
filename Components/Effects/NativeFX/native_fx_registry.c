@@ -79,6 +79,12 @@ static const EffectVTable_t s_native_fx_table[] = {
 		(uint32_t)sizeof(NativeDriveState_t), 0U, 4U,
 		native_od_init, native_od_process
 	},
+	/* FX1: Zoom MS-70CDR Stone Pha (Small Stone 4-stage OTA phaser) */
+	{
+		EXT_CAT_FX1, FX1_NATIVE_STONE_PHA_ID,
+		(uint32_t)sizeof(StonePhaState_t), 0U, 3U,
+		stone_pha_native_init, stone_pha_native_process
+	},
 	/* FX2: Poly Whammy (4096-pt phase-locked polyphonic pitch shifter) */
 	{
 		EXT_CAT_FX2, FX2_NATIVE_POLY_WHAMMY_ID,
@@ -90,6 +96,12 @@ static const EffectVTable_t s_native_fx_table[] = {
 		EXT_CAT_FX2, FX2_NATIVE_OD_ID,
 		(uint32_t)sizeof(NativeDriveState_t), 0U, 4U,
 		native_od_init, native_od_process
+	},
+	/* FX2: Zoom MS-70CDR Stone Pha (Small Stone 4-stage OTA phaser) */
+	{
+		EXT_CAT_FX2, FX2_NATIVE_STONE_PHA_ID,
+		(uint32_t)sizeof(StonePhaState_t), 0U, 3U,
+		stone_pha_native_init, stone_pha_native_process
 	},
 	/* NR: Native Noise Gate */
 	{

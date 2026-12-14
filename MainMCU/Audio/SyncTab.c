@@ -73,6 +73,7 @@ const uint8_t FX1_Sound_Clone4_SyncTab[] = {0, 0, 0, 0, 0};
 const uint8_t FX1_Sound_Clone5_SyncTab[] = {0, 0, 0, 0, 0};
 const uint8_t FX1_Poly_Whammy_SyncTab[] = {0, 0, 0, 0, 0, 0, 0};
 const uint8_t FX1_Native_OD_SyncTab[] = {0, 0, 0};
+const uint8_t FX1_Stone_Pha_SyncTab[] = {0, 0, 0};
 
 const uint8_t *FX1_SyncTab[] = {
 	FX1_Comprosso_SyncTab,
@@ -137,6 +138,7 @@ const uint8_t *FX1_SyncTab[] = {
 	FX1_Sound_Clone5_SyncTab,
 	FX1_Poly_Whammy_SyncTab,
 	FX1_Native_OD_SyncTab,
+	FX1_Stone_Pha_SyncTab,
 };
 
 const uint16_t FX1_Comprosso_Max[] = {100, 100};
@@ -207,6 +209,7 @@ const uint16_t FX1_Sound_Clone4_Max[] = {100, 100, 100, 100, 100};
 const uint16_t FX1_Sound_Clone5_Max[] = {100, 100, 100, 100, 100};
 const uint16_t FX1_Poly_Whammy_Max[] = {100, 49, 48, 100, 100, 100, 100};
 const uint16_t FX1_Native_OD_Max[] = {100, 100, 100};
+const uint16_t FX1_Stone_Pha_Max[] = {100, 1, 100};
 
 const uint16_t *FX1_Max[] = {
 	FX1_Comprosso_Max,
@@ -271,6 +274,7 @@ const uint16_t *FX1_Max[] = {
 	FX1_Sound_Clone5_Max,
 	FX1_Poly_Whammy_Max,
 	FX1_Native_OD_Max,
+	FX1_Stone_Pha_Max,
 };
 
 const uint8_t FX2_Green_Drive_SyncTab[] = {0, 0, 0};
@@ -341,6 +345,7 @@ const uint8_t FX2_Sound_Clone4_SyncTab[] = {0, 0, 0, 0, 0};
 const uint8_t FX2_Sound_Clone5_SyncTab[] = {0, 0, 0, 0, 0};
 const uint8_t FX2_Poly_Whammy_SyncTab[] = {0, 0, 0, 0, 0, 0, 0};
 const uint8_t FX2_Native_OD_SyncTab[] = {0, 0, 0};
+const uint8_t FX2_Stone_Pha_SyncTab[] = {0, 0, 0};
 
 const uint8_t *FX2_SyncTab[] = {
 	FX2_Green_Drive_SyncTab,
@@ -405,6 +410,7 @@ const uint8_t *FX2_SyncTab[] = {
 	FX2_Sound_Clone5_SyncTab,
 	FX2_Poly_Whammy_SyncTab,
 	FX2_Native_OD_SyncTab,
+	FX2_Stone_Pha_SyncTab,
 };
 
 const uint16_t FX2_Green_Drive_Max[] = {100, 100, 100};
@@ -475,6 +481,7 @@ const uint16_t FX2_Sound_Clone4_Max[] = {100, 100, 100, 100, 100};
 const uint16_t FX2_Sound_Clone5_Max[] = {100, 100, 100, 100, 100};
 const uint16_t FX2_Poly_Whammy_Max[] = {100, 49, 48, 100, 100, 100, 100};
 const uint16_t FX2_Native_OD_Max[] = {100, 100, 100};
+const uint16_t FX2_Stone_Pha_Max[] = {100, 1, 100};
 
 const uint16_t *FX2_Max[] = {
 	FX2_Green_Drive_Max,
@@ -539,6 +546,7 @@ const uint16_t *FX2_Max[] = {
 	FX2_Sound_Clone5_Max,
 	FX2_Poly_Whammy_Max,
 	FX2_Native_OD_Max,
+	FX2_Stone_Pha_Max,
 };
 const uint8_t FX3_Aozora_Chorus[] = {0, 0, 0, 2};
 const uint8_t FX3_Grand_Choruium[] = {0, 0, 0, 2};

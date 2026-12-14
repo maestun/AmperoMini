@@ -19,7 +19,7 @@
 
 static PolyWhammyState_t g_pw_st[3];
 static PolyWhammySdram_t g_pw_sd[3];
-static StonePhaState_t   g_stone_st;
+static StonePhaState_t   g_stone_st[3];
 
 void emu_poly_whammy_fx1_init(uint16_t *knob, uint16_t *tapTempo) {
     poly_whammy_init(&g_pw_st[0], &g_pw_sd[0], sizeof(g_pw_sd[0]), knob, tapTempo);
@@ -48,16 +48,44 @@ void emu_poly_whammy_fx3_process(float *data, uint16_t frameSize, uint16_t *knob
     poly_whammy_process(&g_pw_st[2], data, frameSize, knob, bypassType, moduleSwitch, tapTempo, extParam);
 }
 
+void emu_stone_pha_fx1_init(uint16_t *knob, uint16_t *tapTempo) {
+    (void)tapTempo;
+    stone_pha_reset(&g_stone_st[0], knob ? knob[0] : 128U, knob ? knob[1] : 0U, knob ? knob[2] : 255U);
+}
+void emu_stone_pha_fx1_process(float *data, uint16_t frameSize, uint16_t *knob,
+                               uint8_t *bypassType, uint8_t *moduleSwitch,
+                               uint16_t *tapTempo, uint16_t *extParam) {
+    (void)bypassType; (void)tapTempo; (void)extParam;
+    uint8_t en = moduleSwitch ? (*moduleSwitch != 0U) : 1U;
+    stone_pha_process_block(&g_stone_st[0], data, frameSize,
+                            knob ? knob[0] : 128U, knob ? knob[1] : 0U,
+                            knob ? knob[2] : 255U, en);
+}
+
+void emu_stone_pha_fx2_init(uint16_t *knob, uint16_t *tapTempo) {
+    (void)tapTempo;
+    stone_pha_reset(&g_stone_st[1], knob ? knob[0] : 128U, knob ? knob[1] : 0U, knob ? knob[2] : 255U);
+}
+void emu_stone_pha_fx2_process(float *data, uint16_t frameSize, uint16_t *knob,
+                               uint8_t *bypassType, uint8_t *moduleSwitch,
+                               uint16_t *tapTempo, uint16_t *extParam) {
+    (void)bypassType; (void)tapTempo; (void)extParam;
+    uint8_t en = moduleSwitch ? (*moduleSwitch != 0U) : 1U;
+    stone_pha_process_block(&g_stone_st[1], data, frameSize,
+                            knob ? knob[0] : 128U, knob ? knob[1] : 0U,
+                            knob ? knob[2] : 255U, en);
+}
+
 void emu_stone_pha_init(uint16_t *knob, uint16_t *tapTempo) {
     (void)tapTempo;
-    stone_pha_reset(&g_stone_st, knob ? knob[0] : 128U, knob ? knob[1] : 0U, knob ? knob[2] : 255U);
+    stone_pha_reset(&g_stone_st[2], knob ? knob[0] : 128U, knob ? knob[1] : 0U, knob ? knob[2] : 255U);
 }
 void emu_stone_pha_process(float *data, uint16_t frameSize, uint16_t *knob,
                            uint8_t *bypassType, uint8_t *moduleSwitch,
                            uint16_t *tapTempo, uint16_t *extParam) {
     (void)bypassType; (void)tapTempo; (void)extParam;
     uint8_t en = moduleSwitch ? (*moduleSwitch != 0U) : 1U;
-    stone_pha_process_block(&g_stone_st, data, frameSize,
+    stone_pha_process_block(&g_stone_st[2], data, frameSize,
                             knob ? knob[0] : 128U, knob ? knob[1] : 0U,
                             knob ? knob[2] : 255U, en);
 }
@@ -182,7 +210,7 @@ void emu_format_param_value(int block, uint16_t model, int param, uint16_t val, 
         return;
     }
     /* Stone Pha Color */
-    if (block == 6 && model == 30 && param == 1) {
+    if (((block == 0 && model == 62) || (block == 1 && model == 62) || (block == 6 && model == 30)) && param == 1) {
         snprintf(out, (size_t)out_sz, "%u", (unsigned)(val + 1U));
         return;
     }

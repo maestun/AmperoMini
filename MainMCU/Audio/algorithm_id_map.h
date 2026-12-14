@@ -76,6 +76,7 @@ enum {
 	FX1_TYPE_Sound_Clone5,
 	FX1_TYPE_Poly_Whammy,
 	FX1_TYPE_Native_OD,
+	FX1_TYPE_Stone_Pha,
 };
 
 enum {
@@ -142,6 +143,7 @@ enum {
 	FX2_TYPE_Sound_Clone5,
 	FX2_TYPE_Poly_Whammy,
 	FX2_TYPE_Native_OD,
+	FX2_TYPE_Stone_Pha,
 };
 
 enum {
@@ -438,6 +440,7 @@ enum {
 	FX1_TYPE_Sound_Clone5_PC_Encode,
 	FX1_TYPE_Poly_Whammy_PC_Encode,
 	FX1_TYPE_Native_OD_PC_Encode = 0x0200,
+	FX1_TYPE_Stone_Pha_PC_Encode = 0x0201,
 };
 
 #define FX2_CATEGORY_OD 0x0000
@@ -509,6 +512,7 @@ enum {
 	FX2_TYPE_Sound_Clone5_PC_Encode,
 	FX2_TYPE_Poly_Whammy_PC_Encode,
 	FX2_TYPE_Native_OD_PC_Encode = 0x0200,
+	FX2_TYPE_Stone_Pha_PC_Encode = 0x0201,
 };
 
 #define AMP_CATEGORY_Clean 0x0000

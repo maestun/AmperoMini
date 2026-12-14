@@ -210,10 +210,11 @@ uint32_t TouchHoldTime = 0;
 uint8_t TouchKnobFlag = 0;
 static uint8_t LongTapMsgFlag = 0;
 
-/* Hold-on-patch-number peek mode: 0 = Scene buttons (S1..S4) at bottom, 1 = Quick Settings */
-#define PRESET_HOLD_QUICK_MS  80U
+/* Tap-on-patch-number bottom bar toggle: 0 = Scene buttons (S1..S4), 1 = Quick Settings */
+#define PRESET_TAP_MAX_MS     600U
 static uint8_t  s_quick_peek_active = 0U;
 static uint8_t  s_preset_pressing   = 0U;
+static uint8_t  s_preset_prev_down  = 0U;
 static uint32_t s_preset_press_time = 0U;
 
 uint8_t  TouchUserFunc(GUI_PID_STATE * pState)
@@ -1724,35 +1725,40 @@ void NormalWorking1ms(void)
 	GetNameNumSel(&NameNumSel);	
 	WM_SelectWindow(hWinNormalWorking);
 
-	/* Holding down on the big patch-number widget (ID_TEXT_PRSET: 118..682, 158..308)
-	 * reveals the 3 Quick Settings widgets; releasing restores the 4 Scene buttons. */
+	/* Tapping the big patch-number widget (ID_TEXT_PRSET: 118..682, 158..308)
+	 * toggles the bottom bar between the 4 Scene buttons (S1..S4) and the 3 Quick Settings. */
 	{
-		uint8_t on_preset_num = ((State.Pressed != 0) &&
-		                         (SliderClickFlag == 0) &&
-		                         (ListBox_index == 0) &&
-		                         (NormalWorkDisplayCnt == 0) &&
-		                         (State.x >= 118) && (State.x <= 682) &&
-		                         (State.y >= 158) && (State.y <= 308)) ? 1U : 0U;
-		if (on_preset_num)
+		uint8_t is_down = (State.Pressed != 0) ? 1U : 0U;
+		uint8_t in_preset_rect = ((State.x >= 118) && (State.x <= 682) &&
+		                          (State.y >= 158) && (State.y <= 308)) ? 1U : 0U;
+		if (is_down)
 		{
-			if (!s_preset_pressing)
+			if (!s_preset_prev_down && in_preset_rect &&
+			    (SliderClickFlag == 0) && (ListBox_index == 0) &&
+			    (NormalWorkDisplayCnt == 0) && (is_SWIPELIST_scrolling == 0) &&
+			    (TouchKnobFlag == 0))
 			{
 				s_preset_pressing = 1U;
 				s_preset_press_time = GetSysTime();
 			}
-			else if (!s_quick_peek_active && ((GetSysTime() - s_preset_press_time) >= PRESET_HOLD_QUICK_MS))
+			else if (s_preset_pressing && !in_preset_rect)
 			{
-				SetBottomBarQuickMode(hWinNormalWorking, 1U);
+				s_preset_pressing = 0U;
 			}
 		}
 		else
 		{
-			s_preset_pressing = 0U;
-			if (s_quick_peek_active)
+			if (s_preset_pressing)
 			{
-				SetBottomBarQuickMode(hWinNormalWorking, 0U);
+				if ((SliderClickFlag == 0) && (ListBox_index == 0) &&
+				    ((GetSysTime() - s_preset_press_time) <= PRESET_TAP_MAX_MS))
+				{
+					SetBottomBarQuickMode(hWinNormalWorking, s_quick_peek_active ? 0U : 1U);
+				}
+				s_preset_pressing = 0U;
 			}
 		}
+		s_preset_prev_down = is_down;
 	}
 
     if(SliderClickFlag == 0)
@@ -2181,6 +2187,7 @@ void NormalWorkingInit(void)
 	uint16_t SkinType;
 	s_quick_peek_active = 0U;
 	s_preset_pressing   = 0U;
+	s_preset_prev_down  = 0U;
 	s_last_drawn_snap   = 0xFFU;
 	State.Pressed       = 0;
 	GetSkin(&SkinType);

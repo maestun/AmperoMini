@@ -63,8 +63,8 @@ int main(void) {
     assert(MidiScalePitchBend14ToParam(0x00, 0x40, 10, 10) == 10);
 
     /* 4. Block effect counts */
-    assert(MidiGetBlockEffectCount(0) == 61);  /* FX1 (55 + 5 clone + Poly Whammy) */
-    assert(MidiGetBlockEffectCount(1) == 61);  /* FX2 (55 + 5 clone + Poly Whammy) */
+    assert(MidiGetBlockEffectCount(0) == 63);  /* FX1 (55 + 5 clone + Poly Whammy + Native OD + Stone Pha) */
+    assert(MidiGetBlockEffectCount(1) == 63);  /* FX2 (55 + 5 clone + Poly Whammy + Native OD + Stone Pha) */
     assert(MidiGetBlockEffectCount(2) == 68);  /* AMP (55 built-in + 5 clone + 8 NAM A2 Lite) */
     assert(MidiGetBlockEffectCount(3) == 2);   /* NR */
     assert(MidiGetBlockEffectCount(4) == 70);  /* CAB */

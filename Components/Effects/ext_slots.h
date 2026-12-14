@@ -38,8 +38,10 @@
 /* Native multi-instance effect IDs appended after stock ADSP_Algor tables */
 #define FX1_NATIVE_POLY_WHAMMY_ID 60U    /* Poly Whammy (multi-instance polyphonic pitch) */
 #define FX1_NATIVE_OD_ID         61U     /* Native Overdrive (multi-instance) */
+#define FX1_NATIVE_STONE_PHA_ID  62U     /* Zoom MS-70CDR Stone Pha (multi-instance) */
 #define FX2_NATIVE_POLY_WHAMMY_ID 60U    /* Poly Whammy (multi-instance polyphonic pitch) */
 #define FX2_NATIVE_OD_ID         61U     /* Native Overdrive (multi-instance) */
+#define FX2_NATIVE_STONE_PHA_ID  62U     /* Zoom MS-70CDR Stone Pha (multi-instance) */
 #define AMP_LEGACY_CLONE_BASE    55U     /* Stock Sound Clones 55..59 */
 #define AMP_NATIVE_NAM_A2_BASE   60U     /* NAM A2 Lite slots 60..67 */
 #define AMP_NATIVE_NAM_A2_END    68U     /* Exclusive upper bound */
@@ -85,9 +87,13 @@ static inline uint8_t ExtEffectIsNative(uint8_t category, uint16_t effect_id)
 	switch (category)
 	{
 	case EXT_CAT_FX1:
-		return ((effect_id == FX1_NATIVE_POLY_WHAMMY_ID) || (effect_id == FX1_NATIVE_OD_ID)) ? 1U : 0U;
+		return ((effect_id == FX1_NATIVE_POLY_WHAMMY_ID) ||
+		        (effect_id == FX1_NATIVE_OD_ID) ||
+		        (effect_id == FX1_NATIVE_STONE_PHA_ID)) ? 1U : 0U;
 	case EXT_CAT_FX2:
-		return ((effect_id == FX2_NATIVE_POLY_WHAMMY_ID) || (effect_id == FX2_NATIVE_OD_ID)) ? 1U : 0U;
+		return ((effect_id == FX2_NATIVE_POLY_WHAMMY_ID) ||
+		        (effect_id == FX2_NATIVE_OD_ID) ||
+		        (effect_id == FX2_NATIVE_STONE_PHA_ID)) ? 1U : 0U;
 	case EXT_CAT_AMP:
 		return ((effect_id >= AMP_NATIVE_NAM_A2_BASE) && (effect_id < AMP_NATIVE_NAM_A2_END)) ? 1U : 0U;
 	case EXT_CAT_NR:
@@ -124,9 +130,11 @@ static inline uint8_t ExtEffectEstCpuPct(uint8_t category, uint16_t effect_id)
 	{
 	case EXT_CAT_FX1:
 		if (effect_id == FX1_NATIVE_POLY_WHAMMY_ID) return 22U;
+		if (effect_id == FX1_NATIVE_STONE_PHA_ID) return 3U;
 		return (effect_id == FX1_NATIVE_OD_ID) ? 4U : 6U;
 	case EXT_CAT_FX2:
 		if (effect_id == FX2_NATIVE_POLY_WHAMMY_ID) return 22U;
+		if (effect_id == FX2_NATIVE_STONE_PHA_ID) return 3U;
 		return (effect_id == FX2_NATIVE_OD_ID) ? 4U : 6U;
 	case EXT_CAT_AMP:
 		if ((effect_id >= AMP_NATIVE_NAM_A2_BASE) && (effect_id < AMP_NATIVE_NAM_A2_END))

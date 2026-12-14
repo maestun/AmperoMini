@@ -135,11 +135,13 @@ static int test_ext_slots_model_and_conflicts(void) {
         fprintf(stderr, "expected conflict for 2nd legacy Sound Clone\n");
         return 12;
     }
-    /* Native OD (61) and Poly Whammy (60/31) must NOT be treated as legacy clones */
+    /* Native OD (61), Poly Whammy (60/31), and Stone Pha (62) must NOT be treated as legacy clones */
     if (ExtSlotsHasLegacyConflict(&ext, 1U, EXT_CAT_FX2, FX2_NATIVE_OD_ID) ||
         ExtSlotsHasLegacyConflict(&ext, 1U, EXT_CAT_FX2, FX2_NATIVE_POLY_WHAMMY_ID) ||
+        ExtSlotsHasLegacyConflict(&ext, 1U, EXT_CAT_FX2, FX2_NATIVE_STONE_PHA_ID) ||
+        ExtSlotsHasLegacyConflict(&ext, 0U, EXT_CAT_FX1, FX1_NATIVE_STONE_PHA_ID) ||
         ExtSlotsHasLegacyConflict(&ext, 2U, EXT_CAT_FX3, FX3_NATIVE_POLY_WHAMMY_ID)) {
-        fprintf(stderr, "Native OD / Poly Whammy must not conflict with legacy Clone\n");
+        fprintf(stderr, "Native OD / Poly Whammy / Stone Pha must not conflict with legacy Clone\n");
         return 13;
     }
 
@@ -183,7 +185,11 @@ static int test_two_identical_stone_pha_consecutive(void) {
     static uint8_t dtcm_mem[4096] __attribute__((aligned(8)));
     NativeArena_t dtcm;
     const EffectVTable_t *vt = NativeFxLookup(EXT_CAT_FX3, FX3_NATIVE_STONE_PHA_ID);
-    if (!vt) return 30;
+    const EffectVTable_t *vt_fx1 = NativeFxLookup(EXT_CAT_FX1, FX1_NATIVE_STONE_PHA_ID);
+    const EffectVTable_t *vt_fx2 = NativeFxLookup(EXT_CAT_FX2, FX2_NATIVE_STONE_PHA_ID);
+    if (!vt || !vt_fx1 || !vt_fx2) return 30;
+    if (vt_fx1->init != vt->init || vt_fx1->process != vt->process ||
+        vt_fx2->init != vt->init || vt_fx2->process != vt->process) return 30;
 
     NativeArenaReset(&dtcm);
     NativeArenaAddRegion(&dtcm, dtcm_mem, sizeof(dtcm_mem), 0xFFU);

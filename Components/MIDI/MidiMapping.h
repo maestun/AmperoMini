@@ -45,8 +45,8 @@ static inline uint16_t MidiGetBlockEffectCount(uint8_t block)
 {
 	switch (block)
 	{
-	case 0U: return 61U;  /* FX1 (55 built-in + 5 Sound Clones + Poly Whammy) */
-	case 1U: return 61U;  /* FX2 / DRV (55 built-in + 5 Sound Clones + Poly Whammy) */
+	case 0U: return 63U;  /* FX1 (55 built-in + 5 Sound Clones + Poly Whammy + Native OD + Stone Pha) */
+	case 1U: return 63U;  /* FX2 / DRV (55 built-in + 5 Sound Clones + Poly Whammy + Native OD + Stone Pha) */
 	case 2U: return 68U;  /* AMP (55 built-in + 5 Sound Clones + 8 NAM A2 Lite) */
 	case 3U: return 2U;   /* NR */
 	case 4U: return 70U;  /* CAB / IR */
