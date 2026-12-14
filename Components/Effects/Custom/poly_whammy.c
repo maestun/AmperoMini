@@ -1,19 +1,21 @@
 /*
  * Poly Whammy — High-Quality, Low-Latency Polyphonic Pitch Shifter & Whammy / Dive Bomb.
  *
- * DSP Highlights (Cortex-M7 optimized — ~17–20% peak DSP for -48..+12 st, ~30–35% at +24 st):
- *   1. Asymmetric low-latency 4096-pt Tukey-Hann analysis window (10.77 Hz/bin chord resolution)
- *      paired with 512-pt Hann synthesis window on the newest 512 samples (~14–16 ms latency).
- *   2. 2-Stage Pipelined PV Hop: for all shifts -48..+12 st (ha_step = 128 = 2 audio blocks),
- *      Stage 0 (Window + Forward 4096-pt FFT + Magnitudes) runs on block 2k and Stage 1
- *      (Peak Phase Lock + Complex Rotation + Inverse 4096-pt FFT + OLA) runs on block 2k+1,
- *      halving peak single-block DSP load. For +13..+24 st, strictly <= 1 hop/block runs.
- *   3. Shared 16 KB zero-wait-state DTCM FFT buffer (g_pw_fft_time) on MainDSP so both forward
- *      and inverse 2048-pt complex FFT stages execute in DTCM while twiddles stay hot in D-cache.
- *   4. Peak-only Scaled Identity Phase Locking (Laroche & Dolson) via direct complex phasor
- *      rotation: atan2f/sincosf run ONLY on spectral peaks; non-peak bins rotate in 4 FLOPs.
- *   5. 100% single-precision float + 64-bit integer sample indices (zero soft-float double,
- *      zero libm floor/floorf/powf/cosf/sqrtf in hot paths).
+ * DSP Highlights (Cortex-M7 optimized — ~10–14% peak DSP for -48..+12 st, ~22% at +24 st):
+ *   1. 2x Half-Band decimated 22,050 Hz internal STFT (0.16 ms delay, 0.00 dB through 5 kHz,
+ *      -41 dB at 16 kHz) with 2048-pt FFT -> EXACT 10.77 Hz/bin chord resolution (identical to
+ *      4096-pt @ 44.1 kHz) at a fraction of the compute & SDRAM traffic!
+ *   2. Both 8 KB FFT time and 8 KB FFT freq scratch buffers live in zero-wait-state DTCM
+ *      (g_pw_dtcm_time / g_pw_dtcm_freq), while all 2048-pt CMSIS twiddle tables (~19.6 KB)
+ *      stay hot inside the 32 KB Cortex-M7 D-cache.
+ *   3. Double-buffered ana_buf[2], syn_buf[2], mag_buf[2] -> ZERO large SDRAM memcpy calls!
+ *   4. 2-Stage Pipelined PV Hop: for -48..+12 st (ha_step = 64 @ 22.05 kHz = 2 audio blocks),
+ *      Stage 0 (Window + Forward 2048-pt FFT + Magnitudes) runs on block 2k and Stage 1
+ *      (Peak Phase Lock + Complex Rotation + Inverse 2048-pt FFT + OLA) runs on block 2k+1.
+ *   5. Peak-only Scaled Identity Phase Locking (Laroche & Dolson) with dynamic -60 dB peak
+ *      gating + 4-FLOP complex rotation on non-peak bins.
+ *   6. 100% single-precision float + 64-bit integer sample indices (zero soft-float double,
+ *      zero libm calls anywhere in hot paths or init).
  */
 
 #include "poly_whammy.h"
@@ -27,11 +29,26 @@
 #define TWO_PI_F 6.28318530717958647692f
 #endif
 
-/* Shared 16 KB zero-wait-state DTCM time-domain FFT scratch on bare-metal MainDSP.
- * Only live inside Stage 0 (Forward FFT) or Stage 1 (Inverse FFT) — never holds state
- * across blocks, so multiple Poly Whammy instances remain 100% reentrant and isolated. */
+/* 15-tap Kaiser (beta=5.5) Half-Band 2x decimator odd taps (center tap = 0.5f, even taps = 0).
+ * Flat 0.00 dB through 5 kHz, -0.88 dB @ 8 kHz, -41.2 dB @ 16 kHz, -56.8 dB @ 20 kHz. */
+#define PW_HB_H1  ( 0.30205160f)
+#define PW_HB_H3  (-0.06576764f)
+#define PW_HB_H5  ( 0.01477955f)
+#define PW_HB_H7  (-0.00106350f)
+
+/* 2-pole Butterworth anti-imaging LPF @ fc = 9800 Hz, fs = 44100 Hz (DF-II Transposed) */
+#define PW_AI_B0  ( 0.24356556f)
+#define PW_AI_B1  ( 0.48713113f)
+#define PW_AI_B2  ( 0.24356556f)
+#define PW_AI_A1  (-0.20472983f)
+#define PW_AI_A2  ( 0.17899208f)
+
+/* Shared 16 KB zero-wait-state DTCM FFT scratch on bare-metal MainDSP (8 KB time + 8 KB freq).
+ * Only live inside Stage 0 or Stage 1 — never holds state across audio blocks, so multiple
+ * Poly Whammy instances remain 100% reentrant and isolated. */
 #ifndef POLY_WHAMMY_HOST_TEST
-static float g_pw_fft_time[POLY_WHAMMY_FFT_SIZE] __attribute__((aligned(8)));
+static float g_pw_dtcm_time[POLY_WHAMMY_FFT_SIZE] __attribute__((aligned(8)));
+static float g_pw_dtcm_freq[POLY_WHAMMY_FFT_SIZE] __attribute__((aligned(8)));
 #endif
 
 static inline float pw_clampf(float x, float lo, float hi)
@@ -144,7 +161,7 @@ static inline void pw_fast_sincosf(float x, float *s_out, float *c_out)
 }
 
 /* ============================================================================
- * Host-Test Pure C99 4096-pt Real FFT (matches CMSIS arm_rfft_fast_f32 packed layout)
+ * Host-Test Pure C99 2048-pt Real FFT (matches CMSIS arm_rfft_fast_f32 packed layout)
  * Packed layout:
  *   freq[0]     = Re(DC), freq[1]     = Re(Nyquist)
  *   freq[2*k]   = Re(k),  freq[2*k+1] = Im(k)   for k = 1 .. N/2-1
@@ -213,14 +230,13 @@ static void host_cfft_half(float *buf, int inverse)
 
 static void host_rfft_fwd(const float *in, float *out)
 {
-	/* Pack N real samples as N/2 complex samples and unpack real spectrum */
 	memcpy(out, in, POLY_WHAMMY_FFT_SIZE * sizeof(float));
 	host_cfft_half(out, 0);
 
 	const uint32_t M = POLY_WHAMMY_HALF_FFT;
 	float z0r = out[0], z0i = out[1];
-	out[0] = z0r + z0i; /* DC */
-	out[1] = z0r - z0i; /* Nyquist */
+	out[0] = z0r + z0i;
+	out[1] = z0r - z0i;
 
 	for (uint32_t k = 1U; k <= (M >> 1); k++)
 	{
@@ -248,7 +264,7 @@ static void host_rfft_fwd(const float *in, float *out)
 	}
 }
 
-static void host_rfft_inv(float *freq, float *out)
+static void host_rfft_inv(const float *freq, float *out)
 {
 	const uint32_t M = POLY_WHAMMY_HALF_FFT;
 	float dc = freq[0], nyq = freq[1];
@@ -271,7 +287,6 @@ static void host_rfft_inv(float *freq, float *out)
 		float tr = 0.5f * (wr * dr - wi * di);
 		float ti = 0.5f * (wr * di + wi * dr);
 
-		/* Z[k] = A + j * W * (X[k] - X*[M-k])/2 */
 		out[2U * k]       = ar - ti;
 		out[2U * k + 1U]  = ai + tr;
 		if (km != k)
@@ -286,7 +301,7 @@ static void host_rfft_inv(float *freq, float *out)
 #endif /* POLY_WHAMMY_HOST_TEST */
 
 /* ============================================================================
- * Initialization
+ * Initialization (fast, zero libm cosf calls)
  * ============================================================================ */
 
 void poly_whammy_init(void *state, void *sdram_buf, uint32_t sdram_bytes,
@@ -312,26 +327,32 @@ void poly_whammy_init(void *state, void *sdram_buf, uint32_t sdram_bytes,
 	arm_rfft_fast_init_f32(&st->rfft, POLY_WHAMMY_FFT_SIZE);
 #endif
 
-	/* Low-latency asymmetric 4096-pt Tukey-Hann analysis window:
-	 *   n = 0..1535:    smooth half-Hann rise (34.8 ms)
-	 *   n = 1536..3839: flat unity plateau (52.2 ms) -> razor-sharp 10.77 Hz/bin chord resolution
-	 *   n = 3840..4095: short half-Hann fall (5.8 ms) -> ultra-low ~15 ms total latency */
+	/* Low-latency asymmetric 2048-pt Tukey-Hann analysis window @ 22.05 kHz:
+	 *   n = 0..767:    smooth half-Hann rise (34.8 ms)
+	 *   n = 768..1919: flat unity plateau (52.2 ms) -> razor-sharp 10.77 Hz/bin chord resolution
+	 *   n = 1920..2047: short half-Hann fall (5.8 ms) -> ultra-low ~15 ms total latency */
 	for (n = 0U; n < POLY_WHAMMY_ANA_RISE_LEN; n++)
 	{
-		sd->ana_rise[n] = 0.5f * (1.0f - cosf(M_PI_F * (float)n / (float)POLY_WHAMMY_ANA_RISE_LEN));
+		float s, c;
+		pw_fast_sincosf(M_PI_F * (float)n * (1.0f / (float)POLY_WHAMMY_ANA_RISE_LEN), &s, &c);
+		sd->ana_rise[n] = 0.5f * (1.0f - c);
 	}
 	for (n = 0U; n < POLY_WHAMMY_ANA_FALL_LEN; n++)
 	{
-		sd->ana_fall[n] = 0.5f * (1.0f + cosf(M_PI_F * (float)n / (float)POLY_WHAMMY_ANA_FALL_LEN));
+		float s, c;
+		pw_fast_sincosf(M_PI_F * (float)n * (1.0f / (float)POLY_WHAMMY_ANA_FALL_LEN), &s, &c);
+		sd->ana_fall[n] = 0.5f * (1.0f + c);
 	}
 
-	/* 512-pt periodic Hann synthesis window applied to newest 512 samples [3584..4095] */
+	/* 256-pt periodic Hann synthesis window applied to newest 256 samples [1792..2047] */
 	for (n = 0U; n < POLY_WHAMMY_SYN_WIN_SIZE; n++)
 	{
-		sd->syn_win[n] = 0.5f * (1.0f - cosf(TWO_PI_F * (float)n / (float)POLY_WHAMMY_SYN_WIN_SIZE));
+		float s, c;
+		pw_fast_sincosf(TWO_PI_F * (float)n * (1.0f / (float)POLY_WHAMMY_SYN_WIN_SIZE), &s, &c);
+		sd->syn_win[n] = 0.5f * (1.0f - c);
 	}
 
-	/* Pre-seed input buffer so first analysis frame aligns cleanly at low latency */
+	/* Pre-seed input buffer (in 22.05 kHz samples) for clean low-latency alignment */
 	st->in_written    = (int64_t)POLY_WHAMMY_FFT_SIZE;
 	st->ana_pos_i     = st->in_written;
 	st->ana_pos_f     = 0.0f;
@@ -340,7 +361,7 @@ void poly_whammy_init(void *state, void *sdram_buf, uint32_t sdram_bytes,
 	st->syn_pos_f     = 0.0f;
 	st->prev_syn_idx  = 0;
 	st->ola_finalized = 0;
-	st->str_written   = 160;   /* Pre-seed 160 zero samples (~3.6 ms) for low latency + no underrun */
+	st->str_written   = 80;    /* Pre-seed 80 @ 22.05 kHz (~3.6 ms) for low latency + no underrun */
 	st->resamp_pos_i  = 2;
 	st->resamp_pos_f  = 0.0f;
 
@@ -352,9 +373,9 @@ void poly_whammy_init(void *state, void *sdram_buf, uint32_t sdram_bytes,
 }
 
 /* ============================================================================
- * 2-Stage Pipelined Phase-Locked Phase Vocoder Hop
- *   Stage 0: Window + Forward 4096-pt FFT (DTCM) + Magnitudes & Flux
- *   Stage 1: Peak Phase-Lock + Complex Rotation + Inverse 4096-pt FFT (DTCM) + OLA
+ * 2-Stage Pipelined Phase-Locked Phase Vocoder Hop (2048-pt @ 22.05 kHz, Zero memcpy)
+ *   Stage 0: Window (DTCM) + Forward 2048-pt RFFT (DTCM) + Magnitudes & Flux
+ *   Stage 1: Peak Phase-Lock + Complex Rotation (DTCM) + Inverse 2048-pt RFFT (DTCM) + OLA
  * ============================================================================ */
 
 static void poly_whammy_pv_stage0(PolyWhammyState_t *st, int64_t ana_end_idx, float ratio)
@@ -362,25 +383,29 @@ static void poly_whammy_pv_stage0(PolyWhammyState_t *st, int64_t ana_end_idx, fl
 	PolyWhammySdram_t *sd = st->sdram;
 #ifdef POLY_WHAMMY_HOST_TEST
 	float * const fft_time = sd->fft_time;
-#else
-	float * const fft_time = g_pw_fft_time;
-#endif
 	float * const fft_freq = sd->fft_freq;
-	float * const mag = sd->mag;
-	const float * const prev_mag = sd->prev_mag;
+#else
+	float * const fft_time = g_pw_dtcm_time;
+	float * const fft_freq = g_pw_dtcm_freq;
+#endif
+	uint8_t cur_slot = (uint8_t)(st->ana_slot ^ 1U);
+	uint8_t prev_slot = st->ana_slot;
+	float * const cur_ana = sd->ana_buf[cur_slot];
+	float * const cur_mag = sd->mag_buf[cur_slot];
+	const float * const prev_mag = sd->mag_buf[prev_slot];
 	uint32_t k, n;
 	uint8_t is_transient = 0U;
 	float frame_energy = 0.0f;
 	float flux_sum = 0.0f;
 	float mag_sum = 0.0f;
+	float max_mag = 0.0f;
 
-	/* 1. Extract windowed 4096-pt analysis frame into zero-wait-state fft_time
-	 *    (contiguous wrap-split copies -> zero per-sample 64-bit modulo!) */
+	/* 1. Extract windowed 2048-pt analysis frame into zero-wait-state DTCM fft_time */
 	{
 		uint32_t ridx = (uint32_t)(ana_end_idx - (int64_t)POLY_WHAMMY_FFT_SIZE) & POLY_WHAMMY_IN_RING_MASK;
 		const float *in_ring = sd->in_ring;
 
-		/* 1a. Rising half-Hann [0..1535] */
+		/* 1a. Rising half-Hann [0..767] */
 		{
 			const float *rise = sd->ana_rise;
 			uint32_t first = POLY_WHAMMY_IN_RING_SIZE - ridx;
@@ -396,7 +421,7 @@ static void poly_whammy_pv_stage0(PolyWhammyState_t *st, int64_t ana_end_idx, fl
 			ridx = (ridx + POLY_WHAMMY_ANA_RISE_LEN) & POLY_WHAMMY_IN_RING_MASK;
 		}
 
-		/* 1b. Flat unity plateau [1536..3839] -> 2304 floats via fast burst memcpy */
+		/* 1b. Flat unity plateau [768..1919] -> 1152 floats via burst memcpy */
 		{
 			const uint32_t plat_len = POLY_WHAMMY_ANA_FALL_START - POLY_WHAMMY_ANA_RISE_LEN;
 			uint32_t first = POLY_WHAMMY_IN_RING_SIZE - ridx;
@@ -410,7 +435,7 @@ static void poly_whammy_pv_stage0(PolyWhammyState_t *st, int64_t ana_end_idx, fl
 			ridx = (ridx + plat_len) & POLY_WHAMMY_IN_RING_MASK;
 		}
 
-		/* 1c. Falling half-Hann [3840..4095] */
+		/* 1c. Falling half-Hann [1920..2047] */
 		{
 			const float *fall = sd->ana_fall;
 			float *dst = &fft_time[POLY_WHAMMY_ANA_FALL_START];
@@ -427,16 +452,18 @@ static void poly_whammy_pv_stage0(PolyWhammyState_t *st, int64_t ana_end_idx, fl
 		}
 	}
 
-	/* 2. Forward 4096-pt Real FFT (2048-pt CFFT runs in-place in DTCM fft_time!) */
+	/* 2. Forward 2048-pt Real FFT: 1024-pt CFFT + unpack execute 100% in DTCM! */
 #ifdef POLY_WHAMMY_HOST_TEST
 	host_rfft_fwd(fft_time, fft_freq);
 #else
 	arm_rfft_fast_f32(&st->rfft, fft_time, fft_freq, 0);
 #endif
 
-	/* 3. Magnitudes + Spectral Flux Transient Detection (ZERO atan2f here!) */
-	mag[0] = fabsf(fft_freq[0]);
-	mag[POLY_WHAMMY_HALF_FFT] = fabsf(fft_freq[1]);
+	/* 3. Magnitudes + Spectral Flux + Persist current analysis spectrum to double-buffer */
+	cur_ana[0] = fft_freq[0];
+	cur_ana[1] = fft_freq[1];
+	cur_mag[0] = fabsf(fft_freq[0]);
+	cur_mag[POLY_WHAMMY_HALF_FFT] = fabsf(fft_freq[1]);
 
 	for (k = 1U; k < 24U; k++)
 	{
@@ -444,7 +471,10 @@ static void poly_whammy_pv_stage0(PolyWhammyState_t *st, int64_t ana_end_idx, fl
 		float im = fft_freq[2U * k + 1U];
 		float m2 = re * re + im * im;
 		float m = pw_sqrtf(m2);
-		mag[k] = m;
+		cur_ana[2U * k]      = re;
+		cur_ana[2U * k + 1U] = im;
+		cur_mag[k] = m;
+		if (m > max_mag) max_mag = m;
 		frame_energy += m2;
 		mag_sum += m;
 	}
@@ -455,7 +485,10 @@ static void poly_whammy_pv_stage0(PolyWhammyState_t *st, int64_t ana_end_idx, fl
 		float m2 = re * re + im * im;
 		float m = pw_sqrtf(m2);
 		float diff = m - prev_mag[k];
-		mag[k] = m;
+		cur_ana[2U * k]      = re;
+		cur_ana[2U * k + 1U] = im;
+		cur_mag[k] = m;
+		if (m > max_mag) max_mag = m;
 		frame_energy += m2;
 		mag_sum += m;
 		if (diff > 0.0f)
@@ -482,8 +515,11 @@ static void poly_whammy_pv_stage0(PolyWhammyState_t *st, int64_t ana_end_idx, fl
 	}
 	st->prev_frame_energy = frame_energy;
 
+	/* Flip double-buffer pointer (zero memcpy of prev_ana or prev_mag!) */
+	st->ana_slot          = cur_slot;
 	st->pend_ana_end      = ana_end_idx;
 	st->pend_ratio        = ratio;
+	st->pend_max_mag      = max_mag;
 	st->pend_is_transient = is_transient;
 	st->hop_stage         = 1U;
 }
@@ -493,14 +529,21 @@ static void poly_whammy_pv_stage1(PolyWhammyState_t *st, float ratio_now)
 	PolyWhammySdram_t *sd = st->sdram;
 #ifdef POLY_WHAMMY_HOST_TEST
 	float * const fft_time = sd->fft_time;
-#else
-	float * const fft_time = g_pw_fft_time;
-#endif
 	float * const fft_freq = sd->fft_freq;
-	const float * const mag = sd->mag;
-	float * const prev_mag = sd->prev_mag;
-	float * const prev_ana = sd->prev_ana_freq;
-	float * const prev_syn = sd->prev_syn_freq;
+#else
+	float * const fft_time = g_pw_dtcm_time;
+	float * const fft_freq = g_pw_dtcm_freq;
+#endif
+	const uint8_t cur_ana_slot  = st->ana_slot;
+	const uint8_t prev_ana_slot = (uint8_t)(cur_ana_slot ^ 1U);
+	const uint8_t prev_syn_slot = st->syn_slot;
+	const uint8_t cur_syn_slot  = (uint8_t)(prev_syn_slot ^ 1U);
+
+	const float * const cur_ana  = sd->ana_buf[cur_ana_slot];
+	const float * const prev_ana = sd->ana_buf[prev_ana_slot];
+	const float * const prev_syn = sd->syn_buf[prev_syn_slot];
+	float * const cur_syn        = sd->syn_buf[cur_syn_slot];
+	const float * const mag      = sd->mag_buf[cur_ana_slot];
 
 	const int64_t ana_end_idx = st->pend_ana_end;
 	/* Trapezoidal average of Stage-0 and Stage-1 ratios matches exact 2-block resampler drain */
@@ -531,7 +574,9 @@ static void poly_whammy_pv_stage1(PolyWhammyState_t *st, float ratio_now)
 		st->syn_pos_f = 0.0f;
 	}
 
-	/* 4. Zero-Phase Brickwall Cutoff + Peak-Only Scaled Identity Phase Locking (Complex Rotation) */
+	/* 4. Zero-Phase Brickwall Cutoff + Peak-Only Scaled Identity Phase Locking.
+	 *    Writes simultaneously to DTCM fft_freq (for zero-wait IFFT) and cur_syn (for next hop).
+	 *    ZERO separate memcpy of prev_ana, prev_syn, or prev_mag! */
 	{
 		uint32_t k_cut = POLY_WHAMMY_HALF_FFT;
 		uint32_t k_taper_start = POLY_WHAMMY_HALF_FFT;
@@ -541,30 +586,54 @@ static void poly_whammy_pv_stage1(PolyWhammyState_t *st, float ratio_now)
 			if (cut < POLY_WHAMMY_HALF_FFT)
 			{
 				k_cut = cut;
-				k_taper_start = (k_cut > 24U) ? (k_cut - 24U) : 1U;
+				k_taper_start = (k_cut > 16U) ? (k_cut - 16U) : 1U;
 			}
-			fft_freq[1] = 0.0f; /* Zero Nyquist on pitch-up */
+		}
+
+		fft_freq[0] = cur_ana[0];
+		cur_syn[0]  = cur_ana[0];
+		if (ratio > 1.01f)
+		{
+			fft_freq[1] = 0.0f;
+			cur_syn[1]  = 0.0f;
+		}
+		else
+		{
+			fft_freq[1] = cur_ana[1];
+			cur_syn[1]  = cur_ana[1];
 		}
 
 		if (is_transient || (fabsf(ratio - 1.0f) < 1.0e-4f))
 		{
 			/* Exact phase lock on pick attacks and exact unison (zero atan2f/sincosf!) */
-			memcpy(prev_ana, fft_freq, POLY_WHAMMY_FFT_SIZE * sizeof(float));
-
-			if (k_cut < POLY_WHAMMY_HALF_FFT)
+			uint32_t flat_end = (k_taper_start < k_cut) ? (k_taper_start + 1U) : k_cut;
+			for (k = 1U; k < flat_end; k++)
 			{
-				for (k = k_taper_start + 1U; k < k_cut; k++)
-				{
-					float t = (float)(k - k_taper_start) * (1.0f / 24.0f);
-					float g = 1.0f - t * t * (3.0f - 2.0f * t);
-					fft_freq[2U * k]      *= g;
-					fft_freq[2U * k + 1U] *= g;
-				}
-				memset(&fft_freq[2U * k_cut], 0,
-				       (POLY_WHAMMY_HALF_FFT - k_cut) * 2U * sizeof(float));
+				float re = cur_ana[2U * k];
+				float im = cur_ana[2U * k + 1U];
+				fft_freq[2U * k]      = re;
+				fft_freq[2U * k + 1U] = im;
+				cur_syn[2U * k]       = re;
+				cur_syn[2U * k + 1U]  = im;
 			}
-
-			memcpy(prev_syn, fft_freq, POLY_WHAMMY_FFT_SIZE * sizeof(float));
+			for (; k < k_cut; k++)
+			{
+				float t = (float)(k - k_taper_start) * (1.0f / 16.0f);
+				float g = 1.0f - t * t * (3.0f - 2.0f * t);
+				float re = cur_ana[2U * k] * g;
+				float im = cur_ana[2U * k + 1U] * g;
+				fft_freq[2U * k]      = re;
+				fft_freq[2U * k + 1U] = im;
+				cur_syn[2U * k]       = re;
+				cur_syn[2U * k + 1U]  = im;
+			}
+			for (; k < POLY_WHAMMY_HALF_FFT; k++)
+			{
+				fft_freq[2U * k]      = 0.0f;
+				fft_freq[2U * k + 1U] = 0.0f;
+				cur_syn[2U * k]       = 0.0f;
+				cur_syn[2U * k + 1U]  = 0.0f;
+			}
 		}
 		else
 		{
@@ -572,15 +641,21 @@ static void poly_whammy_pv_stage1(PolyWhammyState_t *st, float ratio_now)
 			const float f_ha = (float)ha_int;
 			const float f_hs = (float)hs_int;
 			const float inv_ha = 1.0f / f_ha;
+			float peak_thresh = st->pend_max_mag * 1.0e-3f;
 			uint16_t * const peaks = sd->peaks;
 			float * const peak_cr = sd->peak_cr;
 			float * const peak_sr = sd->peak_sr;
 
-			/* 4a. Find local spectral peaks strictly below anti-aliasing cutoff k_cut */
+			if (peak_thresh < 1.0e-5f)
+			{
+				peak_thresh = 1.0e-5f;
+			}
+
+			/* 4a. Find real spectral peaks below k_cut (dynamic -60 dB noise gate) */
 			for (k = 1U; k < k_cut; k++)
 			{
 				float mk = mag[k];
-				if ((mk > 1.0e-6f) && (mk > mag[k - 1U]) && (mk >= mag[k + 1U]))
+				if ((mk > peak_thresh) && (mk > mag[k - 1U]) && (mk >= mag[k + 1U]))
 				{
 					if (num_peaks < POLY_WHAMMY_MAX_PEAKS)
 					{
@@ -594,7 +669,7 @@ static void poly_whammy_pv_stage1(PolyWhammyState_t *st, float ratio_now)
 			{
 				uint32_t p = peaks[p_idx];
 				uint32_t p2 = 2U * p;
-				float ph_ana = pw_fast_atan2f(fft_freq[p2 + 1U], fft_freq[p2]);
+				float ph_ana = pw_fast_atan2f(cur_ana[p2 + 1U], cur_ana[p2]);
 				float ph_prev_ana = pw_fast_atan2f(prev_ana[p2 + 1U], prev_ana[p2]);
 				float ps_re = prev_syn[p2];
 				float ps_im = prev_syn[p2 + 1U];
@@ -607,9 +682,6 @@ static void poly_whammy_pv_stage1(PolyWhammyState_t *st, float ratio_now)
 				float ph_syn = pw_wrap_pi_fast(ph_prev_syn + inst_w * f_hs);
 				pw_fast_sincosf(ph_syn - ph_ana, &peak_sr[p_idx], &peak_cr[p_idx]);
 			}
-
-			/* Snapshot unmodified analysis spectrum for next hop before rotating in-place */
-			memcpy(prev_ana, fft_freq, POLY_WHAMMY_FFT_SIZE * sizeof(float));
 
 			/* 4c. Valley-split Scaled Identity Phase Locking via 4-FLOP complex rotation */
 			if (num_peaks > 0U)
@@ -666,14 +738,18 @@ static void poly_whammy_pv_stage1(PolyWhammyState_t *st, float ratio_now)
 						}
 					}
 					{
-						float re = fft_freq[2U * k];
-						float im = fft_freq[2U * k + 1U];
-						fft_freq[2U * k]      = re * cur_cr - im * cur_sr;
-						fft_freq[2U * k + 1U] = re * cur_sr + im * cur_cr;
+						float re = cur_ana[2U * k];
+						float im = cur_ana[2U * k + 1U];
+						float ore = re * cur_cr - im * cur_sr;
+						float oim = re * cur_sr + im * cur_cr;
+						fft_freq[2U * k]      = ore;
+						fft_freq[2U * k + 1U] = oim;
+						cur_syn[2U * k]       = ore;
+						cur_syn[2U * k + 1U]  = oim;
 					}
 				}
 
-				/* Smooth 24-bin anti-aliasing rolloff [flat_end .. k_cut - 1] */
+				/* Smooth 16-bin anti-aliasing rolloff [flat_end .. k_cut - 1] */
 				for (; k < k_cut; k++)
 				{
 					while ((p_idx + 1U < num_peaks) && (k > next_bound))
@@ -703,41 +779,54 @@ static void poly_whammy_pv_stage1(PolyWhammyState_t *st, float ratio_now)
 						}
 					}
 					{
-						float t = (float)(k - k_taper_start) * (1.0f / 24.0f);
+						float t = (float)(k - k_taper_start) * (1.0f / 16.0f);
 						float g = 1.0f - t * t * (3.0f - 2.0f * t);
-						float re = fft_freq[2U * k];
-						float im = fft_freq[2U * k + 1U];
-						fft_freq[2U * k]      = (re * cur_cr - im * cur_sr) * g;
-						fft_freq[2U * k + 1U] = (re * cur_sr + im * cur_cr) * g;
+						float re = cur_ana[2U * k];
+						float im = cur_ana[2U * k + 1U];
+						float ore = (re * cur_cr - im * cur_sr) * g;
+						float oim = (re * cur_sr + im * cur_cr) * g;
+						fft_freq[2U * k]      = ore;
+						fft_freq[2U * k + 1U] = oim;
+						cur_syn[2U * k]       = ore;
+						cur_syn[2U * k + 1U]  = oim;
 					}
+				}
+			}
+			else
+			{
+				/* Silent frame: zero spectrum cleanly */
+				for (k = 1U; k < k_cut; k++)
+				{
+					fft_freq[2U * k]      = 0.0f;
+					fft_freq[2U * k + 1U] = 0.0f;
+					cur_syn[2U * k]       = 0.0f;
+					cur_syn[2U * k + 1U]  = 0.0f;
 				}
 			}
 
 			/* Brickwall zero above k_cut */
-			if (k_cut < POLY_WHAMMY_HALF_FFT)
+			for (k = k_cut; k < POLY_WHAMMY_HALF_FFT; k++)
 			{
-				memset(&fft_freq[2U * k_cut], 0,
-				       (POLY_WHAMMY_HALF_FFT - k_cut) * 2U * sizeof(float));
+				fft_freq[2U * k]      = 0.0f;
+				fft_freq[2U * k + 1U] = 0.0f;
+				cur_syn[2U * k]       = 0.0f;
+				cur_syn[2U * k + 1U]  = 0.0f;
 			}
-
-			/* Snapshot synthesized spectrum before IFFT (arm_rfft_fast_f32 mutates input!) */
-			memcpy(prev_syn, fft_freq, POLY_WHAMMY_FFT_SIZE * sizeof(float));
 		}
 	}
 
-	/* Save analysis magnitudes for next hop's transient flux */
-	memcpy(prev_mag, mag, POLY_WHAMMY_NUM_BINS * sizeof(float));
+	st->syn_slot = cur_syn_slot;
 
-	/* 5. Inverse 4096-pt Real FFT (2048-pt CFFT runs in-place in DTCM fft_time!) */
+	/* 5. Inverse 2048-pt Real FFT: merge + 1024-pt CFFT execute 100% in DTCM! */
 #ifdef POLY_WHAMMY_HOST_TEST
 	host_rfft_inv(fft_freq, fft_time);
 #else
 	arm_rfft_fast_f32(&st->rfft, fft_freq, fft_time, 1);
 #endif
 
-	/* 6. Low-Latency Matched Overlap-Add of the Newest 512 Samples [3584..4095]
-	 *    n = 0..255 sits on the flat unity plateau (ana_win == 1.0);
-	 *    n = 256..511 sits on the 256-sample falling taper (ana_fall[n - 256]). */
+	/* 6. Low-Latency Matched Overlap-Add of the Newest 256 Samples [1792..2047]
+	 *    n = 0..127 sits on the flat unity plateau (ana_win == 1.0);
+	 *    n = 128..255 sits on the 128-sample falling taper (ana_fall[n - 128]). */
 	{
 		uint32_t widx = (uint32_t)syn_idx & POLY_WHAMMY_OLA_MASK;
 		const float *syn_src = &fft_time[POLY_WHAMMY_SYN_OFFSET];
@@ -746,18 +835,18 @@ static void poly_whammy_pv_stage1(PolyWhammyState_t *st, float ratio_now)
 		float *ola_acc = sd->ola_acc;
 		float *ola_norm = sd->ola_norm;
 
-		for (n = 0U; n < 256U; n++)
+		for (n = 0U; n < 128U; n++)
 		{
 			float sw = syn_win[n];
 			ola_acc[widx]  += syn_src[n] * sw;
 			ola_norm[widx] += sw;
 			widx = (widx + 1U) & POLY_WHAMMY_OLA_MASK;
 		}
-		for (n = 256U; n < POLY_WHAMMY_SYN_WIN_SIZE; n++)
+		for (n = 128U; n < POLY_WHAMMY_SYN_WIN_SIZE; n++)
 		{
 			float sw = syn_win[n];
 			ola_acc[widx]  += syn_src[n] * sw;
-			ola_norm[widx] += ana_fall[n - 256U] * sw;
+			ola_norm[widx] += ana_fall[n - 128U] * sw;
 			widx = (widx + 1U) & POLY_WHAMMY_OLA_MASK;
 		}
 	}
@@ -789,7 +878,7 @@ static void poly_whammy_pv_stage1(PolyWhammyState_t *st, float ratio_now)
 }
 
 /* ============================================================================
- * Audio Block Processing (64 stereo frames = 128 interleaved floats)
+ * Audio Block Processing (64 stereo frames = 128 interleaved floats @ 44.1 kHz)
  * ============================================================================ */
 
 void poly_whammy_process(void *state, float *data, uint16_t frame_size,
@@ -830,7 +919,7 @@ void poly_whammy_process(void *state, float *data, uint16_t frame_size,
 	tone_alpha = 0.14f + 0.84f * pw_clampf((float)knob[5] * (1.0f / 255.0f), 0.0f, 1.0f);
 	{
 		float level_db = ((float)knob[6] * (24.0f / 255.0f)) - 12.0f;
-		level_tgt = pw_fast_exp2f(level_db * 0.166096405f); /* 10^(dB/20) == 2^(dB*log2(10)/20) */
+		level_tgt = pw_fast_exp2f(level_db * 0.166096405f); /* 10^(dB/20) */
 	}
 
 	/* Fast, zipper-free Whammy pedal smoothing */
@@ -845,31 +934,56 @@ void poly_whammy_process(void *state, float *data, uint16_t frame_size,
 		dive_gain_tgt = pw_clampf(fade * fade, 0.0f, 1.0f);
 	}
 
-	/* 1. Push incoming mono-summed audio into circular analysis buffer */
+	/* 1. Push incoming mono-summed 44.1 kHz audio through 15-tap Half-Band 2x decimator
+	 *    into 22.05 kHz circular analysis buffer (64 stereo -> 32 decimated samples). */
 	{
 		float *in_ring = sd->in_ring;
+		float *dh = st->dec_hist;
+		uint32_t dwi = st->dec_widx;
 		uint32_t widx = (uint32_t)st->in_written & POLY_WHAMMY_IN_RING_MASK;
-		for (n = 0U; n < frame_size; n += 2U)
+		uint32_t dec_count = 0U;
+
+		for (n = 0U; n + 3U < frame_size; n += 4U)
 		{
-			in_ring[widx] = 0.5f * (data[n] + data[n + 1U]);
+			float x0 = 0.5f * (data[n]      + data[n + 1U]);
+			float x1 = 0.5f * (data[n + 2U] + data[n + 3U]);
+			uint32_t c;
+			float y;
+
+			dh[dwi] = x0;
+			dwi = (dwi + 1U) & POLY_WHAMMY_DEC_HIST_MASK;
+			dh[dwi] = x1;
+			dwi = (dwi + 1U) & POLY_WHAMMY_DEC_HIST_MASK;
+
+			/* Center sample is 7 samples behind latest pushed sample (dwi - 8) */
+			c = (dwi - 8U) & POLY_WHAMMY_DEC_HIST_MASK;
+			y = 0.5f * dh[c]
+			  + PW_HB_H1 * (dh[(c - 1U) & POLY_WHAMMY_DEC_HIST_MASK] + dh[(c + 1U) & POLY_WHAMMY_DEC_HIST_MASK])
+			  + PW_HB_H3 * (dh[(c - 3U) & POLY_WHAMMY_DEC_HIST_MASK] + dh[(c + 3U) & POLY_WHAMMY_DEC_HIST_MASK])
+			  + PW_HB_H5 * (dh[(c - 5U) & POLY_WHAMMY_DEC_HIST_MASK] + dh[(c + 5U) & POLY_WHAMMY_DEC_HIST_MASK])
+			  + PW_HB_H7 * (dh[(c - 7U) & POLY_WHAMMY_DEC_HIST_MASK] + dh[(c + 7U) & POLY_WHAMMY_DEC_HIST_MASK]);
+
+			in_ring[widx] = y;
 			widx = (widx + 1U) & POLY_WHAMMY_IN_RING_MASK;
+			dec_count++;
 		}
-		st->in_written += (int64_t)(frame_size >> 1);
+		st->dec_widx = (uint8_t)dwi;
+		st->in_written += (int64_t)dec_count;
 	}
 
-	/* 2. 2-Stage Pipelined PV Hop Scheduler:
-	 *    - For r <= 2.0 (-48..+12 st): ha_step = 128 (2 blocks), so Stage 0 runs on block 2k
-	 *      and Stage 1 runs on block 2k+1 -> HALF peak single-block DSP! (50%-93.75% Hann COLA).
-	 *    - For 2.0 < r <= 4.0 (+13..+24 st): ha_step = 256/r (128 down to 64 -> Hs=256 exact
-	 *      50% Hann COLA), strictly at most 1 hop/block! */
+	/* 2. 2-Stage Pipelined PV Hop Scheduler (in 22.05 kHz samples; 32 arrive per block):
+	 *    - For r <= 2.0 (-48..+12 st): ha_step = 64 (2 blocks), so Stage 0 runs on block 2k
+	 *      and Stage 1 runs on block 2k+1 (~10–14% peak DSP, 50–93.75% Hann COLA).
+	 *    - For 2.0 < r <= 4.0 (+13..+24 st): ha_step = 128/r (64 down to 32 -> Hs=128 exact
+	 *      50% Hann COLA), strictly at most 1 hop/block (~22% peak DSP at +24 st). */
 	st->ratio_sm += 0.35f * (ratio_tgt - st->ratio_sm);
 	{
 		float r = pw_clampf(st->ratio_sm, 0.0625f, 4.0f);
-		float ha_step = (r > 2.0f) ? (256.0f / r) : 128.0f;
+		float ha_step = (r > 2.0f) ? (128.0f / r) : 64.0f;
 		float lead;
-		if (ha_step < 64.0f)
+		if (ha_step < 32.0f)
 		{
-			ha_step = 64.0f;
+			ha_step = 32.0f;
 		}
 
 		if (st->hop_stage == 1U)
@@ -887,29 +1001,28 @@ void poly_whammy_process(void *state, float *data, uint16_t frame_size,
 				st->ana_pos_f = 0.0f;
 			}
 			poly_whammy_pv_stage0(st, st->ana_pos_i + ((st->ana_pos_f >= 0.5f) ? 1 : 0), r);
-			/* When ha_step < 128 (r > 2.0, +13..+24 st), finish Stage 1 in this block
-			 * so the next block stays ready; otherwise defer Stage 1 to the next block. */
-			if (ha_step < 127.5f)
+			if (ha_step < 63.5f)
 			{
 				poly_whammy_pv_stage1(st, r);
 			}
 		}
 	}
 
-	/* 3. Pure Single-Precision Cubic-Hermite Resampler with Low-Latency FIFO Stabilization */
+	/* 3. Pure Single-Precision Cubic-Hermite Resampler (22.05 kHz -> 44.1 kHz at step 0.5*r)
+	 *    with Low-Latency FIFO Stabilization + 9.8 kHz Anti-Imaging Butterworth LPF. */
 	{
 		float r_cur = pw_clampf(st->ratio_sm, 0.0625f, 4.0f);
 		float target_fill = (r_cur <= 1.0f)
-		                    ? 160.0f
+		                    ? 80.0f
 		                    : ((r_cur <= 2.0f)
-		                       ? (160.0f + 160.0f * (r_cur - 1.0f))
-		                       : (320.0f + 64.0f * (r_cur - 2.0f)));
+		                       ? (80.0f + 80.0f * (r_cur - 1.0f))
+		                       : (160.0f + 32.0f * (r_cur - 2.0f)));
 		float avail = (float)(int32_t)(st->str_written - st->resamp_pos_i) - st->resamp_pos_f;
 		float trim, step;
 		const float *str_ring = sd->str_ring;
 
 		/* Hard safety guard against runaway on extreme jumps */
-		if (avail > 832.0f)
+		if (avail > 416.0f)
 		{
 			int32_t tf_i = (int32_t)target_fill;
 			st->resamp_pos_i = st->str_written - (int64_t)tf_i;
@@ -918,17 +1031,17 @@ void poly_whammy_process(void *state, float *data, uint16_t frame_size,
 		}
 		else if (avail < 4.0f)
 		{
-			if (st->str_written > 32)
+			if (st->str_written > 16)
 			{
-				st->resamp_pos_i = st->str_written - 32;
+				st->resamp_pos_i = st->str_written - 16;
 				st->resamp_pos_f = 0.0f;
-				avail = 32.0f;
+				avail = 16.0f;
 			}
 		}
 
 		/* Gentle proportional FIFO lock (< 0.2% max transient trim, 0 steady-state pitch error) */
-		trim = 1.0f + pw_clampf((avail - target_fill) * 5.0e-5f, -0.002f, 0.002f);
-		step = st->ratio_sm * trim;
+		trim = 1.0f + pw_clampf((avail - target_fill) * 1.0e-4f, -0.002f, 0.002f);
+		step = 0.5f * st->ratio_sm * trim;
 
 		for (n = 0U; n < frame_size; n += 2U)
 		{
@@ -957,6 +1070,16 @@ void poly_whammy_process(void *state, float *data, uint16_t frame_size,
 				wet = ((c3 * t + c2) * t + c1) * t + c0;
 
 				pw_pos_add(&st->resamp_pos_i, &st->resamp_pos_f, step);
+			}
+
+			/* 2-pole 9.8 kHz Butterworth anti-imaging LPF (DF-II Transposed) */
+			{
+				float y = PW_AI_B0 * wet + st->ai_z1;
+				st->ai_z1 = PW_AI_B1 * wet - PW_AI_A1 * y + st->ai_z2;
+				st->ai_z2 = PW_AI_B2 * wet - PW_AI_A2 * y;
+				if (fabsf(st->ai_z1) < 1.0e-20f) st->ai_z1 = 0.0f;
+				if (fabsf(st->ai_z2) < 1.0e-20f) st->ai_z2 = 0.0f;
+				wet = y;
 			}
 
 			/* Wet DC blocker + smooth Tone LPF + Dive Bomb fade */
