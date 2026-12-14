@@ -659,7 +659,7 @@ static uint8_t EditTouchUserFunc(const GUI_PID_STATE *pState)
 	uint8_t i;
 	uint32_t Time = GetSysTime();
 	WM_HWIN hWinNow;
-	static WM_MESSAGE *TouchUserMsg;
+	static WM_MESSAGE TouchUserMsg;
 	static uint8_t konb_id = 0xff;
 	static uint8_t konb_id_pre = 0xff;
 	static uint8_t konb_state = 0;
@@ -775,33 +775,33 @@ static uint8_t EditTouchUserFunc(const GUI_PID_STATE *pState)
 			if((pState->x>=EditFocusRectXY_mapped[konb_id+EditState*3][0])
 				&&(pState->x<=EditFocusRectXY_mapped[konb_id+EditState*3][2]))
 			{
-				TouchUserMsg->Data.v = (pState->x - EditFocusRectXY_mapped[konb_id + EditState * 3][0]) * 100 / (EditFocusRectXY_mapped[konb_id + EditState * 3][2] - EditFocusRectXY_mapped[konb_id + EditState * 3][0]);
-				if((TouchUserMsg->Data.v) < 0)
+				TouchUserMsg.Data.v = (pState->x - EditFocusRectXY_mapped[konb_id + EditState * 3][0]) * 100 / (EditFocusRectXY_mapped[konb_id + EditState * 3][2] - EditFocusRectXY_mapped[konb_id + EditState * 3][0]);
+				if((TouchUserMsg.Data.v) < 0)
 				{
-					TouchUserMsg->Data.v = 0;
+					TouchUserMsg.Data.v = 0;
 				}
-				else if((TouchUserMsg->Data.v) > 100)
+				else if((TouchUserMsg.Data.v) > 100)
 				{
-					TouchUserMsg->Data.v = 100;
+					TouchUserMsg.Data.v = 100;
 				}
 			}
 			else if ((pState->x < EditFocusRectXY_mapped[konb_id + EditState * 3][0]))
 			{
-				TouchUserMsg->Data.v = 0;
+				TouchUserMsg.Data.v = 0;
 			}
 			else if ((pState->x > EditFocusRectXY_mapped[konb_id + EditState * 3][2]))
 			{
-				TouchUserMsg->Data.v = 100;
+				TouchUserMsg.Data.v = 100;
 			}
-			TouchUserMsg->MsgId = MY_MESSAGE_1 + send_msg + konb_id * 4;
+			TouchUserMsg.MsgId = MY_MESSAGE_1 + send_msg + konb_id * 4;
 			hWinNow = WM_GetActiveWindow();
 			if (hWinNow == hWinEditWork)
 			{
-				WM_SendMessage(hWinEditWork, TouchUserMsg);
+				WM_SendMessage(hWinEditWork, &TouchUserMsg);
 			}
 			else if (hWinNow == hWinEditWork1)
 			{
-				WM_SendMessage(hWinEditWork1, TouchUserMsg);
+				WM_SendMessage(hWinEditWork1, &TouchUserMsg);
 			}
 		}
 	}

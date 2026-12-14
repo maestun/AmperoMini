@@ -34,7 +34,7 @@ uint8_t  CommonTouchUserFunc(const GUI_PID_STATE * pState, WM_HWIN *hWinWork, co
 	uint8_t knob_index;
 	uint32_t now_ms = GetSysTime();
 	WM_HWIN hWin = *hWinWork;
-	static WM_MESSAGE * TouchUserMsg;
+	static WM_MESSAGE TouchUserMsg;
 	static uint8_t konb_id = 0xff;
 	static uint8_t konb_id_pre = 0xff;
 	static uint8_t konb_state = 0; 
@@ -130,22 +130,22 @@ uint8_t  CommonTouchUserFunc(const GUI_PID_STATE * pState, WM_HWIN *hWinWork, co
 			if ((pState->x >= RectXY[konb_id + offset][0]) &&
 				(pState->x <= RectXY[konb_id + offset][2])) {
 				if ((konb_id == 0)&&pState->x < RectXY[konb_id + offset][0]+2) {
-					TouchUserMsg->Data.v = 0;
+					TouchUserMsg.Data.v = 0;
 				} else if((konb_id == 2)&&pState->x > RectXY[konb_id + offset][2]-2) {
-					TouchUserMsg->Data.v = 100;
+					TouchUserMsg.Data.v = 100;
 				} else {
-					TouchUserMsg->Data.v = (pState->x - RectXY[konb_id + offset][0])*100/(RectXY[konb_id + offset][2] - RectXY[konb_id + offset][0]);
+					TouchUserMsg.Data.v = (pState->x - RectXY[konb_id + offset][0])*100/(RectXY[konb_id + offset][2] - RectXY[konb_id + offset][0]);
 				}
 			} else if ((pState->x < RectXY[konb_id + offset][0])) {
-				TouchUserMsg->Data.v = 0;
+				TouchUserMsg.Data.v = 0;
 			} else if ((pState->x > RectXY[konb_id + offset][2])) {
-				TouchUserMsg->Data.v = 100;
+				TouchUserMsg.Data.v = 100;
 			}
 
-			TouchUserMsg->MsgId = MY_MESSAGE_1 + gesture_code + konb_id*4;
+			TouchUserMsg.MsgId = MY_MESSAGE_1 + gesture_code + konb_id*4;
 
 			if (hWin == WM_GetActiveWindow()) {
-				WM_SendMessage(hWin, TouchUserMsg);
+				WM_SendMessage(hWin, &TouchUserMsg);
 			}
 		}
 	}
