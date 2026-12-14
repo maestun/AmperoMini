@@ -74,6 +74,7 @@ const uint16_t FX1_Sound_Clone5_ParaDefaultValue[] = {50, 50, 50, 50, 50};
 const uint16_t FX1_Poly_Whammy_ParaDefaultValue[] = {100, 36, 24, 50, 100, 65, 50};
 const uint16_t FX1_Native_OD_ParaDefaultValue[] = {45, 55, 65};
 const uint16_t FX1_Stone_Pha_ParaDefaultValue[] = {50, 0, 100};
+const uint16_t FX1_Barber_Pha_ParaDefaultValue[] = {25, 55, 0, 100, 0};
 
 const uint16_t * const FX1_ParaDefaultValue[]={
 	FX1_Comprosso_ParaDefaultValue,
@@ -145,6 +146,7 @@ const uint16_t * const FX1_ParaDefaultValue[]={
 	FX1_Poly_Whammy_ParaDefaultValue,
 	FX1_Native_OD_ParaDefaultValue,
 	FX1_Stone_Pha_ParaDefaultValue,
+	FX1_Barber_Pha_ParaDefaultValue,
 };
 
 const uint16_t FX2_Green_Drive_ParaDefaultValue[] = {50, 80, 50};
@@ -216,6 +218,7 @@ const uint16_t FX2_Sound_Clone5_ParaDefaultValue[] = {50, 50, 50, 50, 50};
 const uint16_t FX2_Poly_Whammy_ParaDefaultValue[] = {100, 36, 24, 50, 100, 65, 50};
 const uint16_t FX2_Native_OD_ParaDefaultValue[] = {45, 55, 65};
 const uint16_t FX2_Stone_Pha_ParaDefaultValue[] = {50, 0, 100};
+const uint16_t FX2_Barber_Pha_ParaDefaultValue[] = {25, 55, 0, 100, 0};
 
 const uint16_t *const FX2_ParaDefaultValue[] = {
 	FX2_Green_Drive_ParaDefaultValue,
@@ -286,6 +289,7 @@ const uint16_t *const FX2_ParaDefaultValue[] = {
 	FX2_Poly_Whammy_ParaDefaultValue,
 	FX2_Native_OD_ParaDefaultValue,
 	FX2_Stone_Pha_ParaDefaultValue,
+	FX2_Barber_Pha_ParaDefaultValue,
 };
 
 const uint16_t AMP_Tweed_Lux_ParaDefaultValue[] = {33, 60, 50};
@@ -641,6 +645,7 @@ const uint16_t FX3_Sweller_ParaDefaultValue[] = {1000-80, 0};
 const uint16_t FX3_Classic_PS_ParaDefaultValue[] = {2, 0, 100, 100};
 const uint16_t FX3_Stone_Pha_ParaDefaultValue[] = {50, 0, 100};
 const uint16_t FX3_Poly_Whammy_ParaDefaultValue[] = {100, 36, 24, 50, 100, 65, 50};
+const uint16_t FX3_Barber_Pha_ParaDefaultValue[] = {25, 55, 0, 100, 0};
 
 const uint16_t *const FX3_ParaDefaultValue[] = {
 	FX3_Aozora_Chorus_ParaDefaultValue,
@@ -676,6 +681,7 @@ const uint16_t *const FX3_ParaDefaultValue[] = {
 	FX3_Classic_PS_ParaDefaultValue,
 	FX3_Stone_Pha_ParaDefaultValue,
 	FX3_Poly_Whammy_ParaDefaultValue,
+	FX3_Barber_Pha_ParaDefaultValue,
 };
 
 const uint16_t DLY_Sweetie_ParaDefaultValue[] = {40, 50, 450-20, 0, 0};

@@ -855,6 +855,11 @@
               <FilePath>..\..\Components\Effects\Custom\poly_whammy.c</FilePath>
             </File>
             <File>
+              <FileName>barber_pha.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Components\Effects\Custom\barber_pha.c</FilePath>
+            </File>
+            <File>
               <FileName>native_arena.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\Components\Effects\NativeFX\native_arena.c</FilePath>

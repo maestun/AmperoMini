@@ -34,6 +34,7 @@ DSP_CORE_SRCS := \
 	../MainDSP/Audio/global.c \
 	../MainDSP/Audio/GlobalEQ.c \
 	../Components/Effects/Custom/poly_whammy.c \
+	../Components/Effects/Custom/barber_pha.c \
 	../Components/Effects/Custom/ZoomMS70-CDR/stone_pha.c
 
 APP_ONLY_SRCS := \

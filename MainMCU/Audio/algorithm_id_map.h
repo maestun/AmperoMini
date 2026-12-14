@@ -77,6 +77,7 @@ enum {
 	FX1_TYPE_Poly_Whammy,
 	FX1_TYPE_Native_OD,
 	FX1_TYPE_Stone_Pha,
+	FX1_TYPE_Barber_Pha,
 };
 
 enum {
@@ -144,6 +145,7 @@ enum {
 	FX2_TYPE_Poly_Whammy,
 	FX2_TYPE_Native_OD,
 	FX2_TYPE_Stone_Pha,
+	FX2_TYPE_Barber_Pha,
 };
 
 enum {
@@ -332,6 +334,7 @@ enum {
 	FX3_TYPE_Classic_PS,
 	FX3_TYPE_Stone_Pha,
 	FX3_TYPE_Poly_Whammy,
+	FX3_TYPE_Barber_Pha,
 };
 
 enum {
@@ -441,6 +444,7 @@ enum {
 	FX1_TYPE_Poly_Whammy_PC_Encode,
 	FX1_TYPE_Native_OD_PC_Encode = 0x0200,
 	FX1_TYPE_Stone_Pha_PC_Encode = 0x0201,
+	FX1_TYPE_Barber_Pha_PC_Encode = 0x0202,
 };
 
 #define FX2_CATEGORY_OD 0x0000
@@ -513,6 +517,7 @@ enum {
 	FX2_TYPE_Poly_Whammy_PC_Encode,
 	FX2_TYPE_Native_OD_PC_Encode = 0x0200,
 	FX2_TYPE_Stone_Pha_PC_Encode = 0x0201,
+	FX2_TYPE_Barber_Pha_PC_Encode = 0x0202,
 };
 
 #define AMP_CATEGORY_Clean 0x0000
@@ -720,6 +725,7 @@ enum {
 	FX3_TYPE_Classic_PS_PC_Encode,
 	FX3_TYPE_Stone_Pha_PC_Encode = FX3_CATEGORY_Mod + 17,
 	FX3_TYPE_Poly_Whammy_PC_Encode = FX3_CATEGORY_Mod + 18,
+	FX3_TYPE_Barber_Pha_PC_Encode = FX3_CATEGORY_Mod + 19,
 };
 
 enum {

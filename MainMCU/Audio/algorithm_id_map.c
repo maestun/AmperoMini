@@ -70,6 +70,7 @@ const uint16_t FX1_TYPE_Encode[FX1_ALGOR_AMOUNT] = {
 	FX1_TYPE_Poly_Whammy_PC_Encode,
 	FX1_TYPE_Native_OD_PC_Encode,
 	FX1_TYPE_Stone_Pha_PC_Encode,
+	FX1_TYPE_Barber_Pha_PC_Encode,
 };
 
 const uint16_t FX2_TYPE_Encode[FX2_DRV_ALGOR_AMOUNT] = {
@@ -136,6 +137,7 @@ const uint16_t FX2_TYPE_Encode[FX2_DRV_ALGOR_AMOUNT] = {
 	FX2_TYPE_Poly_Whammy_PC_Encode,
 	FX2_TYPE_Native_OD_PC_Encode,
 	FX2_TYPE_Stone_Pha_PC_Encode,
+	FX2_TYPE_Barber_Pha_PC_Encode,
 };
 
 const uint16_t AMP_TYPE_Encode[AMP_ALGOR_AMOUNT] = {
@@ -333,6 +335,7 @@ const uint16_t FX3_TYPE_Encode[FX3_MOD_ALGOR_AMOUNT] = {
 	FX3_TYPE_Classic_PS_PC_Encode,
 	FX3_TYPE_Stone_Pha_PC_Encode,
 	FX3_TYPE_Poly_Whammy_PC_Encode,
+	FX3_TYPE_Barber_Pha_PC_Encode,
 };
 
 const uint16_t DLY_TYPE_Encode[DLY_ALGOR_AMOUNT] = {

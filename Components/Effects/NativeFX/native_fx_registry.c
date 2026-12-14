@@ -7,6 +7,7 @@
 #include "native_fx_engines.h"
 #include "Custom/ZoomMS70-CDR/stone_pha.h"
 #include "Custom/poly_whammy.h"
+#include "Custom/barber_pha.h"
 
 #ifndef NATIVE_FX_HOST_TEST
 #include "cabinet_ir.h"
@@ -85,6 +86,12 @@ static const EffectVTable_t s_native_fx_table[] = {
 		(uint32_t)sizeof(StonePhaState_t), 0U, 3U,
 		stone_pha_native_init, stone_pha_native_process
 	},
+	/* FX1: Dual Barberpole Phaser (Meris Polymoon-inspired) */
+	{
+		EXT_CAT_FX1, FX1_NATIVE_BARBER_PHA_ID,
+		(uint32_t)sizeof(BarberPhaState_t), 0U, 3U,
+		barber_pha_init, barber_pha_process
+	},
 	/* FX2: Poly Whammy (4096-pt phase-locked polyphonic pitch shifter) */
 	{
 		EXT_CAT_FX2, FX2_NATIVE_POLY_WHAMMY_ID,
@@ -102,6 +109,12 @@ static const EffectVTable_t s_native_fx_table[] = {
 		EXT_CAT_FX2, FX2_NATIVE_STONE_PHA_ID,
 		(uint32_t)sizeof(StonePhaState_t), 0U, 3U,
 		stone_pha_native_init, stone_pha_native_process
+	},
+	/* FX2: Dual Barberpole Phaser (Meris Polymoon-inspired) */
+	{
+		EXT_CAT_FX2, FX2_NATIVE_BARBER_PHA_ID,
+		(uint32_t)sizeof(BarberPhaState_t), 0U, 3U,
+		barber_pha_init, barber_pha_process
 	},
 	/* NR: Native Noise Gate */
 	{
@@ -121,11 +134,17 @@ static const EffectVTable_t s_native_fx_table[] = {
 		(uint32_t)sizeof(StonePhaState_t), 0U, 3U,
 		stone_pha_native_init, stone_pha_native_process
 	},
-	/* FX3/MOD: Poly Whammy (4096-pt phase-locked polyphonic pitch shifter) */
+	/* FX3/MOD: Poly Whammy (phase-locked polyphonic pitch shifter) */
 	{
 		EXT_CAT_FX3, FX3_NATIVE_POLY_WHAMMY_ID,
 		(uint32_t)sizeof(PolyWhammyState_t), (uint32_t)sizeof(PolyWhammySdram_t), 22U,
 		poly_whammy_init, poly_whammy_process
+	},
+	/* FX3/MOD: Dual Barberpole Phaser (Meris Polymoon-inspired) */
+	{
+		EXT_CAT_FX3, FX3_NATIVE_BARBER_PHA_ID,
+		(uint32_t)sizeof(BarberPhaState_t), 0U, 3U,
+		barber_pha_init, barber_pha_process
 	},
 	/* DLY: Native Stereo Dual Tape Delay */
 	{

@@ -187,9 +187,13 @@ static int test_two_identical_stone_pha_consecutive(void) {
     const EffectVTable_t *vt = NativeFxLookup(EXT_CAT_FX3, FX3_NATIVE_STONE_PHA_ID);
     const EffectVTable_t *vt_fx1 = NativeFxLookup(EXT_CAT_FX1, FX1_NATIVE_STONE_PHA_ID);
     const EffectVTable_t *vt_fx2 = NativeFxLookup(EXT_CAT_FX2, FX2_NATIVE_STONE_PHA_ID);
-    if (!vt || !vt_fx1 || !vt_fx2) return 30;
+    const EffectVTable_t *vt_bp1 = NativeFxLookup(EXT_CAT_FX1, FX1_NATIVE_BARBER_PHA_ID);
+    const EffectVTable_t *vt_bp2 = NativeFxLookup(EXT_CAT_FX2, FX2_NATIVE_BARBER_PHA_ID);
+    const EffectVTable_t *vt_bp3 = NativeFxLookup(EXT_CAT_FX3, FX3_NATIVE_BARBER_PHA_ID);
+    if (!vt || !vt_fx1 || !vt_fx2 || !vt_bp1 || !vt_bp2 || !vt_bp3) return 30;
     if (vt_fx1->init != vt->init || vt_fx1->process != vt->process ||
-        vt_fx2->init != vt->init || vt_fx2->process != vt->process) return 30;
+        vt_fx2->init != vt->init || vt_fx2->process != vt->process ||
+        vt_bp1->init != vt_bp3->init || vt_bp2->process != vt_bp3->process) return 30;
 
     NativeArenaReset(&dtcm);
     NativeArenaAddRegion(&dtcm, dtcm_mem, sizeof(dtcm_mem), 0xFFU);
@@ -462,6 +466,7 @@ class TestExtSlotsAndNativeFX(unittest.TestCase):
                 str(NATIVE_DIR / "native_fx_registry.c"),
                 str(STONE_DIR / "stone_pha.c"),
                 str(EFFECTS_DIR / "Custom" / "poly_whammy.c"),
+                str(EFFECTS_DIR / "Custom" / "barber_pha.c"),
                 "-lm",
                 "-o",
                 str(binary),

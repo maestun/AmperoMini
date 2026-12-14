@@ -2,6 +2,7 @@
 #include "emu_dsp.h"
 #include "emu_cab_ir.h"
 #include "../../Components/Effects/Custom/poly_whammy.h"
+#include "../../Components/Effects/Custom/barber_pha.h"
 #include "../../Components/Effects/Custom/ZoomMS70-CDR/stone_pha.h"
 
 #include <math.h>
@@ -20,6 +21,7 @@
 static PolyWhammyState_t g_pw_st[3];
 static PolyWhammySdram_t g_pw_sd[3];
 static StonePhaState_t   g_stone_st[3];
+static BarberPhaState_t  g_barber_st[3];
 
 void emu_poly_whammy_fx1_init(uint16_t *knob, uint16_t *tapTempo) {
     poly_whammy_init(&g_pw_st[0], &g_pw_sd[0], sizeof(g_pw_sd[0]), knob, tapTempo);
@@ -90,6 +92,33 @@ void emu_stone_pha_process(float *data, uint16_t frameSize, uint16_t *knob,
                             knob ? knob[2] : 255U, en);
 }
 
+void emu_barber_pha_fx1_init(uint16_t *knob, uint16_t *tapTempo) {
+    barber_pha_init(&g_barber_st[0], NULL, 0U, knob, tapTempo);
+}
+void emu_barber_pha_fx1_process(float *data, uint16_t frameSize, uint16_t *knob,
+                                uint8_t *bypassType, uint8_t *moduleSwitch,
+                                uint16_t *tapTempo, uint16_t *extParam) {
+    barber_pha_process(&g_barber_st[0], data, frameSize, knob, bypassType, moduleSwitch, tapTempo, extParam);
+}
+
+void emu_barber_pha_fx2_init(uint16_t *knob, uint16_t *tapTempo) {
+    barber_pha_init(&g_barber_st[1], NULL, 0U, knob, tapTempo);
+}
+void emu_barber_pha_fx2_process(float *data, uint16_t frameSize, uint16_t *knob,
+                                uint8_t *bypassType, uint8_t *moduleSwitch,
+                                uint16_t *tapTempo, uint16_t *extParam) {
+    barber_pha_process(&g_barber_st[1], data, frameSize, knob, bypassType, moduleSwitch, tapTempo, extParam);
+}
+
+void emu_barber_pha_fx3_init(uint16_t *knob, uint16_t *tapTempo) {
+    barber_pha_init(&g_barber_st[2], NULL, 0U, knob, tapTempo);
+}
+void emu_barber_pha_fx3_process(float *data, uint16_t frameSize, uint16_t *knob,
+                                uint8_t *bypassType, uint8_t *moduleSwitch,
+                                uint16_t *tapTempo, uint16_t *extParam) {
+    barber_pha_process(&g_barber_st[2], data, frameSize, knob, bypassType, moduleSwitch, tapTempo, extParam);
+}
+
 /* Warm tube-preamp fallback for empty NAM A2 Lite slots (knobs: Gain, Vol, Bass, Mid, Treb) */
 static float s_nam_lp_b = 0.0f, s_nam_lp_t = 0.0f;
 void emu_nam_a2_init(uint16_t *knob, uint16_t *tapTempo) {
@@ -157,6 +186,12 @@ uint16_t emu_mcu_to_dsp_param(int block, uint16_t model, int param, uint16_t val
     if ((block == 0 && model == 51) || (block == 1 && model == 51) || (block == 6 && model == 28)) {
         if (param == 0) return (uint16_t)(val + 80U); /* Sweller Attack ms */
     }
+    /* Barber Pha: when Sync (param 4) == 1, Rate (param 0) is raw Subdivision index 0..10 */
+    if (((block == 0 && model == 63) || (block == 1 && model == 63) || (block == 6 && model == 32)) && param == 0) {
+        if (all_mcu_params && all_mcu_params[4] != 0U) {
+            return (val > 10U) ? 10U : val;
+        }
+    }
     if (block == 4) { /* IR Cab Low Cut / Hi Cut */
         if (param == 5) return (val == 0U) ? 19U : (uint16_t)(val * 5U + 20U);
         if (param == 6) return (val >= 1801U) ? 20001U : (uint16_t)(val * 10U + 2000U);
@@ -213,6 +248,20 @@ void emu_format_param_value(int block, uint16_t model, int param, uint16_t val, 
     if (((block == 0 && model == 62) || (block == 1 && model == 62) || (block == 6 && model == 30)) && param == 1) {
         snprintf(out, (size_t)out_sz, "%u", (unsigned)(val + 1U));
         return;
+    }
+    /* Barber Pha Rate (0.10..2.00 Hz) & Mode (Dual/Up/Down) */
+    if ((block == 0 && model == 63) || (block == 1 && model == 63) || (block == 6 && model == 32)) {
+        if (param == 0) {
+            uint8_t tmp[12];
+            barber_pha_format_rate_hz(val, tmp);
+            snprintf(out, (size_t)out_sz, "%s", (const char *)tmp);
+            return;
+        }
+        if (param == 2) {
+            static const char *const kBarberModes[3] = { "Dual", "Up", "Down" };
+            snprintf(out, (size_t)out_sz, "%s", kBarberModes[val <= 2U ? val : 0U]);
+            return;
+        }
     }
     /* Cab IR */
     if (block == 4) {

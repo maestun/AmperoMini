@@ -17,6 +17,12 @@ extern void emu_stone_pha_fx2_init(uint16_t *knob, uint16_t *tapTempo);
 extern void emu_stone_pha_fx2_process(float *data, uint16_t frameSize, uint16_t *knob, uint8_t *bypassType, uint8_t *moduleSwitch, uint16_t *tapTempo, uint16_t *extParam);
 extern void emu_stone_pha_init(uint16_t *knob, uint16_t *tapTempo);
 extern void emu_stone_pha_process(float *data, uint16_t frameSize, uint16_t *knob, uint8_t *bypassType, uint8_t *moduleSwitch, uint16_t *tapTempo, uint16_t *extParam);
+extern void emu_barber_pha_fx1_init(uint16_t *knob, uint16_t *tapTempo);
+extern void emu_barber_pha_fx1_process(float *data, uint16_t frameSize, uint16_t *knob, uint8_t *bypassType, uint8_t *moduleSwitch, uint16_t *tapTempo, uint16_t *extParam);
+extern void emu_barber_pha_fx2_init(uint16_t *knob, uint16_t *tapTempo);
+extern void emu_barber_pha_fx2_process(float *data, uint16_t frameSize, uint16_t *knob, uint8_t *bypassType, uint8_t *moduleSwitch, uint16_t *tapTempo, uint16_t *extParam);
+extern void emu_barber_pha_fx3_init(uint16_t *knob, uint16_t *tapTempo);
+extern void emu_barber_pha_fx3_process(float *data, uint16_t frameSize, uint16_t *knob, uint8_t *bypassType, uint8_t *moduleSwitch, uint16_t *tapTempo, uint16_t *extParam);
 extern void emu_nam_a2_init(uint16_t *knob, uint16_t *tapTempo);
 extern void emu_nam_a2_process(float *data, uint16_t frameSize, uint16_t *knob, uint8_t *bypassType, uint8_t *moduleSwitch, uint16_t *tapTempo, uint16_t *extParam);
 extern void emu_bypass_init(uint16_t *knob, uint16_t *tapTempo);
@@ -326,7 +332,7 @@ extern void fx_2290_Mod_process(float *data, uint16_t frameSize, uint16_t *knob,
 extern void fx_90_Phaser_init(uint16_t *knob, uint16_t *tapTempo);
 extern void fx_90_Phaser_process(float *data, uint16_t frameSize, uint16_t *knob, uint8_t *bypassType, uint8_t *moduleSwitch, uint16_t *tapTempo, uint16_t *extParam);
 
-static const EmuEffectDesc_t k_block_0_effects[63] = {
+static const EmuEffectDesc_t k_block_0_effects[64] = {
     { "Comprosso", 0U, 2U, 0U, { "Sustain", "Output" }, { 25, 50 }, { 100, 100 }, Comprosso_init, Comprosso_process },
     { "Squeezer", 1U, 7U, 0U, { "Threshold", "Ratio", "Output", "Attack", "Release", "Tone", "Blend" }, { 50, 50, 50, 50, 50, 50, 50 }, { 100, 100, 100, 100, 100, 100, 100 }, Squeezer_init, Squeezer_process },
     { "Affinity Boost", 2U, 4U, 0U, { "Gain", "Volume", "Bass", "Treble" }, { 50, 50, 50, 50 }, { 100, 100, 100, 100 }, Affinity_Boost_init, Affinity_Boost_process },
@@ -390,9 +396,10 @@ static const EmuEffectDesc_t k_block_0_effects[63] = {
     { "Poly Whammy", 279U, 7U, 1U, { "Position", "Shift", "Heel", "Detune", "Mix", "Tone", "Level" }, { 100, 36, 24, 50, 100, 65, 50 }, { 100, 49, 48, 100, 100, 100, 100 }, emu_poly_whammy_fx1_init, emu_poly_whammy_fx1_process },
     { "Native OD", 512U, 3U, 0U, { "Gain", "Tone", "Volume" }, { 45, 55, 65 }, { 100, 100, 100 }, emu_bypass_init, emu_bypass_process },
     { "Stone Pha", 513U, 3U, 1U, { "Rate", "Color", "Blend" }, { 50, 0, 100 }, { 100, 1, 100 }, emu_stone_pha_fx1_init, emu_stone_pha_fx1_process },
+    { "Barber Pha", 514U, 5U, 1U, { "Rate", "Regen", "Mode", "Blend", "Sync" }, { 25, 55, 0, 100, 0 }, { 100, 100, 2, 100, 1 }, emu_barber_pha_fx1_init, emu_barber_pha_fx1_process },
 };
 
-static const EmuEffectDesc_t k_block_1_effects[63] = {
+static const EmuEffectDesc_t k_block_1_effects[64] = {
     { "Green Drive", 0U, 3U, 0U, { "Gain", "Tone", "Volume" }, { 50, 80, 50 }, { 100, 100, 100 }, Green_Drive_init, Green_Drive_process },
     { "Super Drive", 1U, 3U, 0U, { "Gain", "Tone", "Volume" }, { 50, 70, 50 }, { 100, 100, 100 }, Super_Drive_init, Super_Drive_process },
     { "Screamood", 2U, 5U, 0U, { "Gain", "Tone", "Volume", "Fat", "Air" }, { 40, 80, 50, 0, 1 }, { 100, 100, 100, 1, 1 }, Screamood_init, Screamood_process },
@@ -456,6 +463,7 @@ static const EmuEffectDesc_t k_block_1_effects[63] = {
     { "Poly Whammy", 263U, 7U, 1U, { "Position", "Shift", "Heel", "Detune", "Mix", "Tone", "Level" }, { 100, 36, 24, 50, 100, 65, 50 }, { 100, 49, 48, 100, 100, 100, 100 }, emu_poly_whammy_fx2_init, emu_poly_whammy_fx2_process },
     { "Native OD", 512U, 3U, 0U, { "Gain", "Tone", "Volume" }, { 45, 55, 65 }, { 100, 100, 100 }, emu_bypass_init, emu_bypass_process },
     { "Stone Pha", 513U, 3U, 1U, { "Rate", "Color", "Blend" }, { 50, 0, 100 }, { 100, 1, 100 }, emu_stone_pha_fx2_init, emu_stone_pha_fx2_process },
+    { "Barber Pha", 514U, 5U, 1U, { "Rate", "Regen", "Mode", "Blend", "Sync" }, { 25, 55, 0, 100, 0 }, { 100, 100, 2, 100, 1 }, emu_barber_pha_fx2_init, emu_barber_pha_fx2_process },
 };
 
 static const EmuEffectDesc_t k_block_2_effects[68] = {
@@ -619,7 +627,7 @@ static const EmuEffectDesc_t k_block_5_effects[8] = {
     { "Native PEQ", 512U, 5U, 0U, { "Low 100Hz", "LoMid 400", "HiMid 1.6k", "Hi 4.8kHz", "Level" }, { 50, 50, 50, 50, 50 }, { 100, 100, 100, 100, 100 }, emu_bypass_init, emu_bypass_process },
 };
 
-static const EmuEffectDesc_t k_block_6_effects[32] = {
+static const EmuEffectDesc_t k_block_6_effects[33] = {
     { "Aozora Chorus", 0U, 4U, 0U, { "Depth", "Rate", "Tone", "Sync" }, { 70, 20, 50, 0 }, { 100, 100, 100, 1 }, Aozora_Chorus_init, Aozora_Chorus_process },
     { "Grand Choruium", 1U, 4U, 0U, { "Depth", "Rate", "E. Level", "Sync" }, { 70, 10, 60, 0 }, { 100, 100, 100, 1 }, Grand_Choruium_init, Grand_Choruium_process },
     { "Liquid C", 2U, 1U, 0U, { "Mode" }, { 0 }, { 3 }, Liquid_C_init, Liquid_C_process },
@@ -652,6 +660,7 @@ static const EmuEffectDesc_t k_block_6_effects[32] = {
     { "Classic PS", 76U, 4U, 0U, { "Range", "Position", "Mix", "Level" }, { 2, 0, 100, 100 }, { 5, 100, 100, 100 }, Classic_PS_init, Classic_PS_process },
     { "Stone Pha", 17U, 3U, 1U, { "Rate", "Color", "Blend" }, { 50, 0, 100 }, { 100, 1, 100 }, emu_stone_pha_init, emu_stone_pha_process },
     { "Poly Whammy", 18U, 7U, 1U, { "Position", "Shift", "Heel", "Detune", "Mix", "Tone", "Level" }, { 100, 36, 24, 50, 100, 65, 50 }, { 100, 49, 48, 100, 100, 100, 100 }, emu_poly_whammy_fx3_init, emu_poly_whammy_fx3_process },
+    { "Barber Pha", 19U, 5U, 1U, { "Rate", "Regen", "Mode", "Blend", "Sync" }, { 25, 55, 0, 100, 0 }, { 100, 100, 2, 100, 1 }, emu_barber_pha_fx3_init, emu_barber_pha_fx3_process },
 };
 
 static const EmuEffectDesc_t k_block_7_effects[18] = {
@@ -700,7 +709,7 @@ const EmuEffectDesc_t *const g_emu_block_effects[EMU_NUM_BLOCKS] = {
 };
 
 const uint16_t g_emu_block_effect_counts[EMU_NUM_BLOCKS] = {
-    63U, 63U, 68U, 3U, 70U, 8U, 32U, 18U, 13U
+    64U, 64U, 68U, 3U, 70U, 8U, 33U, 18U, 13U
 };
 
 uint16_t emu_decode_algor_id(uint8_t block, uint16_t pc_encode)

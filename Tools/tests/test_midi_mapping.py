@@ -63,13 +63,13 @@ int main(void) {
     assert(MidiScalePitchBend14ToParam(0x00, 0x40, 10, 10) == 10);
 
     /* 4. Block effect counts */
-    assert(MidiGetBlockEffectCount(0) == 63);  /* FX1 (55 + 5 clone + Poly Whammy + Native OD + Stone Pha) */
-    assert(MidiGetBlockEffectCount(1) == 63);  /* FX2 (55 + 5 clone + Poly Whammy + Native OD + Stone Pha) */
+    assert(MidiGetBlockEffectCount(0) == 64);  /* FX1 (55 + 5 clone + Poly Whammy + Native OD + Stone Pha + Barber Pha) */
+    assert(MidiGetBlockEffectCount(1) == 64);  /* FX2 (55 + 5 clone + Poly Whammy + Native OD + Stone Pha + Barber Pha) */
     assert(MidiGetBlockEffectCount(2) == 68);  /* AMP (55 built-in + 5 clone + 8 NAM A2 Lite) */
     assert(MidiGetBlockEffectCount(3) == 2);   /* NR */
     assert(MidiGetBlockEffectCount(4) == 70);  /* CAB */
     assert(MidiGetBlockEffectCount(5) == 7);   /* EQ */
-    assert(MidiGetBlockEffectCount(6) == 32);  /* FX3 (30 + Stone Pha + Poly Whammy) */
+    assert(MidiGetBlockEffectCount(6) == 33);  /* FX3 (30 + Stone Pha + Poly Whammy + Barber Pha) */
     assert(MidiGetBlockEffectCount(7) == 17);  /* DLY */
     assert(MidiGetBlockEffectCount(8) == 11);  /* REVB */
     assert(MidiGetBlockEffectCount(9) == 0);   /* Out of range */

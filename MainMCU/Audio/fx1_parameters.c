@@ -4,6 +4,7 @@
  */
 
 #include "fx1_parameters.h"
+#include "Custom/barber_pha.h"
 
 const uint8_t * const FX1_Comprosso_Name[] = {
 (uint8_t*)"Sustain",(uint8_t*)"Output"
@@ -197,6 +198,9 @@ const uint8_t * const FX1_Native_OD_Name[] = {
 const uint8_t * const FX1_Stone_Pha_Name[] = {
 (uint8_t*)"Rate",(uint8_t*)"Color",(uint8_t*)"Blend"
 };
+const uint8_t * const FX1_Barber_Pha_Name[] = {
+(uint8_t*)"Rate",(uint8_t*)"Regen",(uint8_t*)"Mode",(uint8_t*)"Blend",(uint8_t*)"Sync"
+};
 const uint8_t *const *const FX1_AlgorParaName[FX1_ALGOR_AMOUNT] = {
 	FX1_Comprosso_Name,
 	FX1_Squeezer_Name,
@@ -261,6 +265,7 @@ const uint8_t *const *const FX1_AlgorParaName[FX1_ALGOR_AMOUNT] = {
 	FX1_Poly_Whammy_Name,
 	FX1_Native_OD_Name,
 	FX1_Stone_Pha_Name,
+	FX1_Barber_Pha_Name,
 };
 
 #define FX1_GET_PARA_NUM(x)	(sizeof((x))/sizeof((x)[0]))
@@ -331,6 +336,7 @@ const uint8_t FX1_AlgorParaNum[FX1_ALGOR_AMOUNT] = {
 	FX1_GET_PARA_NUM(FX1_Poly_Whammy_Name),
 	FX1_GET_PARA_NUM(FX1_Native_OD_Name),
 	FX1_GET_PARA_NUM(FX1_Stone_Pha_Name),
+	FX1_GET_PARA_NUM(FX1_Barber_Pha_Name),
 };
 
 const uint8_t *GetParaNameFX1(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
@@ -381,6 +387,8 @@ static uint16_t Fx1_GetSync(uint16_t temp)
 			return (uint16_t)(3-1);
 		case ((((uint16_t)FX1_TYPE_Custom_Trem)<<8) | ((uint16_t)(2-1))):
 			return (uint16_t)(7-1);
+		case ((((uint16_t)FX1_TYPE_Barber_Pha)<<8) | ((uint16_t)(1-1))):
+			return (uint16_t)(5-1);
 		default:
 			return 0;
 	}
@@ -414,6 +422,7 @@ uint8_t *GetParaValDisplayFX1(uint16_t algorType, uint16_t algor, uint8_t ParaNu
 		case ((((uint16_t)(FX1_TYPE_Revolver))<<8) | ((uint16_t)(5-1))):
 		case ((((uint16_t)(FX1_TYPE_Helicopter))<<8) | ((uint16_t)(3-1))):
 		case ((((uint16_t)(FX1_TYPE_Custom_Trem))<<8) | ((uint16_t)(7-1))):
+		case ((((uint16_t)(FX1_TYPE_Barber_Pha))<<8) | ((uint16_t)(5-1))):
 			StrCopy(paraNameFX1, get_argument_name(0, val));
 			break;
 		case ((((uint16_t)(FX1_TYPE_Crier))<<8) | ((uint16_t)(2-1))):
@@ -507,6 +516,23 @@ uint8_t *GetParaValDisplayFX1(uint16_t algorType, uint16_t algor, uint8_t ParaNu
 			else
 				StrCopy(paraNameFX1, (uint8_t*)"NULL");
 			break;
+		case ((((uint16_t)(FX1_TYPE_Barber_Pha))<<8) | ((uint16_t)(1-1))):
+			GetPara(algorType, algor, Fx1_GetSync(Flag), &para);
+			if(para == 1)
+				StrCopy(paraNameFX1, (uint8_t*)Subdivision[((val>10)?10:val)]);
+			else
+				barber_pha_format_rate_hz(val, paraNameFX1);
+			break;
+		case ((((uint16_t)(FX1_TYPE_Barber_Pha))<<8) | ((uint16_t)(3-1))):
+			if(val == 0)
+				StrCopy(paraNameFX1, (uint8_t*)"Dual");
+			else if(val == 1)
+				StrCopy(paraNameFX1, (uint8_t*)"Up");
+			else if(val == 2)
+				StrCopy(paraNameFX1, (uint8_t*)"Down");
+			else
+				StrCopy(paraNameFX1, (uint8_t*)"NULL");
+			break;
 		default:
 			ValToStr6(val, paraNameFX1);
 	}
@@ -548,11 +574,13 @@ uint32_t GetParaMaxValFX1(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
 		case ((((uint16_t)(FX1_TYPE_Helicopter))<<8) | ((uint16_t)(3-1))):
 		case ((((uint16_t)(FX1_TYPE_Custom_Trem))<<8) | ((uint16_t)(7-1))):
 		case ((((uint16_t)(FX1_TYPE_Stone_Pha))<<8) | ((uint16_t)(2-1))):
+		case ((((uint16_t)(FX1_TYPE_Barber_Pha))<<8) | ((uint16_t)(5-1))):
 			MaxVal = 1;
 			break;
 		case ((((uint16_t)(FX1_TYPE_Solid_Steel))<<8) | ((uint16_t)(4-1))):
 		case ((((uint16_t)(FX1_TYPE_Sweller))<<8) | ((uint16_t)(2-1))):
 		case ((((uint16_t)(FX1_TYPE_Magic_T))<<8) | ((uint16_t)(5-1))):
+		case ((((uint16_t)(FX1_TYPE_Barber_Pha))<<8) | ((uint16_t)(3-1))):
 			MaxVal = 2;
 			break;
 		case ((((uint16_t)(FX1_TYPE_AC_Sim))<<8) | ((uint16_t)(4-1))):
@@ -592,6 +620,7 @@ uint32_t GetParaMaxValFX1(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
 		case ((((uint16_t)(FX1_TYPE_Revolver))<<8) | ((uint16_t)(2-1))):
 		case ((((uint16_t)(FX1_TYPE_Helicopter))<<8) | ((uint16_t)(2-1))):
 		case ((((uint16_t)(FX1_TYPE_Custom_Trem))<<8) | ((uint16_t)(2-1))):
+		case ((((uint16_t)(FX1_TYPE_Barber_Pha))<<8) | ((uint16_t)(1-1))):
 			GetPara(algorType, algor, Fx1_GetSync(Flag), &para);
 			if(para == 0)
 				MaxVal = 100;
@@ -721,6 +750,10 @@ const uint8_t *GetAlgorNameFX1(uint16_t algorType, uint16_t algor)
 		else if(algor == FX1_TYPE_Stone_Pha)
 		{
 			return (const uint8_t *)"Stone Pha";
+		}
+		else if(algor == FX1_TYPE_Barber_Pha)
+		{
+			return (const uint8_t *)"Barber Pha";
 		}
 		else
 		{

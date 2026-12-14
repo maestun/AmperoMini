@@ -5,6 +5,7 @@
 #   make               Build MainDSP and MainMCU firmware images
 #   make dsp           Build MainDSP only
 #   make mcu           Build MainMCU only
+#   make splash        Regenerate MainMCU/GUI/Assets/Images/Power_ON.c from Assets/Power_ON.gif
 #   make pack          Build both images and create USB upgrade package in Tools/Output/
 #   make clean         Remove all GCC build outputs
 #   make check-tools   Verify required open-source tools are installed
@@ -107,7 +108,10 @@ DSP_BIN_SDRAM := $(DSP_OBJ_OUT)/VOIDEO_MEMORY_SDRAM_Name_0x800000000
 MCU_BIN_ROM   := $(MCU_OBJ_OUT)/VECTOR_ROM_MP_0x00000000
 MCU_BIN_SDRAM := $(MCU_OBJ_OUT)/VOIDEO_MEMORY_SDRAM_Name_0x800000000
 
-.PHONY: all dsp mcu pack clean test check-tools
+MCU_SPLASH_GIF := Assets/Power_ON.gif
+MCU_SPLASH_C   := MainMCU/GUI/Assets/Images/Power_ON.c
+
+.PHONY: all dsp mcu splash pack clean test check-tools
 
 all: dsp mcu
 
@@ -127,7 +131,7 @@ check-tools:
 	@$(CC) --version | head -n 1
 
 # Generate manifests from .uvprojx when not cleaning
-ifeq (,$(filter clean check-tools,$(MAKECMDGOALS)))
+ifeq (,$(filter clean check-tools splash,$(MAKECMDGOALS)))
 $(shell $(PYTHON) Tools/uvprojx_to_mk.py MainDSP/Project/MainDSP.uvprojx --prefix DSP --obj-dir $(DSP_BUILD_DIR)/obj --output $(DSP_MANIFEST))
 $(shell $(PYTHON) Tools/uvprojx_to_mk.py MainMCU/Project/MainMCU.uvprojx --prefix MCU --obj-dir $(MCU_BUILD_DIR)/obj --output $(MCU_MANIFEST))
 -include $(DSP_MANIFEST)
@@ -160,6 +164,7 @@ $(DSP_LD): $(DSP_LD_TMPL) MainDSP/Project/Memory/memory_layout.h
 
 # Compile hot DSP kernels with -O3 + hardware FP math (overrides -Os from COMMON_CFLAGS)
 $(DSP_BUILD_DIR)/obj/Components/Effects/Custom/poly_whammy.o: COMMON_CFLAGS += -O3 -fno-math-errno -fno-trapping-math
+$(DSP_BUILD_DIR)/obj/Components/Effects/Custom/barber_pha.o: COMMON_CFLAGS += -O3 -fno-math-errno -fno-trapping-math
 
 $(DSP_BUILD_DIR)/obj/%.o: %.c
 	@mkdir -p $(dir $@)
@@ -205,6 +210,11 @@ $(DSP_BIN_SDRAM): $(DSP_ELF)
 # =============================================================================
 # MainMCU targets
 # =============================================================================
+splash: $(MCU_SPLASH_C)
+
+$(MCU_SPLASH_C): $(MCU_SPLASH_GIF) Tools/splash_tool.py
+	$(PYTHON) Tools/splash_tool.py build $< --pad-black -o $@
+
 mcu: check-tools $(MCU_BIN_ROM) $(MCU_BIN_SDRAM)
 	@echo "=== MainMCU built successfully ==="
 	@ls -lh $(MCU_BIN_ROM) $(MCU_BIN_SDRAM)

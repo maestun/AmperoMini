@@ -5,7 +5,8 @@
 
 #include "power_on_screen.h"
 
-extern const unsigned char _acPower_ON[608827UL + 1];
+extern const unsigned char _acPower_ON[];
+extern const U32           _acPower_ON_size;
 
 GUI_GIF_IMAGE_INFO ImageInfo = { 0 };
 GUI_GIF_INFO       GifInfo = { 0 };
@@ -16,7 +17,7 @@ int FrameCun = 0;
 
 void GIF_Init(void)
 {
-	GUI_GIF_GetInfo((char *)_acPower_ON, sizeof(_acPower_ON), &GifInfo);
+	GUI_GIF_GetInfo((char *)_acPower_ON, _acPower_ON_size, &GifInfo);
 	XPos = (800 - GifInfo.xSize)/2;
 	YPos = (480 - GifInfo.ySize)/2;
 }
@@ -33,13 +34,13 @@ void GIF_Frame(void)
 { 
 	if (FrameCun < GifInfo.NumImages)
 	{
-		GUI_GIF_DrawSub((char *)_acPower_ON, sizeof(_acPower_ON), XPos, YPos, FrameCun);
+		GUI_GIF_DrawSub((char *)_acPower_ON, _acPower_ON_size, XPos, YPos, FrameCun);
 		if (FrameCun == 0)
 		{
 			DrawCustomSplashLabel();
 		}
 
-		GUI_GIF_GetImageInfo((char *)_acPower_ON, sizeof(_acPower_ON), &ImageInfo, FrameCun);
+		GUI_GIF_GetImageInfo((char *)_acPower_ON, _acPower_ON_size, &ImageInfo, FrameCun);
 		GUI_Delay(ImageInfo.Delay ? ImageInfo.Delay * 8 : 80);
 
 		FrameCun++;
