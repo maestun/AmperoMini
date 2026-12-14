@@ -181,11 +181,11 @@ static const GUI_WIDGET_CREATE_INFO _aDialogCreate1[] = {
 { PROGBAR_CreateIndirect, "", ID_PROGBAR_OUTLEFT ,  82, 121, 68, 8, 0, 0x0, 0 },
 { PROGBAR_CreateIndirect, "", ID_PROGBAR_OUTRIGHT,  82, 107, 68, 8, 0, 0x0, 0 },
 
-{ TEXT_CreateIndirect, "", ID_TEXT_PRSET	, 118, 158, 564, 112, 0, 0x0, 0  },
-{ BUTTON_CreateIndirect, "S1", ID_BUTTON_SNAP1, 126, 272, 132, 32, 0, 0x0, 0 },
-{ BUTTON_CreateIndirect, "S2", ID_BUTTON_SNAP2, 264, 272, 132, 32, 0, 0x0, 0 },
-{ BUTTON_CreateIndirect, "S3", ID_BUTTON_SNAP3, 402, 272, 132, 32, 0, 0x0, 0 },
-{ BUTTON_CreateIndirect, "S4", ID_BUTTON_SNAP4, 540, 272, 132, 32, 0, 0x0, 0 },
+{ TEXT_CreateIndirect, "", ID_TEXT_PRSET	, 118, 158, 564, 150, 0, 0x0, 0  },
+{ BUTTON_CreateIndirect, "S1", ID_BUTTON_SNAP1, 20,  370, 180, 100, 0, 0x0, 0 },
+{ BUTTON_CreateIndirect, "S2", ID_BUTTON_SNAP2, 213, 370, 180, 100, 0, 0x0, 0 },
+{ BUTTON_CreateIndirect, "S3", ID_BUTTON_SNAP3, 407, 370, 180, 100, 0, 0x0, 0 },
+{ BUTTON_CreateIndirect, "S4", ID_BUTTON_SNAP4, 600, 370, 180, 100, 0, 0x0, 0 },
 { SLIDER_CreateIndirect, "", ID_SLIDER_PRSET, 118, 308, 564, 52, 0, 0x0, 18  },
 
 { SWIPELIST_CreateIndirect, "", ID_SWIPELIST_0, 24, 93, 263+100, 270, 0, 0x0, 0 },
@@ -210,6 +210,12 @@ uint32_t TouchHoldTime = 0;
 uint8_t TouchKnobFlag = 0;
 static uint8_t LongTapMsgFlag = 0;
 
+/* Hold-on-patch-number peek mode: 0 = Scene buttons (S1..S4) at bottom, 1 = Quick Settings */
+#define PRESET_HOLD_QUICK_MS  80U
+static uint8_t  s_quick_peek_active = 0U;
+static uint8_t  s_preset_pressing   = 0U;
+static uint32_t s_preset_press_time = 0U;
+
 uint8_t  TouchUserFunc(GUI_PID_STATE * pState)
 {
 	uint8_t i;
@@ -222,6 +228,22 @@ uint8_t  TouchUserFunc(GUI_PID_STATE * pState)
 	uint8_t send_msg = 0xff;
     static uint8_t SliderEnableFlag = 1;
     WM_HWIN hItem;
+
+	if (!s_quick_peek_active)
+	{
+		if (SliderEnableFlag == 0)
+		{
+			hItem = WM_GetDialogItem(hWinNormalWorking, ID_SLIDER_PRSET);
+			WM_EnableWindow(hItem);
+			SliderEnableFlag = 1;
+		}
+		konb_id = 0xff;
+		konb_id_pre = 0xff;
+		konb_state = 0;
+		LongTapMsgFlag = 0;
+		TouchKnobFlag = 0;
+		return 0;
+	}
 
 	if(konb_state != 4)
 	{
@@ -809,6 +831,54 @@ void DataChangeFunc(uint8_t DataIndex,uint8_t Flag)
 	}
 }
 
+static int _DrawSkinFlex_SNAPBTN(const WIDGET_ITEM_DRAW_INFO * pDrawItemInfo)
+{
+	switch (pDrawItemInfo->Cmd)
+	{
+	case WIDGET_ITEM_DRAW_BACKGROUND:
+	{
+		uint8_t is_active = (BUTTON_GetBkColor(pDrawItemInfo->hWin, BUTTON_CI_UNPRESSED)
+		                     == SetUserColor(COLOR_BTN2_PRESSED)) ? 1U : 0U;
+		uint8_t is_pressed = BUTTON_IsPressed(pDrawItemInfo->hWin) ? 1U : 0U;
+		GUI_SetColor(SetUserColor(COLOR_BK));
+		GUI_FillRect(pDrawItemInfo->x0, pDrawItemInfo->y0, pDrawItemInfo->x1, pDrawItemInfo->y1);
+		GUI_SetColor((is_pressed || is_active)
+		             ? SetUserColor(COLOR_BTN2_PRESSED)
+		             : SetUserColor(COLOR_PRSET_SLIDER_BKCOLOR));
+		GUI_FillRoundedRect(pDrawItemInfo->x0 + 1, pDrawItemInfo->y0 + 1,
+		                    pDrawItemInfo->x1 - 1, pDrawItemInfo->y1 - 1, 5);
+		GUI_SetPenSize(2);
+		GUI_SetColor((is_pressed || is_active)
+		             ? SetUserColor(COLOR_SEL_LINE)
+		             : SetUserColor(COLOR_MAIN_LINE));
+		GUI_DrawRoundedRect(pDrawItemInfo->x0 + 1, pDrawItemInfo->y0 + 1,
+		                    pDrawItemInfo->x1 - 1, pDrawItemInfo->y1 - 1, 5);
+		break;
+	}
+	case WIDGET_ITEM_DRAW_TEXT:
+	{
+		char acBuffer[16];
+		GUI_RECT Rect;
+		uint8_t is_active = (BUTTON_GetBkColor(pDrawItemInfo->hWin, BUTTON_CI_UNPRESSED)
+		                     == SetUserColor(COLOR_BTN2_PRESSED)) ? 1U : 0U;
+		uint8_t is_pressed = BUTTON_IsPressed(pDrawItemInfo->hWin) ? 1U : 0U;
+		BUTTON_GetText(pDrawItemInfo->hWin, acBuffer, sizeof(acBuffer));
+		GUI_SetFont(BUTTON_GetFont(pDrawItemInfo->hWin));
+		GUI_SetTextMode(GUI_TM_TRANS);
+		GUI_SetColor((is_pressed || is_active) ? GUI_WHITE : SetUserColor(COLOR_TEXT_LIGHT));
+		Rect.x0 = pDrawItemInfo->x0;
+		Rect.y0 = pDrawItemInfo->y0;
+		Rect.x1 = pDrawItemInfo->x1;
+		Rect.y1 = pDrawItemInfo->y1;
+		GUI_DispStringInRect(acBuffer, &Rect, GUI_TA_HCENTER | GUI_TA_VCENTER);
+		break;
+	}
+	default:
+		return BUTTON_DrawSkinFlex(pDrawItemInfo);
+	}
+	return 0;
+}
+
 static uint8_t s_last_drawn_snap = 0xFFU;
 
 static void UpdateSnapshotPills(WM_HWIN hWin, uint8_t force)
@@ -826,9 +896,9 @@ static void UpdateSnapshotPills(WM_HWIN hWin, uint8_t force)
 	for (i = 0U; i < 4U; i++)
 	{
 		WM_HWIN hBtn = WM_GetDialogItem(hWin, snap_ids[i]);
-		BUTTON_SetFont(hBtn, &GUI_Fontmp100ENCNRegular30);
+		BUTTON_SetFont(hBtn, &GUI_FontExo2Bold42);
 		BUTTON_SetText(hBtn, snap_labels[i]);
-		BUTTON_SetSkin(hBtn, _DrawSkinFlex_BTN);
+		BUTTON_SetSkin(hBtn, _DrawSkinFlex_SNAPBTN);
 		if (i == active)
 		{
 			BUTTON_SetBkColor(hBtn, BUTTON_CI_UNPRESSED, SetUserColor(COLOR_BTN2_PRESSED));
@@ -841,7 +911,45 @@ static void UpdateSnapshotPills(WM_HWIN hWin, uint8_t force)
 			BUTTON_SetBkColor(hBtn, BUTTON_CI_PRESSED, SetUserColor(COLOR_BTN2_PRESSED));
 			BUTTON_SetTextColor(hBtn, 0, SetUserColor(COLOR_TEXT_LIGHT));
 		}
+		WM_InvalidateWindow(hBtn);
 	}
+}
+
+static void SetBottomBarQuickMode(WM_HWIN hWin, uint8_t show_quick)
+{
+	static const int snap_ids[4] = {ID_BUTTON_SNAP1, ID_BUTTON_SNAP2, ID_BUTTON_SNAP3, ID_BUTTON_SNAP4};
+	static const GUI_RECT bottom_rect = {18, 366, 782, 474};
+	uint8_t i;
+
+	s_quick_peek_active = show_quick ? 1U : 0U;
+
+	if (s_quick_peek_active)
+	{
+		for (i = 0U; i < 4U; i++)
+		{
+			WM_HideWindow(WM_GetDialogItem(hWin, snap_ids[i]));
+		}
+		for (i = 0U; i < 3U; i++)
+		{
+			WM_ShowWindow(WM_GetDialogItem(hWin, ID_TEXT_4 + i));
+			WM_ShowWindow(WM_GetDialogItem(hWin, ID_PROGBAR_0 + i));
+		}
+	}
+	else
+	{
+		ListBox_index = 0;
+		for (i = 0U; i < 3U; i++)
+		{
+			WM_HideWindow(WM_GetDialogItem(hWin, ID_TEXT_4 + i));
+			WM_HideWindow(WM_GetDialogItem(hWin, ID_PROGBAR_0 + i));
+		}
+		for (i = 0U; i < 4U; i++)
+		{
+			WM_ShowWindow(WM_GetDialogItem(hWin, snap_ids[i]));
+		}
+	}
+
+	WM_InvalidateRect(hWin, &bottom_rect);
 }
 
 static void _cbDialog1(WM_MESSAGE * pMsg)
@@ -945,12 +1053,14 @@ static void _cbDialog1(WM_MESSAGE * pMsg)
 			TEXT_SetTextColor(hItem, SetUserColor(COLOR_TEXT_LIGHT));
 			TEXT_SetTextAlign(hItem, GUI_TA_HCENTER | GUI_TA_VCENTER);
 			KnobTextDisplayShow(pMsg->hWin,i);
+			WM_HideWindow(hItem);
 		}
 		for (i = 0; i < 3; i++)
 		{
 			hItem = WM_GetDialogItem(pMsg->hWin, ID_PROGBAR_0 + i);
 			PROGBAR_SetFont(hItem, &GUI_Fontmp100ENCNRegular34);
 			PROGBAR_SetText(hItem, " ");
+			WM_HideWindow(hItem);
 		}
 
 		for (i = 0; i < 3; i++)
@@ -1117,9 +1227,12 @@ static void _cbDialog1(WM_MESSAGE * pMsg)
 		GUI_DrawLine(Line1XY[1][0], Line1XY[1][1], Line1XY[1][2], Line1XY[1][3]);
 		GUI_DrawLine(Line1XY[2][0], Line1XY[2][1], Line1XY[2][2], Line1XY[2][3]);
 
-		for (int i = 2; i < 5; i++)
+		if (s_quick_peek_active)
 		{
-			GUI_DrawRoundedRect(FocusRectXY[i][0], FocusRectXY[i][1], FocusRectXY[i][2], FocusRectXY[i][3], 3);
+			for (int i = 2; i < 5; i++)
+			{
+				GUI_DrawRoundedRect(FocusRectXY[i][0], FocusRectXY[i][1], FocusRectXY[i][2], FocusRectXY[i][3], 3);
+			}
 		}
 		GUI_DrawRoundedRect(FocusRectXY[0][0], FocusRectXY[0][1], FocusRectXY[0][2], FocusRectXY[0][3], 3);
 		break;
@@ -1610,6 +1723,38 @@ void NormalWorking1ms(void)
 
 	GetNameNumSel(&NameNumSel);	
 	WM_SelectWindow(hWinNormalWorking);
+
+	/* Holding down on the big patch-number widget (ID_TEXT_PRSET: 118..682, 158..308)
+	 * reveals the 3 Quick Settings widgets; releasing restores the 4 Scene buttons. */
+	{
+		uint8_t on_preset_num = ((State.Pressed != 0) &&
+		                         (SliderClickFlag == 0) &&
+		                         (ListBox_index == 0) &&
+		                         (NormalWorkDisplayCnt == 0) &&
+		                         (State.x >= 118) && (State.x <= 682) &&
+		                         (State.y >= 158) && (State.y <= 308)) ? 1U : 0U;
+		if (on_preset_num)
+		{
+			if (!s_preset_pressing)
+			{
+				s_preset_pressing = 1U;
+				s_preset_press_time = GetSysTime();
+			}
+			else if (!s_quick_peek_active && ((GetSysTime() - s_preset_press_time) >= PRESET_HOLD_QUICK_MS))
+			{
+				SetBottomBarQuickMode(hWinNormalWorking, 1U);
+			}
+		}
+		else
+		{
+			s_preset_pressing = 0U;
+			if (s_quick_peek_active)
+			{
+				SetBottomBarQuickMode(hWinNormalWorking, 0U);
+			}
+		}
+	}
+
     if(SliderClickFlag == 0)
     {
 		if (is_SWIPELIST_scrolling == 0)
@@ -2034,6 +2179,10 @@ void NormalWorking1ms(void)
 void NormalWorkingInit(void)
 {
 	uint16_t SkinType;
+	s_quick_peek_active = 0U;
+	s_preset_pressing   = 0U;
+	s_last_drawn_snap   = 0xFFU;
+	State.Pressed       = 0;
 	GetSkin(&SkinType);
 	SetSkin(SkinType);
 	ChangeSkin(SkinType);
