@@ -158,6 +158,9 @@ $(DSP_LD): $(DSP_LD_TMPL) MainDSP/Project/Memory/memory_layout.h
 	@mkdir -p $(dir $@)
 	$(CC) -E -P -x c -IMainDSP/Project/Memory $< -o $@
 
+# Compile hot DSP kernels with -O3 + hardware FP math (overrides -Os from COMMON_CFLAGS)
+$(DSP_BUILD_DIR)/obj/Components/Effects/Custom/poly_whammy.o: COMMON_CFLAGS += -O3 -fno-math-errno -fno-trapping-math
+
 $(DSP_BUILD_DIR)/obj/%.o: %.c
 	@mkdir -p $(dir $@)
 	$(CC) $(COMMON_CFLAGS) $(DSP_DEFINES) $(DSP_INCLUDES) -c $< -o $@

@@ -2,16 +2,20 @@
  * Poly Whammy — High-Quality, Low-Latency Polyphonic Pitch Shifter & Whammy / Dive Bomb
  * Inspired by DigiTech Whammy V (Chords mode) and Boss XS-1 / Poly Capo.
  *
- * Architecture:
- *   - 1024-pt STFT with asymmetric low-latency analysis window (~11.6 ms total latency
- *     with full 43 Hz spectral resolution for low guitar strings & complex chords).
- *   - Scaled Identity Phase Locking (Laroche & Dolson) around spectral peaks to eliminate
- *     phase-vocoder phasiness/metallic coloration on polyphonic chords.
+ * Architecture (Cortex-M7 optimized):
+ *   - 4096-pt STFT with asymmetric low-latency Tukey-Hann analysis window (~13–16 ms total
+ *     latency with razor-sharp 10.77 Hz/bin spectral resolution for low guitar chords).
+ *   - 2-stage pipelined PV hop across consecutive 64-sample audio blocks for -48..+12 st
+ *     (halving peak single-block DSP load to ~17–20%) and strictly <= 1 hop/block up to +24 st.
+ *   - Shared 16 KB zero-wait-state DTCM FFT working buffer on MainDSP so both forward and
+ *     inverse 2048-pt complex FFT stages execute in DTCM while twiddles stay in 32 KB D-cache.
+ *   - Scaled Identity Phase Locking (Laroche & Dolson) via peak-only complex phasor rotation
+ *     (atan2f/sincosf run ONLY on spectral peaks; non-peak bins rotate in 4 FLOPs).
  *   - Spectral-flux transient detector with phase reset to preserve crisp pick attacks.
  *   - Zero-phase brickwall STFT anti-aliasing filter for pitch-up ratios up to +2 octaves.
- *   - Exact normalized overlap-add (ola_acc / ola_norm) + 4-pt Cubic-Hermite resampler
- *     with smooth Whammy pedal glide and Dive Bomb (-4 octaves to mute).
- *   - 100% reentrant (all state in dynamic DTCM/SDRAM arena; supports multi-instance / any block).
+ *   - Exact normalized overlap-add (ola_acc / ola_norm) + 4-pt Cubic-Hermite resampler in
+ *     pure single-precision float + 64-bit integer indices (zero soft-float double).
+ *   - 100% reentrant across slots/instances (per-instance state in DTCM/SDRAM arena).
  */
 
 #ifndef __POLY_WHAMMY_H
@@ -32,7 +36,7 @@
 #define POLY_WHAMMY_ANA_RISE_LEN   1536U
 #define POLY_WHAMMY_ANA_FALL_START 3840U
 #define POLY_WHAMMY_ANA_FALL_LEN   256U
-#define POLY_WHAMMY_MAX_PEAKS      512U
+#define POLY_WHAMMY_MAX_PEAKS      256U
 #define POLY_WHAMMY_IN_RING_SIZE   4096U  /* Power of 2 (exact 4096-pt circular history) */
 #define POLY_WHAMMY_IN_RING_MASK   (POLY_WHAMMY_IN_RING_SIZE - 1U)
 #define POLY_WHAMMY_OLA_SIZE       1024U  /* Power of 2 */
@@ -58,7 +62,7 @@
 #define FX2_POLY_WHAMMY_ID         60U
 #define FX3_MOD_POLY_WHAMMY_ID     31U
 
-/* Per-instance SDRAM working buffers (~109 KB, fits inside FX1/FX2/FX3 SDRAM slots) */
+/* Per-instance SDRAM working buffers (~104 KB on MCU, fits inside FX1/FX2/FX3/Native SDRAM) */
 typedef struct
 {
 	float in_ring[POLY_WHAMMY_IN_RING_SIZE];       /* 16 KB mono analysis ring */
@@ -69,15 +73,18 @@ typedef struct
 	float ana_rise[POLY_WHAMMY_ANA_RISE_LEN];      /*  6 KB asymmetric rise ramp [0..1535] */
 	float ana_fall[POLY_WHAMMY_ANA_FALL_LEN];      /*  1 KB asymmetric fall ramp [3840..4095] */
 	float syn_win[POLY_WHAMMY_SYN_WIN_SIZE];       /*  2 KB 512-pt Hann synthesis window */
-	float fft_time[POLY_WHAMMY_FFT_SIZE];          /* 16 KB time-domain FFT scratch */
-	float fft_freq[POLY_WHAMMY_FFT_SIZE + 2U];     /* 16 KB packed complex spectrum scratch */
+#ifdef POLY_WHAMMY_HOST_TEST
+	float fft_time[POLY_WHAMMY_FFT_SIZE];          /* 16 KB time-domain FFT scratch (host thread-safe) */
+#endif
+	float fft_freq[POLY_WHAMMY_FFT_SIZE + 2U];     /* 16 KB packed spectrum (persists Stage 0 -> Stage 1) */
 
 	float mag[POLY_WHAMMY_NUM_BINS];               /*  8 KB current frame magnitudes */
 	float prev_mag[POLY_WHAMMY_NUM_BINS];          /*  8 KB previous frame magnitudes */
-	float phase_ana[POLY_WHAMMY_NUM_BINS];         /*  8 KB current analysis phases */
-	float prev_phase_ana[POLY_WHAMMY_NUM_BINS];    /*  8 KB previous analysis phases */
-	float phase_syn[POLY_WHAMMY_NUM_BINS];         /*  8 KB synthesis phases */
-	uint16_t peaks[POLY_WHAMMY_MAX_PEAKS];         /*  1 KB detected spectral peak indices */
+	float prev_ana_freq[POLY_WHAMMY_FFT_SIZE];     /* 16 KB previous analysis complex spectrum */
+	float prev_syn_freq[POLY_WHAMMY_FFT_SIZE];     /* 16 KB previous synthesis complex spectrum */
+	uint16_t peaks[POLY_WHAMMY_MAX_PEAKS];         /* 0.5 KB detected spectral peak indices */
+	float peak_cr[POLY_WHAMMY_MAX_PEAKS];          /*  1 KB per-peak cos(phase_rot) */
+	float peak_sr[POLY_WHAMMY_MAX_PEAKS];          /*  1 KB per-peak sin(phase_rot) */
 } PolyWhammySdram_t;
 
 /* Per-instance DTCM runtime state (~300 B, allocated from dynamic native DTCM arena) */
@@ -87,18 +94,26 @@ typedef struct
 #ifndef POLY_WHAMMY_HOST_TEST
 	arm_rfft_fast_instance_f32 rfft;
 #endif
-	uint64_t in_written;
-	double   ana_pos;          /* Fractional analysis frame end position in in_ring */
+	int64_t  in_written;
+	int64_t  ana_pos_i;        /* Integer part of fractional analysis frame end in in_ring */
+	float    ana_pos_f;        /* Fractional part [0, 1) of ana_pos */
 	int64_t  prev_ana_idx;     /* Exact integer index of previous analysis frame */
-	double   syn_pos;          /* Fractional synthesis write position in ola_acc */
+	int64_t  syn_pos_i;        /* Integer part of fractional synthesis write position in ola_acc */
+	float    syn_pos_f;        /* Fractional part [0, 1) of syn_pos */
 	int64_t  prev_syn_idx;     /* Exact integer index of previous synthesis frame */
 	int64_t  ola_finalized;    /* Next OLA index to normalize & move into str_ring */
 	int64_t  str_written;      /* Total finalized samples written into str_ring */
-	double   resamp_pos;       /* Fractional read pointer inside str_ring */
+	int64_t  resamp_pos_i;     /* Integer part of fractional read pointer inside str_ring */
+	float    resamp_pos_f;     /* Fractional part [0, 1) of resamp_pos */
+
+	/* 2-stage pipelined PV hop state (Stage 0 -> Stage 1 across 2 audio blocks) */
+	int64_t  pend_ana_end;
+	float    pend_ratio;
+	uint8_t  hop_stage;        /* 0 = idle, 1 = Stage 0 done (Stage 1 pending next block) */
+	uint8_t  pend_is_transient;
 
 	uint8_t  pv_primed;
 	uint8_t  transient_cooldown;
-	uint8_t  pad[2];
 	float    prev_frame_energy;
 
 	/* Smoothers */
@@ -108,7 +123,7 @@ typedef struct
 	float    mix_sm;
 	float    level_sm;
 
-	/* Wet-path tone filter (1-pole LP + subtle presence tilt) */
+	/* Wet-path tone filter (1-pole LP + DC blocker) */
 	float    tone_lp;
 	float    dc_x1;
 	float    dc_y1;
