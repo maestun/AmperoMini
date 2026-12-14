@@ -364,6 +364,8 @@ static uint8_t  GlobalTouchUserFunc(const GUI_PID_STATE * pState)
 static uint16_t Gain_pre;
 static uint16_t GainIn_pre;
 static uint16_t GainOut_pre;
+static uint16_t MidiCh_pre;
+static uint16_t MidiClkSync_pre;
 static uint16_t NoCAB_Isolate_pre;
 static uint16_t FS_Fun_pre[16];
 static uint16_t RecSelectL_pre;
@@ -1214,6 +1216,24 @@ void GlobalWork1ms(void)
 			GlobalRedrawFlag = 1;
 			GlobalSecondPage = 1;
 		}
+		{
+			uint16_t midiCh = 0;
+			uint16_t clkSync = 1;
+			GetUSBMIDI_CH(&midiCh);
+			if (MidiCh_pre != midiCh)
+			{
+				MidiCh_pre = midiCh;
+				GlobalRedrawFlag = 1;
+				GlobalSecondPage = 1;
+			}
+			GetMidiClockSync(&clkSync);
+			if (MidiClkSync_pre != clkSync)
+			{
+				MidiClkSync_pre = clkSync;
+				GlobalRedrawFlag = 1;
+				GlobalSecondPage = 1;
+			}
+		}
 	}
 	if (GlobalMainSelIndex == EXP2FS_INDEX)
 	{
@@ -1700,6 +1720,8 @@ void GlobalWorkInit(void)
 	GetUSBAudioRecSelect(1, &RecSelectR_pre);
 	GetUSB_INGain(&GainIn_pre);
 	GetUSBOut_Gain(&GainOut_pre);
+	GetUSBMIDI_CH(&MidiCh_pre);
+	GetMidiClockSync(&MidiClkSync_pre);
 	GetEXP2ConnectType(&EXP2ConnectType_pre);
 	GetBankPreSeleFlag(&BankPreSele_pre);
 	GetNameNumSel(&NameNumSel_pre);
