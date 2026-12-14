@@ -1,0 +1,107 @@
+# Multiplatform Makefile for the Hotone Ampero Mini Desktop Emulator
+# Primary target: macOS (Apple Silicon & Intel via SDL3 + CoreAudio + CoreMIDI)
+# Also portable to Linux (SDL3 + PipeWire/ALSA) and Windows/MinGW (SDL3 + WASAPI)
+
+CC       ?= clang
+UNAME_S  := $(shell uname -s)
+
+SDL3_CFLAGS := $(shell pkg-config --cflags sdl3 2>/dev/null || echo -I/opt/homebrew/include)
+SDL3_LIBS   := $(shell pkg-config --libs sdl3 2>/dev/null || echo -L/opt/homebrew/lib -Wl,-rpath,/opt/homebrew/lib -lSDL3)
+
+CFLAGS   := -std=c99 -O2 -fPIC -Wall -Wextra \
+            -Wno-unused-parameter -Wno-unused-function -Wno-unused-variable -Wno-missing-field-initializers \
+            -DPOLY_WHAMMY_HOST_TEST \
+            -Isrc/host_compat -Isrc -I../MainDSP/Audio -I../Components/Effects \
+            -I../Components/Effects/Custom -I../Components/Effects/Custom/ZoomMS70-CDR \
+            $(SDL3_CFLAGS)
+
+LDFLAGS  := $(SDL3_LIBS) -lm
+ifeq ($(UNAME_S),Darwin)
+  LDFLAGS += -framework CoreMIDI -framework CoreFoundation
+endif
+
+BUILD_DIR := build
+TARGET    := ampero_mini_emu
+AU_BUNDLE := $(BUILD_DIR)/AmperoMini.component
+AU_BIN    := $(AU_BUNDLE)/Contents/MacOS/AmperoMini
+
+-include generated_sources.mk
+
+DSP_CORE_SRCS := \
+	src/emu_dsp.c \
+	src/emu_cab_ir.c \
+	src/generated_dsp_registry.c \
+	../MainDSP/Audio/global.c \
+	../MainDSP/Audio/GlobalEQ.c \
+	../Components/Effects/Custom/poly_whammy.c \
+	../Components/Effects/Custom/ZoomMS70-CDR/stone_pha.c
+
+APP_ONLY_SRCS := \
+	src/main.c \
+	src/emu_audio.c \
+	src/emu_ui.c
+
+ALL_DSP_SRCS := $(DSP_CORE_SRCS) $(DECOMPILED_SRCS)
+DSP_OBJS     := $(patsubst %.c,$(BUILD_DIR)/%.o,$(subst ../,up/,$(ALL_DSP_SRCS)))
+APP_OBJS     := $(patsubst %.c,$(BUILD_DIR)/%.o,$(subst ../,up/,$(APP_ONLY_SRCS)))
+
+AU_CFLAGS := -O2 -fPIC -Wall -Wextra \
+             -Wno-unused-parameter -Wno-unused-function -Wno-unused-variable -Wno-missing-field-initializers \
+             -DPOLY_WHAMMY_HOST_TEST \
+             -Isrc/host_compat -Isrc -Iplugin -I../MainDSP/Audio -I../Components/Effects \
+             -I../Components/Effects/Custom -I../Components/Effects/Custom/ZoomMS70-CDR
+AU_LDFLAGS := -bundle -lm -framework AudioToolbox -framework AudioUnit -framework CoreAudio -framework CoreFoundation -framework Cocoa
+
+.PHONY: all au install-au clean regenerate test run
+
+all: generated_sources.mk $(TARGET)
+
+generated_sources.mk src/generated_dsp_registry.c src/generated_dsp_registry.h: tools/gen_dsp_registry.py
+	python3 tools/gen_dsp_registry.py
+
+$(TARGET): $(DSP_OBJS) $(APP_OBJS)
+	$(CC) $(DSP_OBJS) $(APP_OBJS) $(LDFLAGS) -o $@
+	@echo "=== Built $@ (macOS/Multiplatform Ampero Mini Emulator) ==="
+
+$(BUILD_DIR)/plugin/ampero_au.o: plugin/ampero_au.c plugin/ampero_au_shared.h
+	@mkdir -p $(dir $@)
+	$(CC) -std=c99 $(AU_CFLAGS) -c $< -o $@
+
+$(BUILD_DIR)/plugin/ampero_au_ui.o: plugin/ampero_au_ui.m plugin/ampero_au_shared.h
+	@mkdir -p $(dir $@)
+	$(CC) -fobjc-arc $(AU_CFLAGS) -c $< -o $@
+
+au: generated_sources.mk $(AU_BUNDLE)
+
+$(AU_BUNDLE): $(DSP_OBJS) $(BUILD_DIR)/plugin/ampero_au.o $(BUILD_DIR)/plugin/ampero_au_ui.o plugin/Info.plist
+	@mkdir -p $(AU_BUNDLE)/Contents/MacOS $(AU_BUNDLE)/Contents/Resources/Tools/Bin
+	$(CC) $(DSP_OBJS) $(BUILD_DIR)/plugin/ampero_au.o $(BUILD_DIR)/plugin/ampero_au_ui.o $(AU_LDFLAGS) -o $(AU_BIN)
+	cp plugin/Info.plist $(AU_BUNDLE)/Contents/Info.plist
+	@if [ -f ../Tools/Bin/SysWavIR.bin ]; then cp ../Tools/Bin/SysWavIR.bin $(AU_BUNDLE)/Contents/Resources/Tools/Bin/; fi
+	@if [ -f ../Tools/Bin/SysBank.bin ]; then cp ../Tools/Bin/SysBank.bin $(AU_BUNDLE)/Contents/Resources/Tools/Bin/; fi
+	codesign --force --deep --sign - $(AU_BUNDLE)
+	@echo "=== Built Audio Unit plugin: $(AU_BUNDLE) ==="
+
+install-au: au
+	@mkdir -p "$$HOME/Library/Audio/Plug-Ins/Components"
+	rm -rf "$$HOME/Library/Audio/Plug-Ins/Components/AmperoMini.component"
+	cp -R $(AU_BUNDLE) "$$HOME/Library/Audio/Plug-Ins/Components/AmperoMini.component"
+	@echo "=== Installed to ~/Library/Audio/Plug-Ins/Components/AmperoMini.component ==="
+	@echo "Tip: Run 'killall -9 AudioComponentRegistrar' if GarageBand does not pick it up immediately."
+
+$(BUILD_DIR)/up/%.o: ../%.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD_DIR)/%.o: %.c
+	@mkdir -p $(dir $@)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+test: $(TARGET)
+	./$(TARGET) --self-test
+
+run: $(TARGET)
+	./$(TARGET)
+
+clean:
+	rm -rf $(BUILD_DIR) $(TARGET)

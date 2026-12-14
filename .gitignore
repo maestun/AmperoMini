@@ -23,3 +23,7 @@ __pycache__/
 # Local extracted firmware binaries & disassembly
 bin/
 __pycache__/
+
+# Desktop emulator build outputs
+/Emulator/build/
+/Emulator/ampero_mini_emu
