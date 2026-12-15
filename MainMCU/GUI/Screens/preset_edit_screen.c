@@ -891,7 +891,7 @@ static WM_HWIN CreateEdatWork1Window(void)
 	EditState = 1;
 	AlgParaPage = 0;
 	EditFocusReflashCnt = 0;
-	EditSecondRedrawFlag = 3;
+	EditSecondRedrawFlag = 1;
 	AlgorEditId_pre = AlgorEditId;
 	hWinEditWork1 = GUI_CreateDialogBox(_aDialogCreate1, GUI_COUNTOF(_aDialogCreate1), _cbDialog1, WM_HBKWIN, 0, 0);
 	return hWinEditWork1;
@@ -1490,6 +1490,55 @@ void Edit2DataChangeFunc(uint8_t DataIndex, uint8_t Flag)
 	}
 }
 
+static void Edit1PopulateSwipeList(WM_HWIN hWin, uint8_t edit_cat, uint16_t Algor)
+{
+	WM_HWIN hItem = WM_GetDialogItem(hWin, ID_SWIPELIST_0);
+	uint8_t buff[64];
+	const uint8_t *name;
+	uint8_t name1_cnt, name2_cnt;
+
+	while (SWIPELIST_GetNumItems(hItem) > 0)
+	{
+		SWIPELIST_DeleteItem(hItem, 0);
+	}
+	for (int i = 0; i < algorCun[edit_cat]; i++)
+	{
+		const char *badge = "";
+		if (ExtEffectIsNative(edit_cat, (uint16_t)i))
+		{
+			badge = "[N] ";
+		}
+		else if (SlotHasLegacyConflict(AlgorEditId, edit_cat, (uint16_t)i))
+		{
+			badge = "[X] ";
+		}
+		name2_cnt = Str34(i, buff);
+		while (*badge && (name2_cnt < sizeof(buff) - 2U))
+		{
+			buff[name2_cnt++] = (uint8_t)(*badge++);
+		}
+		name1_cnt = 0;
+		name = GetAlgorName(edit_cat, i);
+		while (name[name1_cnt] && (name2_cnt < sizeof(buff) - 1U))
+		{
+			buff[name2_cnt++] = name[name1_cnt++];
+		}
+		buff[name2_cnt] = 0;
+		SWIPELIST_AddItem(hItem, (const char *)buff, 60);
+	}
+	if ((algorCun[edit_cat]) >= 4)
+	{
+		SWIPELIST_SetScrollPos(hItem, (Algor * 60));
+	}
+	else
+	{
+		SWIPELIST_SetScrollPos(hItem, 0);
+	}
+	/* SWIPELIST_AddItem does not invalidate the widget, and SWIPELIST_SetScrollPos
+	 * skips invalidation when ScrollPos is unchanged (e.g. Algor == 0 or < 4 items). */
+	WM_InvalidateWindow(hItem);
+}
+
 static void _cbDialog1(WM_MESSAGE *pMsg)
 {
 	WM_HWIN hItem;
@@ -1593,6 +1642,7 @@ static void _cbDialog1(WM_MESSAGE *pMsg)
 		SWIPELIST_SetTextColor(hItem, LISTBOX_CI_UNSEL, SetUserColor(COLOR_TEXT_DARK));
 		SWIPELIST_SetTextColor(hItem, LISTBOX_CI_SEL, SetUserColor(COLOR_TEXT_DEEPDARK));
 		SWIPELIST_SetTextColor(hItem, LISTBOX_CI_SELFOCUS, SetUserColor(COLOR_TEXT_DEEPDARK));
+		Edit1PopulateSwipeList(pMsg->hWin, GetSlotCategory(AlgorEditId), Algor);
 
 		hItem = WM_GetDialogItem(pMsg->hWin, ID_BUTTON_WARN);
 		BUTTON_SetText(hItem, LoadString(STATIC_STR_CAUTION));
@@ -2621,40 +2671,7 @@ void EdatWork1ms(void)
 				BUTTON_SetTextColor(hItem, 0, SetUserColor(COLOR_TEXT_DARK));
 				BUTTON_SetTextColor(hItem, 1, SetUserColor(COLOR_TEXT_DARK));
 			}
-			hItem = WM_GetDialogItem(hWinEditWork1, ID_SWIPELIST_0);
-			while (SWIPELIST_GetNumItems(hItem) > 0)
-			{
-				SWIPELIST_DeleteItem(hItem, 0);
-			}
-			for (int i = 0; i < algorCun[edit_cat]; i++)
-			{
-				const char *badge = "";
-				if (ExtEffectIsNative(edit_cat, (uint16_t)i))
-				{
-					badge = "[N] ";
-				}
-				else if (SlotHasLegacyConflict(AlgorEditId, edit_cat, (uint16_t)i))
-				{
-					badge = "[X] ";
-				}
-				name2_cnt = Str34(i, buff);
-				while (*badge && (name2_cnt < sizeof(buff) - 2U))
-				{
-					buff[name2_cnt++] = (uint8_t)(*badge++);
-				}
-				name1_cnt = 0;
-				name = GetAlgorName(edit_cat, i);
-				while (name[name1_cnt] && (name2_cnt < sizeof(buff) - 1U))
-				{
-					buff[name2_cnt++] = name[name1_cnt++];
-				}
-				buff[name2_cnt] = 0;
-				SWIPELIST_AddItem(hItem, (const char *)buff, 60);
-			}
-			if ((algorCun[edit_cat]) >= 4)
-			{
-				SWIPELIST_SetScrollPos(hItem, (Algor * 60));
-			}
+			Edit1PopulateSwipeList(hWinEditWork1, edit_cat, Algor);
 			hItem = WM_GetDialogItem(hWinEditWork1, ID_TEXT_1);
 			name1_cnt = 0;
 			name2_cnt = Str34(Algor, buff);
