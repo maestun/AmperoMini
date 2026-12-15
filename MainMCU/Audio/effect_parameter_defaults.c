@@ -75,6 +75,9 @@ const uint16_t FX1_Poly_Whammy_ParaDefaultValue[] = {100, 36, 24, 50, 100, 65, 5
 const uint16_t FX1_Native_OD_ParaDefaultValue[] = {45, 55, 65};
 const uint16_t FX1_Stone_Pha_ParaDefaultValue[] = {50, 0, 100};
 const uint16_t FX1_Barber_Pha_ParaDefaultValue[] = {25, 55, 0, 100, 0};
+const uint16_t FX1_Z_Pitch_SHFT_ParaDefaultValue[] = {19, 7, 40, 25, 100};
+const uint16_t FX1_Z_Vibrato_ParaDefaultValue[] = {40, 30, 72, 7, 120, 0};
+const uint16_t FX1_Z_RackComp_ParaDefaultValue[] = {40, 5, 100, 6};
 
 const uint16_t * const FX1_ParaDefaultValue[]={
 	FX1_Comprosso_ParaDefaultValue,
@@ -147,6 +150,9 @@ const uint16_t * const FX1_ParaDefaultValue[]={
 	FX1_Native_OD_ParaDefaultValue,
 	FX1_Stone_Pha_ParaDefaultValue,
 	FX1_Barber_Pha_ParaDefaultValue,
+	FX1_Z_Pitch_SHFT_ParaDefaultValue,
+	FX1_Z_Vibrato_ParaDefaultValue,
+	FX1_Z_RackComp_ParaDefaultValue,
 };
 
 const uint16_t FX2_Green_Drive_ParaDefaultValue[] = {50, 80, 50};
@@ -219,6 +225,9 @@ const uint16_t FX2_Poly_Whammy_ParaDefaultValue[] = {100, 36, 24, 50, 100, 65, 5
 const uint16_t FX2_Native_OD_ParaDefaultValue[] = {45, 55, 65};
 const uint16_t FX2_Stone_Pha_ParaDefaultValue[] = {50, 0, 100};
 const uint16_t FX2_Barber_Pha_ParaDefaultValue[] = {25, 55, 0, 100, 0};
+const uint16_t FX2_Z_Pitch_SHFT_ParaDefaultValue[] = {19, 7, 40, 25, 100};
+const uint16_t FX2_Z_Vibrato_ParaDefaultValue[] = {40, 30, 72, 7, 120, 0};
+const uint16_t FX2_Z_RackComp_ParaDefaultValue[] = {40, 5, 100, 6};
 
 const uint16_t *const FX2_ParaDefaultValue[] = {
 	FX2_Green_Drive_ParaDefaultValue,
@@ -290,6 +299,9 @@ const uint16_t *const FX2_ParaDefaultValue[] = {
 	FX2_Native_OD_ParaDefaultValue,
 	FX2_Stone_Pha_ParaDefaultValue,
 	FX2_Barber_Pha_ParaDefaultValue,
+	FX2_Z_Pitch_SHFT_ParaDefaultValue,
+	FX2_Z_Vibrato_ParaDefaultValue,
+	FX2_Z_RackComp_ParaDefaultValue,
 };
 
 const uint16_t AMP_Tweed_Lux_ParaDefaultValue[] = {33, 60, 50};
@@ -646,6 +658,8 @@ const uint16_t FX3_Classic_PS_ParaDefaultValue[] = {2, 0, 100, 100};
 const uint16_t FX3_Stone_Pha_ParaDefaultValue[] = {50, 0, 100};
 const uint16_t FX3_Poly_Whammy_ParaDefaultValue[] = {100, 36, 24, 50, 100, 65, 50};
 const uint16_t FX3_Barber_Pha_ParaDefaultValue[] = {25, 55, 0, 100, 0};
+const uint16_t FX3_Z_Pitch_SHFT_ParaDefaultValue[] = {19, 7, 40, 25, 100};
+const uint16_t FX3_Z_Vibrato_ParaDefaultValue[] = {40, 30, 72, 7, 120, 0};
 
 const uint16_t *const FX3_ParaDefaultValue[] = {
 	FX3_Aozora_Chorus_ParaDefaultValue,
@@ -682,6 +696,8 @@ const uint16_t *const FX3_ParaDefaultValue[] = {
 	FX3_Stone_Pha_ParaDefaultValue,
 	FX3_Poly_Whammy_ParaDefaultValue,
 	FX3_Barber_Pha_ParaDefaultValue,
+	FX3_Z_Pitch_SHFT_ParaDefaultValue,
+	FX3_Z_Vibrato_ParaDefaultValue,
 };
 
 const uint16_t DLY_Sweetie_ParaDefaultValue[] = {40, 50, 450-20, 0, 0};
@@ -702,6 +718,7 @@ const uint16_t DLY_Ring_Eko_ParaDefaultValue[] = {50, 50, 450-20, 50, 50, 50, 0,
 const uint16_t DLY_Ekoverb_ParaDefaultValue[] = {35, 50, 450-20, 70, 50, 70, 0, 0};
 const uint16_t DLY_2290_Mod_ParaDefaultValue[] = {20, 20, 500-20, 9, 50, 2, 0, 0, 50, 0, 0};
 const uint16_t DLY_Dual_Tape_ParaDefaultValue[] = {35, 45, 35, 60, 20, 50, 0, 1};
+const uint16_t DLY_Z_LoFi_Dly_ParaDefaultValue[] = {50, 25, 248, 5, 10, 60, 0, 2, 0, 0, 1};
 
 const uint16_t *const DLY_ParaDefaultValue[] = {
 	DLY_Sweetie_ParaDefaultValue,
@@ -722,6 +739,7 @@ const uint16_t *const DLY_ParaDefaultValue[] = {
 	DLY_Ekoverb_ParaDefaultValue,
 	DLY_2290_Mod_ParaDefaultValue,
 	DLY_Dual_Tape_ParaDefaultValue,
+	DLY_Z_LoFi_Dly_ParaDefaultValue,
 };
 
 const uint16_t RVB_Room_ParaDefaultValue[] = {50, 40, 60, 0};

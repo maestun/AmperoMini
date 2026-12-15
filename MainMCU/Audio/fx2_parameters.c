@@ -5,6 +5,7 @@
 
 #include "fx2_parameters.h"
 #include "Custom/barber_pha.h"
+#include "zoom_ms70_ui_fmt.h"
 
 const uint8_t * FX2_Green_Drive_Name[] = {
 (uint8_t*)"Gain",(uint8_t*)"Tone",(uint8_t*)"Volume",
@@ -201,6 +202,15 @@ const uint8_t * FX2_Stone_Pha_Name[] = {
 const uint8_t * FX2_Barber_Pha_Name[] = {
 (uint8_t*)"Rate",(uint8_t*)"Regen",(uint8_t*)"Mode",(uint8_t*)"Blend",(uint8_t*)"Sync"
 };
+const uint8_t * FX2_Z_Pitch_SHFT_Name[] = {
+(uint8_t*)"Shift",(uint8_t*)"Tone",(uint8_t*)"Bal",(uint8_t*)"Fine",(uint8_t*)"Level"
+};
+const uint8_t * FX2_Z_Vibrato_Name[] = {
+(uint8_t*)"Depth",(uint8_t*)"Rate",(uint8_t*)"Bal",(uint8_t*)"Tone",(uint8_t*)"Level",(uint8_t*)"Sync"
+};
+const uint8_t * FX2_Z_RackComp_Name[] = {
+(uint8_t*)"Thresh",(uint8_t*)"Ratio",(uint8_t*)"Level",(uint8_t*)"Attack"
+};
 
 const uint8_t **FX2_AlgorParaName[FX2_DRV_ALGOR_AMOUNT] = {
 	FX2_Green_Drive_Name,
@@ -267,6 +277,9 @@ const uint8_t **FX2_AlgorParaName[FX2_DRV_ALGOR_AMOUNT] = {
 	FX2_Native_OD_Name,
 	FX2_Stone_Pha_Name,
 	FX2_Barber_Pha_Name,
+	FX2_Z_Pitch_SHFT_Name,
+	FX2_Z_Vibrato_Name,
+	FX2_Z_RackComp_Name,
 };
 
 #define FX2_GET_PARA_NUM(x)	(sizeof((x))/sizeof((x)[0]))
@@ -336,6 +349,9 @@ const uint8_t FX2_AlgorParaNum[FX2_DRV_ALGOR_AMOUNT] = {
 	FX2_GET_PARA_NUM(FX2_Native_OD_Name),
 	FX2_GET_PARA_NUM(FX2_Stone_Pha_Name),
 	FX2_GET_PARA_NUM(FX2_Barber_Pha_Name),
+	FX2_GET_PARA_NUM(FX2_Z_Pitch_SHFT_Name),
+	FX2_GET_PARA_NUM(FX2_Z_Vibrato_Name),
+	FX2_GET_PARA_NUM(FX2_Z_RackComp_Name),
 };
 
 const uint8_t *GetParaNameFX2(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
@@ -388,6 +404,8 @@ static uint16_t Fx2_GetSync(uint16_t temp)
 			return (uint16_t)(7-1);
 		case ((((uint16_t)FX2_TYPE_Barber_Pha)<<8) | ((uint16_t)(1-1))):
 			return (uint16_t)(5-1);
+		case ((((uint16_t)FX2_TYPE_Z_Vibrato)<<8) | ((uint16_t)(2-1))):
+			return (uint16_t)(6-1);
 		default:
 			return 0;
 	}
@@ -422,6 +440,7 @@ uint8_t *GetParaValDisplayFX2(uint16_t algorType, uint16_t algor, uint8_t ParaNu
 		case ((((uint16_t)(FX2_TYPE_Helicopter))<<8) | ((uint16_t)(3-1))):
 		case ((((uint16_t)(FX2_TYPE_Custom_Trem))<<8) | ((uint16_t)(7-1))):
 		case ((((uint16_t)(FX2_TYPE_Barber_Pha))<<8) | ((uint16_t)(5-1))):
+		case ((((uint16_t)(FX2_TYPE_Z_Vibrato))<<8) | ((uint16_t)(6-1))):
 			StrCopy(paraNameFX2, get_argument_name(0, val));
 			break;
 		case ((((uint16_t)(FX2_TYPE_Crier))<<8) | ((uint16_t)(2-1))):
@@ -532,6 +551,31 @@ uint8_t *GetParaValDisplayFX2(uint16_t algorType, uint16_t algor, uint8_t ParaNu
 			else
 				StrCopy(paraNameFX2, (uint8_t*)"NULL");
 			break;
+		case ((((uint16_t)(FX2_TYPE_Z_Pitch_SHFT))<<8) | ((uint16_t)(1-1))):
+			zoom_fmt_pitch_shift(val, paraNameFX2);
+			break;
+		case ((((uint16_t)(FX2_TYPE_Z_Pitch_SHFT))<<8) | ((uint16_t)(4-1))):
+			zoom_fmt_pitch_fine(val, paraNameFX2);
+			break;
+		case ((((uint16_t)(FX2_TYPE_Z_Vibrato))<<8) | ((uint16_t)(2-1))):
+			GetPara(algorType, algor, Fx2_GetSync(Flag), &para);
+			if(para == 1)
+				StrCopy(paraNameFX2, (uint8_t*)Subdivision[((val>10)?10:val)]);
+			else
+				zoom_fmt_uint(val, paraNameFX2);
+			break;
+		case ((((uint16_t)(FX2_TYPE_Z_Pitch_SHFT))<<8) | ((uint16_t)(2-1))):
+		case ((((uint16_t)(FX2_TYPE_Z_Pitch_SHFT))<<8) | ((uint16_t)(5-1))):
+		case ((((uint16_t)(FX2_TYPE_Z_Vibrato))<<8) | ((uint16_t)(4-1))):
+		case ((((uint16_t)(FX2_TYPE_Z_Vibrato))<<8) | ((uint16_t)(5-1))):
+		case ((((uint16_t)(FX2_TYPE_Z_RackComp))<<8) | ((uint16_t)(1-1))):
+		case ((((uint16_t)(FX2_TYPE_Z_RackComp))<<8) | ((uint16_t)(3-1))):
+			zoom_fmt_uint(val, paraNameFX2);
+			break;
+		case ((((uint16_t)(FX2_TYPE_Z_RackComp))<<8) | ((uint16_t)(2-1))):
+		case ((((uint16_t)(FX2_TYPE_Z_RackComp))<<8) | ((uint16_t)(4-1))):
+			zoom_fmt_offset1(val, paraNameFX2);
+			break;
 		default:
 			ValToStr6(val, paraNameFX2);
 	}
@@ -575,6 +619,7 @@ uint32_t GetParaMaxValFX2(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
 		case ((((uint16_t)(FX2_TYPE_Custom_Trem))<<8) | ((uint16_t)(7-1))):
 		case ((((uint16_t)(FX2_TYPE_Stone_Pha))<<8) | ((uint16_t)(2-1))):
 		case ((((uint16_t)(FX2_TYPE_Barber_Pha))<<8) | ((uint16_t)(5-1))):
+		case ((((uint16_t)(FX2_TYPE_Z_Vibrato))<<8) | ((uint16_t)(6-1))):
 			MaxVal = 1;
 			break;
 		case ((((uint16_t)(FX2_TYPE_Solid_Steel))<<8) | ((uint16_t)(4-1))):
@@ -626,6 +671,33 @@ uint32_t GetParaMaxValFX2(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
 				MaxVal = 100;
 			else
 				MaxVal = 10;
+			break;
+		case ((((uint16_t)(FX2_TYPE_Z_Vibrato))<<8) | ((uint16_t)(2-1))):
+			GetPara(algorType, algor, Fx2_GetSync(Flag), &para);
+			if(para == 0)
+				MaxVal = 50;
+			else
+				MaxVal = 10;
+			break;
+		case ((((uint16_t)(FX2_TYPE_Z_Pitch_SHFT))<<8) | ((uint16_t)(1-1))):
+			MaxVal = 25;
+			break;
+		case ((((uint16_t)(FX2_TYPE_Z_Pitch_SHFT))<<8) | ((uint16_t)(2-1))):
+		case ((((uint16_t)(FX2_TYPE_Z_Vibrato))<<8) | ((uint16_t)(4-1))):
+			MaxVal = 10;
+			break;
+		case ((((uint16_t)(FX2_TYPE_Z_Pitch_SHFT))<<8) | ((uint16_t)(4-1))):
+		case ((((uint16_t)(FX2_TYPE_Z_RackComp))<<8) | ((uint16_t)(1-1))):
+			MaxVal = 50;
+			break;
+		case ((((uint16_t)(FX2_TYPE_Z_Pitch_SHFT))<<8) | ((uint16_t)(5-1))):
+		case ((((uint16_t)(FX2_TYPE_Z_Vibrato))<<8) | ((uint16_t)(5-1))):
+		case ((((uint16_t)(FX2_TYPE_Z_RackComp))<<8) | ((uint16_t)(3-1))):
+			MaxVal = 150;
+			break;
+		case ((((uint16_t)(FX2_TYPE_Z_RackComp))<<8) | ((uint16_t)(2-1))):
+		case ((((uint16_t)(FX2_TYPE_Z_RackComp))<<8) | ((uint16_t)(4-1))):
+			MaxVal = 9;
 			break;
 		default:
 			MaxVal = 100;
@@ -754,6 +826,18 @@ const uint8_t *GetAlgorNameFX2(uint16_t algorType, uint16_t algor)
 		else if(algor == FX2_TYPE_Barber_Pha)
 		{
 			return (const uint8_t *)"Barber Pha";
+		}
+		else if(algor == FX2_TYPE_Z_Pitch_SHFT)
+		{
+			return (const uint8_t *)"Pitch SHFT";
+		}
+		else if(algor == FX2_TYPE_Z_Vibrato)
+		{
+			return (const uint8_t *)"Z-Vibrato";
+		}
+		else if(algor == FX2_TYPE_Z_RackComp)
+		{
+			return (const uint8_t *)"RackComp";
 		}
 		else
 		{

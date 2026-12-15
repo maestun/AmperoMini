@@ -4,6 +4,7 @@
  */
 
 #include "delay_parameters.h"
+#include "zoom_ms70_ui_fmt.h"
 
 const uint8_t * DLY_Sweetie_ParaName[] = {
 (uint8_t *)"Mix", (uint8_t *)"Feedback", (uint8_t *)"Time", (uint8_t *)"Sync", (uint8_t *)"Trail"
@@ -60,6 +61,10 @@ const uint8_t * DLY_2290_Mod_ParaName[] = {
 const uint8_t * DLY_Dual_Tape_ParaName[] = {
 (uint8_t *)"Mix", (uint8_t *)"Feedback", (uint8_t *)"Time", (uint8_t *)"Tone", (uint8_t *)"Mod", (uint8_t *)"PingPong", (uint8_t *)"Sync", (uint8_t *)"Trail"
 };
+const uint8_t * DLY_Z_LoFi_Dly_ParaName[] = {
+(uint8_t *)"Mix", (uint8_t *)"Feedback", (uint8_t *)"Time", (uint8_t *)"Sample", (uint8_t *)"Bits",
+(uint8_t *)"Blend", (uint8_t *)"Damp", (uint8_t *)"Filter", (uint8_t *)"Vinyl", (uint8_t *)"Sync", (uint8_t *)"Trail"
+};
 
 const uint8_t **DLY_AlgorParaName[DLY_ALGOR_AMOUNT] = {
 DLY_Sweetie_ParaName,
@@ -80,6 +85,7 @@ DLY_RingEko_ParaName,
 DLY_Ekoverb_ParaName,
 DLY_2290_Mod_ParaName,
 DLY_Dual_Tape_ParaName,
+DLY_Z_LoFi_Dly_ParaName,
 };
 
 #define DLY_GET_PARA_NUM(x)	(sizeof((x))/sizeof((x)[0]))
@@ -103,6 +109,7 @@ DLY_GET_PARA_NUM(DLY_RingEko_ParaName),
 DLY_GET_PARA_NUM(DLY_Ekoverb_ParaName),
 DLY_GET_PARA_NUM(DLY_2290_Mod_ParaName),
 DLY_GET_PARA_NUM(DLY_Dual_Tape_ParaName),
+DLY_GET_PARA_NUM(DLY_Z_LoFi_Dly_ParaName),
 };
 
 const uint8_t *GetParaNameDLY(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
@@ -169,6 +176,8 @@ uint8_t *GetParaValDisplayDLY(uint16_t algorType, uint16_t algor, uint8_t ParaNu
 		case ((((uint32_t)(DLY_TYPE_2290_Mod))<<16) | ((uint32_t)(11-1))):
 		case ((((uint32_t)(DLY_TYPE_Dual_Tape))<<16) | ((uint32_t)(7-1))):
 		case ((((uint32_t)(DLY_TYPE_Dual_Tape))<<16) | ((uint32_t)(8-1))):
+		case ((((uint32_t)(DLY_TYPE_Z_LoFi_Dly))<<16) | ((uint32_t)(10-1))):
+		case ((((uint32_t)(DLY_TYPE_Z_LoFi_Dly))<<16) | ((uint32_t)(11-1))):
 			if(val == 0)
 				StrCopy(paraNameDLY, (uint8_t*)"Off");
 			else if(val == 1)
@@ -253,6 +262,28 @@ uint8_t *GetParaValDisplayDLY(uint16_t algorType, uint16_t algor, uint8_t ParaNu
 		case ((((uint32_t)(DLY_TYPE_2290_Mod))<<16) | ((uint32_t)(8-1))):
 			StrCopy(paraNameDLY, get_argument_name(19, val));
 			break;
+		case ((((uint32_t)(DLY_TYPE_Z_LoFi_Dly))<<16) | ((uint32_t)(3-1))):
+			GetPara(algorType, algor, 10-1, &para);
+			if(para == 0)
+				ValtoStr24(val, paraNameDLY);
+			else
+				StrCopy(paraNameDLY, (uint8_t*)Subdivision[((val>10)?10:val)]);
+			break;
+		case ((((uint32_t)(DLY_TYPE_Z_LoFi_Dly))<<16) | ((uint32_t)(4-1))):
+			zoom_fmt_lofi_sample(val, paraNameDLY);
+			break;
+		case ((((uint32_t)(DLY_TYPE_Z_LoFi_Dly))<<16) | ((uint32_t)(5-1))):
+			zoom_fmt_lofi_bits(val, paraNameDLY);
+			break;
+		case ((((uint32_t)(DLY_TYPE_Z_LoFi_Dly))<<16) | ((uint32_t)(7-1))):
+			zoom_fmt_uint(val, paraNameDLY);
+			break;
+		case ((((uint32_t)(DLY_TYPE_Z_LoFi_Dly))<<16) | ((uint32_t)(8-1))):
+			zoom_fmt_lofi_filter(val, paraNameDLY);
+			break;
+		case ((((uint32_t)(DLY_TYPE_Z_LoFi_Dly))<<16) | ((uint32_t)(9-1))):
+			zoom_fmt_lofi_vinyl(val, paraNameDLY);
+			break;
 		default:
 			ValToStr6(val, paraNameDLY);
 	}
@@ -308,6 +339,8 @@ uint32_t GetParaMaxValDLY(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
 		case ((((uint32_t)(DLY_TYPE_2290_Mod))<<16) | ((uint32_t)(11-1))):
 		case ((((uint32_t)(DLY_TYPE_Dual_Tape))<<16) | ((uint32_t)(7-1))):
 		case ((((uint32_t)(DLY_TYPE_Dual_Tape))<<16) | ((uint32_t)(8-1))):
+		case ((((uint32_t)(DLY_TYPE_Z_LoFi_Dly))<<16) | ((uint32_t)(10-1))):
+		case ((((uint32_t)(DLY_TYPE_Z_LoFi_Dly))<<16) | ((uint32_t)(11-1))):
 			MaxVal = 1;
 			break;
 		case ((((uint32_t)(DLY_TYPE_Sweetie))<<16) | ((uint32_t)(3-1))):
@@ -378,6 +411,28 @@ uint32_t GetParaMaxValDLY(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
 		case ((((uint32_t)(DLY_TYPE_2290_Mod))<<16) | ((uint32_t)(8-1))):
 			MaxVal = 3;
 			break;
+		case ((((uint32_t)(DLY_TYPE_Z_LoFi_Dly))<<16) | ((uint32_t)(3-1))):
+			GetPara(algorType, algor, 10-1, &para);
+			if(para == 0)
+				MaxVal = 1980;
+			else
+				MaxVal = 10;
+			break;
+		case ((((uint32_t)(DLY_TYPE_Z_LoFi_Dly))<<16) | ((uint32_t)(4-1))):
+			MaxVal = 14;
+			break;
+		case ((((uint32_t)(DLY_TYPE_Z_LoFi_Dly))<<16) | ((uint32_t)(5-1))):
+			MaxVal = 20;
+			break;
+		case ((((uint32_t)(DLY_TYPE_Z_LoFi_Dly))<<16) | ((uint32_t)(7-1))):
+			MaxVal = 10;
+			break;
+		case ((((uint32_t)(DLY_TYPE_Z_LoFi_Dly))<<16) | ((uint32_t)(8-1))):
+			MaxVal = 8;
+			break;
+		case ((((uint32_t)(DLY_TYPE_Z_LoFi_Dly))<<16) | ((uint32_t)(9-1))):
+			MaxVal = 18;
+			break;
 		default:
 			MaxVal = 100;
 	}
@@ -403,6 +458,7 @@ const uint8_t *DLY_AlgorName[DLY_ALGOR_AMOUNT] = {
 	(uint8_t *)"Ekoverb",
 	(uint8_t *)"2290 Mod",
 	(uint8_t *)"Dual Tape",
+	(uint8_t *)"Lo-Fi Delay",
 };
 
 const uint8_t *GetAlgorNameDLY(uint16_t algorType, uint16_t algor)

@@ -165,6 +165,10 @@ $(DSP_LD): $(DSP_LD_TMPL) MainDSP/Project/Memory/memory_layout.h
 # Compile hot DSP kernels with -O3 + hardware FP math (overrides -Os from COMMON_CFLAGS)
 $(DSP_BUILD_DIR)/obj/Components/Effects/Custom/poly_whammy.o: COMMON_CFLAGS += -O3 -fno-math-errno -fno-trapping-math
 $(DSP_BUILD_DIR)/obj/Components/Effects/Custom/barber_pha.o: COMMON_CFLAGS += -O3 -fno-math-errno -fno-trapping-math
+$(DSP_BUILD_DIR)/obj/Components/Effects/Custom/ZoomMS70-CDR/zoom_rack_comp.o: COMMON_CFLAGS += -O3 -fno-math-errno -fno-trapping-math
+$(DSP_BUILD_DIR)/obj/Components/Effects/Custom/ZoomMS70-CDR/zoom_vibrato.o: COMMON_CFLAGS += -O3 -fno-math-errno -fno-trapping-math
+$(DSP_BUILD_DIR)/obj/Components/Effects/Custom/ZoomMS70-CDR/zoom_pitch_shft.o: COMMON_CFLAGS += -O3 -fno-math-errno -fno-trapping-math
+$(DSP_BUILD_DIR)/obj/Components/Effects/Custom/ZoomMS70-CDR/zoom_lofi_delay.o: COMMON_CFLAGS += -O3 -fno-math-errno -fno-trapping-math
 
 $(DSP_BUILD_DIR)/obj/%.o: %.c
 	@mkdir -p $(dir $@)

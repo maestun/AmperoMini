@@ -5,6 +5,7 @@
 
 #include "fx3_mod_parameters.h"
 #include "Custom/barber_pha.h"
+#include "zoom_ms70_ui_fmt.h"
 
 const uint8_t * FX3_MOD_Aozora_Chorus_ParaName[] = {
 (uint8_t*)"Depth",(uint8_t*)"Rate",(uint8_t*)"Tone",(uint8_t*)"Sync",
@@ -106,6 +107,12 @@ const uint8_t * FX3_MOD_Poly_Whammy_ParaName[] = {
 const uint8_t * FX3_MOD_Barber_Pha_ParaName[] = {
 (uint8_t*)"Rate",(uint8_t*)"Regen",(uint8_t*)"Mode",(uint8_t*)"Blend",(uint8_t*)"Sync"
 };
+const uint8_t * FX3_MOD_Z_Pitch_SHFT_ParaName[] = {
+(uint8_t*)"Shift",(uint8_t*)"Tone",(uint8_t*)"Bal",(uint8_t*)"Fine",(uint8_t*)"Level"
+};
+const uint8_t * FX3_MOD_Z_Vibrato_ParaName[] = {
+(uint8_t*)"Depth",(uint8_t*)"Rate",(uint8_t*)"Bal",(uint8_t*)"Tone",(uint8_t*)"Level",(uint8_t*)"Sync"
+};
 const uint8_t **FX3_MOD_AlgorParaName[FX3_MOD_ALGOR_AMOUNT] = {
 	FX3_MOD_Aozora_Chorus_ParaName,
 	FX3_MOD_Grand_Choruium_ParaName,
@@ -140,6 +147,8 @@ const uint8_t **FX3_MOD_AlgorParaName[FX3_MOD_ALGOR_AMOUNT] = {
 	FX3_MOD_Stone_Pha_ParaName,
 	FX3_MOD_Poly_Whammy_ParaName,
 	FX3_MOD_Barber_Pha_ParaName,
+	FX3_MOD_Z_Pitch_SHFT_ParaName,
+	FX3_MOD_Z_Vibrato_ParaName,
 };
 
 #define FX3_MOD_GET_PARA_NUM(x)	(sizeof((x))/sizeof((x)[0]))
@@ -178,6 +187,8 @@ const uint8_t FX3_MOD_AlgorParaNum[FX3_MOD_ALGOR_AMOUNT] = {
 	FX3_MOD_GET_PARA_NUM(FX3_MOD_Stone_Pha_ParaName),
 	FX3_MOD_GET_PARA_NUM(FX3_MOD_Poly_Whammy_ParaName),
 	FX3_MOD_GET_PARA_NUM(FX3_MOD_Barber_Pha_ParaName),
+	FX3_MOD_GET_PARA_NUM(FX3_MOD_Z_Pitch_SHFT_ParaName),
+	FX3_MOD_GET_PARA_NUM(FX3_MOD_Z_Vibrato_ParaName),
 };
 
 const uint8_t *GetParaNameFX3_MOD(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
@@ -220,6 +231,7 @@ static uint16_t Fx3_Mod_GetSync(uint16_t temp)
 			return (uint16_t)(5-1);
 		case ((((uint16_t)(FX3_TYPE_Path_Filter))<<8) | ((uint16_t)(5-1))):
 		case ((((uint16_t)(FX3_TYPE_Trem_Jet))<<8) | ((uint16_t)(2-1))):
+		case ((((uint16_t)(FX3_TYPE_Z_Vibrato))<<8) | ((uint16_t)(2-1))):
 			return (uint16_t)(6-1);
 		case ((((uint16_t)(FX3_TYPE_Custom_Trem))<<8) | ((uint16_t)(2-1))):
 		case ((((uint16_t)(FX3_TYPE_Crier))<<8) | ((uint16_t)(2-1))):
@@ -257,6 +269,7 @@ uint8_t *GetParaValDisplayFX3_MOD(uint16_t algorType, uint16_t algor, uint8_t Pa
 		case ((((uint16_t)(FX3_TYPE_Crier))<<8) | ((uint16_t)(7-1))):
 		case ((((uint16_t)(FX3_TYPE_Trem_Jet))<<8) | ((uint16_t)(7-1))):
 		case ((((uint16_t)(FX3_TYPE_Barber_Pha))<<8) | ((uint16_t)(5-1))):
+		case ((((uint16_t)(FX3_TYPE_Z_Vibrato))<<8) | ((uint16_t)(6-1))):
 			if(val == 0)
 				StrCopy(paraNameFX3_MOD, (uint8_t*)"Off");
 			else if(val == 1)
@@ -398,6 +411,25 @@ uint8_t *GetParaValDisplayFX3_MOD(uint16_t algorType, uint16_t algor, uint8_t Pa
 			else
 				StrCopy(paraNameFX3_MOD, (uint8_t*)"NULL");
 			break;
+		case ((((uint16_t)(FX3_TYPE_Z_Pitch_SHFT))<<8) | ((uint16_t)(1-1))):
+			zoom_fmt_pitch_shift(val, paraNameFX3_MOD);
+			break;
+		case ((((uint16_t)(FX3_TYPE_Z_Pitch_SHFT))<<8) | ((uint16_t)(4-1))):
+			zoom_fmt_pitch_fine(val, paraNameFX3_MOD);
+			break;
+		case ((((uint16_t)(FX3_TYPE_Z_Vibrato))<<8) | ((uint16_t)(2-1))):
+			GetPara(algorType, algor, Fx3_Mod_GetSync(Flag), &para);
+			if(para == 1)
+				StrCopy(paraNameFX3_MOD, (uint8_t*)Subdivision[((val>10)?10:val)]);
+			else
+				zoom_fmt_uint(val, paraNameFX3_MOD);
+			break;
+		case ((((uint16_t)(FX3_TYPE_Z_Pitch_SHFT))<<8) | ((uint16_t)(2-1))):
+		case ((((uint16_t)(FX3_TYPE_Z_Pitch_SHFT))<<8) | ((uint16_t)(5-1))):
+		case ((((uint16_t)(FX3_TYPE_Z_Vibrato))<<8) | ((uint16_t)(4-1))):
+		case ((((uint16_t)(FX3_TYPE_Z_Vibrato))<<8) | ((uint16_t)(5-1))):
+			zoom_fmt_uint(val, paraNameFX3_MOD);
+			break;
 		default:
 			ValToStr6(val, paraNameFX3_MOD);
 	}
@@ -439,6 +471,7 @@ uint32_t GetParaMaxValFX3_MOD(uint16_t algorType, uint16_t algor, uint8_t ParaNu
 		case ((((uint16_t)(FX3_TYPE_Toucher))<<8) | ((uint16_t)(5-1))):
 		case ((((uint16_t)(FX3_TYPE_Stone_Pha))<<8) | ((uint16_t)(2-1))):
 		case ((((uint16_t)(FX3_TYPE_Barber_Pha))<<8) | ((uint16_t)(5-1))):
+		case ((((uint16_t)(FX3_TYPE_Z_Vibrato))<<8) | ((uint16_t)(6-1))):
 			MaxVal = 1;
 			break;
 		case ((((uint16_t)(FX3_TYPE_90_Phaser))<<8) | ((uint16_t)(1-1))):
@@ -491,6 +524,27 @@ uint32_t GetParaMaxValFX3_MOD(uint16_t algorType, uint16_t algor, uint8_t ParaNu
 		case ((((uint16_t)(FX3_TYPE_Poly_Whammy))<<8) | ((uint16_t)(3-1))):
 			MaxVal = 48;
 			break;
+		case ((((uint16_t)(FX3_TYPE_Z_Vibrato))<<8) | ((uint16_t)(2-1))):
+			GetPara(algorType, algor, Fx3_Mod_GetSync(Flag), &para);
+			if(para == 0)
+				MaxVal = 50;
+			else
+				MaxVal = 10;
+			break;
+		case ((((uint16_t)(FX3_TYPE_Z_Pitch_SHFT))<<8) | ((uint16_t)(1-1))):
+			MaxVal = 25;
+			break;
+		case ((((uint16_t)(FX3_TYPE_Z_Pitch_SHFT))<<8) | ((uint16_t)(2-1))):
+		case ((((uint16_t)(FX3_TYPE_Z_Vibrato))<<8) | ((uint16_t)(4-1))):
+			MaxVal = 10;
+			break;
+		case ((((uint16_t)(FX3_TYPE_Z_Pitch_SHFT))<<8) | ((uint16_t)(4-1))):
+			MaxVal = 50;
+			break;
+		case ((((uint16_t)(FX3_TYPE_Z_Pitch_SHFT))<<8) | ((uint16_t)(5-1))):
+		case ((((uint16_t)(FX3_TYPE_Z_Vibrato))<<8) | ((uint16_t)(5-1))):
+			MaxVal = 150;
+			break;
 		default:
 			MaxVal = 100;
 	}
@@ -532,6 +586,8 @@ const uint8_t *FX3_AlgorName[FX3_MOD_ALGOR_AMOUNT] = {
 	(uint8_t *)"Stone Pha",
 	(uint8_t *)"Poly Whammy",
 	(uint8_t *)"Barber Pha",
+	(uint8_t *)"Pitch SHFT",
+	(uint8_t *)"Z-Vibrato",
 };
 
 const uint8_t *GetAlgorNameFX3_MOD(uint16_t algorType, uint16_t algor)

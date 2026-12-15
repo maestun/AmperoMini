@@ -35,7 +35,11 @@ DSP_CORE_SRCS := \
 	../MainDSP/Audio/GlobalEQ.c \
 	../Components/Effects/Custom/poly_whammy.c \
 	../Components/Effects/Custom/barber_pha.c \
-	../Components/Effects/Custom/ZoomMS70-CDR/stone_pha.c
+	../Components/Effects/Custom/ZoomMS70-CDR/stone_pha.c \
+	../Components/Effects/Custom/ZoomMS70-CDR/zoom_rack_comp.c \
+	../Components/Effects/Custom/ZoomMS70-CDR/zoom_vibrato.c \
+	../Components/Effects/Custom/ZoomMS70-CDR/zoom_pitch_shft.c \
+	../Components/Effects/Custom/ZoomMS70-CDR/zoom_lofi_delay.c
 
 APP_ONLY_SRCS := \
 	src/main.c \

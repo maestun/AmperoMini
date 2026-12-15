@@ -40,10 +40,16 @@
 #define FX1_NATIVE_OD_ID         61U     /* Native Overdrive (multi-instance) */
 #define FX1_NATIVE_STONE_PHA_ID  62U     /* Zoom MS-70CDR Stone Pha (multi-instance) */
 #define FX1_NATIVE_BARBER_PHA_ID 63U     /* Dual Barberpole Phaser (Meris Polymoon-inspired) */
+#define FX1_NATIVE_Z_PITCH_ID    64U     /* Zoom MS-70CDR Pitch SHFT (multi-instance) */
+#define FX1_NATIVE_Z_VIBRATO_ID  65U     /* Zoom MS-70CDR Vibrato (multi-instance) */
+#define FX1_NATIVE_Z_RACKCOMP_ID 66U     /* Zoom MS-70CDR RackComp (multi-instance) */
 #define FX2_NATIVE_POLY_WHAMMY_ID 60U    /* Poly Whammy (multi-instance polyphonic pitch) */
 #define FX2_NATIVE_OD_ID         61U     /* Native Overdrive (multi-instance) */
 #define FX2_NATIVE_STONE_PHA_ID  62U     /* Zoom MS-70CDR Stone Pha (multi-instance) */
 #define FX2_NATIVE_BARBER_PHA_ID 63U     /* Dual Barberpole Phaser (Meris Polymoon-inspired) */
+#define FX2_NATIVE_Z_PITCH_ID    64U     /* Zoom MS-70CDR Pitch SHFT (multi-instance) */
+#define FX2_NATIVE_Z_VIBRATO_ID  65U     /* Zoom MS-70CDR Vibrato (multi-instance) */
+#define FX2_NATIVE_Z_RACKCOMP_ID 66U     /* Zoom MS-70CDR RackComp (multi-instance) */
 #define AMP_LEGACY_CLONE_BASE    55U     /* Stock Sound Clones 55..59 */
 #define AMP_NATIVE_NAM_A2_BASE   60U     /* NAM A2 Lite slots 60..67 */
 #define AMP_NATIVE_NAM_A2_END    68U     /* Exclusive upper bound */
@@ -52,7 +58,10 @@
 #define FX3_NATIVE_STONE_PHA_ID  30U     /* Zoom MS-70CDR Stone Pha (multi-instance) */
 #define FX3_NATIVE_POLY_WHAMMY_ID 31U    /* Poly Whammy (multi-instance polyphonic pitch) */
 #define FX3_NATIVE_BARBER_PHA_ID 32U     /* Dual Barberpole Phaser (Meris Polymoon-inspired) */
+#define FX3_NATIVE_Z_PITCH_ID    33U     /* Zoom MS-70CDR Pitch SHFT (multi-instance) */
+#define FX3_NATIVE_Z_VIBRATO_ID  34U     /* Zoom MS-70CDR Vibrato (multi-instance) */
 #define DLY_NATIVE_TAPE_ID       17U     /* Native Stereo Dual Tape Delay (multi-instance) */
+#define DLY_NATIVE_Z_LOFI_ID     18U     /* Zoom MS-70CDR Lo-Fi Delay (multi-instance) */
 #define REVB_NATIVE_PLATE_ID     11U     /* Native 8-ch FDN Plate Reverb (multi-instance) */
 #define REVB_NATIVE_SHIMMER_ID   12U     /* Native 8-ch FDN Shimmer Reverb (multi-instance) */
 
@@ -93,12 +102,18 @@ static inline uint8_t ExtEffectIsNative(uint8_t category, uint16_t effect_id)
 		return ((effect_id == FX1_NATIVE_POLY_WHAMMY_ID) ||
 		        (effect_id == FX1_NATIVE_OD_ID) ||
 		        (effect_id == FX1_NATIVE_STONE_PHA_ID) ||
-		        (effect_id == FX1_NATIVE_BARBER_PHA_ID)) ? 1U : 0U;
+		        (effect_id == FX1_NATIVE_BARBER_PHA_ID) ||
+		        (effect_id == FX1_NATIVE_Z_PITCH_ID) ||
+		        (effect_id == FX1_NATIVE_Z_VIBRATO_ID) ||
+		        (effect_id == FX1_NATIVE_Z_RACKCOMP_ID)) ? 1U : 0U;
 	case EXT_CAT_FX2:
 		return ((effect_id == FX2_NATIVE_POLY_WHAMMY_ID) ||
 		        (effect_id == FX2_NATIVE_OD_ID) ||
 		        (effect_id == FX2_NATIVE_STONE_PHA_ID) ||
-		        (effect_id == FX2_NATIVE_BARBER_PHA_ID)) ? 1U : 0U;
+		        (effect_id == FX2_NATIVE_BARBER_PHA_ID) ||
+		        (effect_id == FX2_NATIVE_Z_PITCH_ID) ||
+		        (effect_id == FX2_NATIVE_Z_VIBRATO_ID) ||
+		        (effect_id == FX2_NATIVE_Z_RACKCOMP_ID)) ? 1U : 0U;
 	case EXT_CAT_AMP:
 		return ((effect_id >= AMP_NATIVE_NAM_A2_BASE) && (effect_id < AMP_NATIVE_NAM_A2_END)) ? 1U : 0U;
 	case EXT_CAT_NR:
@@ -110,9 +125,12 @@ static inline uint8_t ExtEffectIsNative(uint8_t category, uint16_t effect_id)
 	case EXT_CAT_FX3:
 		return ((effect_id == FX3_NATIVE_STONE_PHA_ID) ||
 		        (effect_id == FX3_NATIVE_POLY_WHAMMY_ID) ||
-		        (effect_id == FX3_NATIVE_BARBER_PHA_ID)) ? 1U : 0U;
+		        (effect_id == FX3_NATIVE_BARBER_PHA_ID) ||
+		        (effect_id == FX3_NATIVE_Z_PITCH_ID) ||
+		        (effect_id == FX3_NATIVE_Z_VIBRATO_ID)) ? 1U : 0U;
 	case EXT_CAT_DLY:
-		return (effect_id == DLY_NATIVE_TAPE_ID) ? 1U : 0U;
+		return ((effect_id == DLY_NATIVE_TAPE_ID) ||
+		        (effect_id == DLY_NATIVE_Z_LOFI_ID)) ? 1U : 0U;
 	case EXT_CAT_REVB:
 		return ((effect_id == REVB_NATIVE_PLATE_ID) || (effect_id == REVB_NATIVE_SHIMMER_ID)) ? 1U : 0U;
 	default:
@@ -137,12 +155,20 @@ static inline uint8_t ExtEffectEstCpuPct(uint8_t category, uint16_t effect_id)
 	{
 	case EXT_CAT_FX1:
 		if (effect_id == FX1_NATIVE_POLY_WHAMMY_ID) return 22U;
-		if ((effect_id == FX1_NATIVE_STONE_PHA_ID) || (effect_id == FX1_NATIVE_BARBER_PHA_ID)) return 3U;
-		return (effect_id == FX1_NATIVE_OD_ID) ? 4U : 6U;
+		if (effect_id == FX1_NATIVE_Z_RACKCOMP_ID)  return 2U;
+		if ((effect_id == FX1_NATIVE_STONE_PHA_ID) ||
+		    (effect_id == FX1_NATIVE_BARBER_PHA_ID) ||
+		    (effect_id == FX1_NATIVE_Z_VIBRATO_ID)) return 3U;
+		if ((effect_id == FX1_NATIVE_OD_ID) || (effect_id == FX1_NATIVE_Z_PITCH_ID)) return 4U;
+		return 6U;
 	case EXT_CAT_FX2:
 		if (effect_id == FX2_NATIVE_POLY_WHAMMY_ID) return 22U;
-		if ((effect_id == FX2_NATIVE_STONE_PHA_ID) || (effect_id == FX2_NATIVE_BARBER_PHA_ID)) return 3U;
-		return (effect_id == FX2_NATIVE_OD_ID) ? 4U : 6U;
+		if (effect_id == FX2_NATIVE_Z_RACKCOMP_ID)  return 2U;
+		if ((effect_id == FX2_NATIVE_STONE_PHA_ID) ||
+		    (effect_id == FX2_NATIVE_BARBER_PHA_ID) ||
+		    (effect_id == FX2_NATIVE_Z_VIBRATO_ID)) return 3U;
+		if ((effect_id == FX2_NATIVE_OD_ID) || (effect_id == FX2_NATIVE_Z_PITCH_ID)) return 4U;
+		return 6U;
 	case EXT_CAT_AMP:
 		if ((effect_id >= AMP_NATIVE_NAM_A2_BASE) && (effect_id < AMP_NATIVE_NAM_A2_END))
 		{
@@ -157,9 +183,14 @@ static inline uint8_t ExtEffectEstCpuPct(uint8_t category, uint16_t effect_id)
 		return (effect_id == EQ_NATIVE_PEQ_ID) ? 2U : 3U;
 	case EXT_CAT_FX3:
 		if (effect_id == FX3_NATIVE_POLY_WHAMMY_ID) return 22U;
-		return ((effect_id == FX3_NATIVE_STONE_PHA_ID) || (effect_id == FX3_NATIVE_BARBER_PHA_ID)) ? 3U : 7U;
+		if (effect_id == FX3_NATIVE_Z_PITCH_ID)     return 4U;
+		return ((effect_id == FX3_NATIVE_STONE_PHA_ID) ||
+		        (effect_id == FX3_NATIVE_BARBER_PHA_ID) ||
+		        (effect_id == FX3_NATIVE_Z_VIBRATO_ID)) ? 3U : 7U;
 	case EXT_CAT_DLY:
-		return (effect_id == DLY_NATIVE_TAPE_ID) ? 5U : 8U;
+		if (effect_id == DLY_NATIVE_TAPE_ID)   return 5U;
+		if (effect_id == DLY_NATIVE_Z_LOFI_ID) return 6U;
+		return 8U;
 	case EXT_CAT_REVB:
 		if (effect_id == REVB_NATIVE_SHIMMER_ID)
 		{

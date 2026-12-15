@@ -23,6 +23,24 @@ extern void emu_barber_pha_fx2_init(uint16_t *knob, uint16_t *tapTempo);
 extern void emu_barber_pha_fx2_process(float *data, uint16_t frameSize, uint16_t *knob, uint8_t *bypassType, uint8_t *moduleSwitch, uint16_t *tapTempo, uint16_t *extParam);
 extern void emu_barber_pha_fx3_init(uint16_t *knob, uint16_t *tapTempo);
 extern void emu_barber_pha_fx3_process(float *data, uint16_t frameSize, uint16_t *knob, uint8_t *bypassType, uint8_t *moduleSwitch, uint16_t *tapTempo, uint16_t *extParam);
+extern void emu_z_pitch_fx1_init(uint16_t *knob, uint16_t *tapTempo);
+extern void emu_z_pitch_fx1_process(float *data, uint16_t frameSize, uint16_t *knob, uint8_t *bypassType, uint8_t *moduleSwitch, uint16_t *tapTempo, uint16_t *extParam);
+extern void emu_z_pitch_fx2_init(uint16_t *knob, uint16_t *tapTempo);
+extern void emu_z_pitch_fx2_process(float *data, uint16_t frameSize, uint16_t *knob, uint8_t *bypassType, uint8_t *moduleSwitch, uint16_t *tapTempo, uint16_t *extParam);
+extern void emu_z_pitch_fx3_init(uint16_t *knob, uint16_t *tapTempo);
+extern void emu_z_pitch_fx3_process(float *data, uint16_t frameSize, uint16_t *knob, uint8_t *bypassType, uint8_t *moduleSwitch, uint16_t *tapTempo, uint16_t *extParam);
+extern void emu_z_vibrato_fx1_init(uint16_t *knob, uint16_t *tapTempo);
+extern void emu_z_vibrato_fx1_process(float *data, uint16_t frameSize, uint16_t *knob, uint8_t *bypassType, uint8_t *moduleSwitch, uint16_t *tapTempo, uint16_t *extParam);
+extern void emu_z_vibrato_fx2_init(uint16_t *knob, uint16_t *tapTempo);
+extern void emu_z_vibrato_fx2_process(float *data, uint16_t frameSize, uint16_t *knob, uint8_t *bypassType, uint8_t *moduleSwitch, uint16_t *tapTempo, uint16_t *extParam);
+extern void emu_z_vibrato_fx3_init(uint16_t *knob, uint16_t *tapTempo);
+extern void emu_z_vibrato_fx3_process(float *data, uint16_t frameSize, uint16_t *knob, uint8_t *bypassType, uint8_t *moduleSwitch, uint16_t *tapTempo, uint16_t *extParam);
+extern void emu_z_rackcomp_fx1_init(uint16_t *knob, uint16_t *tapTempo);
+extern void emu_z_rackcomp_fx1_process(float *data, uint16_t frameSize, uint16_t *knob, uint8_t *bypassType, uint8_t *moduleSwitch, uint16_t *tapTempo, uint16_t *extParam);
+extern void emu_z_rackcomp_fx2_init(uint16_t *knob, uint16_t *tapTempo);
+extern void emu_z_rackcomp_fx2_process(float *data, uint16_t frameSize, uint16_t *knob, uint8_t *bypassType, uint8_t *moduleSwitch, uint16_t *tapTempo, uint16_t *extParam);
+extern void emu_z_lofi_dly_init(uint16_t *knob, uint16_t *tapTempo);
+extern void emu_z_lofi_dly_process(float *data, uint16_t frameSize, uint16_t *knob, uint8_t *bypassType, uint8_t *moduleSwitch, uint16_t *tapTempo, uint16_t *extParam);
 extern void emu_nam_a2_init(uint16_t *knob, uint16_t *tapTempo);
 extern void emu_nam_a2_process(float *data, uint16_t frameSize, uint16_t *knob, uint8_t *bypassType, uint8_t *moduleSwitch, uint16_t *tapTempo, uint16_t *extParam);
 extern void emu_bypass_init(uint16_t *knob, uint16_t *tapTempo);
@@ -332,7 +350,7 @@ extern void fx_2290_Mod_process(float *data, uint16_t frameSize, uint16_t *knob,
 extern void fx_90_Phaser_init(uint16_t *knob, uint16_t *tapTempo);
 extern void fx_90_Phaser_process(float *data, uint16_t frameSize, uint16_t *knob, uint8_t *bypassType, uint8_t *moduleSwitch, uint16_t *tapTempo, uint16_t *extParam);
 
-static const EmuEffectDesc_t k_block_0_effects[64] = {
+static const EmuEffectDesc_t k_block_0_effects[67] = {
     { "Comprosso", 0U, 2U, 0U, { "Sustain", "Output" }, { 25, 50 }, { 100, 100 }, Comprosso_init, Comprosso_process },
     { "Squeezer", 1U, 7U, 0U, { "Threshold", "Ratio", "Output", "Attack", "Release", "Tone", "Blend" }, { 50, 50, 50, 50, 50, 50, 50 }, { 100, 100, 100, 100, 100, 100, 100 }, Squeezer_init, Squeezer_process },
     { "Affinity Boost", 2U, 4U, 0U, { "Gain", "Volume", "Bass", "Treble" }, { 50, 50, 50, 50 }, { 100, 100, 100, 100 }, Affinity_Boost_init, Affinity_Boost_process },
@@ -397,9 +415,12 @@ static const EmuEffectDesc_t k_block_0_effects[64] = {
     { "Native OD", 512U, 3U, 0U, { "Gain", "Tone", "Volume" }, { 45, 55, 65 }, { 100, 100, 100 }, emu_bypass_init, emu_bypass_process },
     { "Stone Pha", 513U, 3U, 1U, { "Rate", "Color", "Blend" }, { 50, 0, 100 }, { 100, 1, 100 }, emu_stone_pha_fx1_init, emu_stone_pha_fx1_process },
     { "Barber Pha", 514U, 5U, 1U, { "Rate", "Regen", "Mode", "Blend", "Sync" }, { 25, 55, 0, 100, 0 }, { 100, 100, 2, 100, 1 }, emu_barber_pha_fx1_init, emu_barber_pha_fx1_process },
+    { "Pitch SHFT", 515U, 5U, 1U, { "Shift", "Tone", "Bal", "Fine", "Level" }, { 19, 7, 40, 25, 100 }, { 25, 10, 100, 50, 150 }, emu_z_pitch_fx1_init, emu_z_pitch_fx1_process },
+    { "Z-Vibrato", 516U, 6U, 1U, { "Depth", "Rate", "Bal", "Tone", "Level", "Sync" }, { 40, 30, 72, 7, 120, 0 }, { 100, 50, 100, 10, 150, 1 }, emu_z_vibrato_fx1_init, emu_z_vibrato_fx1_process },
+    { "RackComp", 517U, 4U, 1U, { "Thresh", "Ratio", "Level", "Attack" }, { 40, 5, 100, 6 }, { 50, 9, 150, 9 }, emu_z_rackcomp_fx1_init, emu_z_rackcomp_fx1_process },
 };
 
-static const EmuEffectDesc_t k_block_1_effects[64] = {
+static const EmuEffectDesc_t k_block_1_effects[67] = {
     { "Green Drive", 0U, 3U, 0U, { "Gain", "Tone", "Volume" }, { 50, 80, 50 }, { 100, 100, 100 }, Green_Drive_init, Green_Drive_process },
     { "Super Drive", 1U, 3U, 0U, { "Gain", "Tone", "Volume" }, { 50, 70, 50 }, { 100, 100, 100 }, Super_Drive_init, Super_Drive_process },
     { "Screamood", 2U, 5U, 0U, { "Gain", "Tone", "Volume", "Fat", "Air" }, { 40, 80, 50, 0, 1 }, { 100, 100, 100, 1, 1 }, Screamood_init, Screamood_process },
@@ -464,6 +485,9 @@ static const EmuEffectDesc_t k_block_1_effects[64] = {
     { "Native OD", 512U, 3U, 0U, { "Gain", "Tone", "Volume" }, { 45, 55, 65 }, { 100, 100, 100 }, emu_bypass_init, emu_bypass_process },
     { "Stone Pha", 513U, 3U, 1U, { "Rate", "Color", "Blend" }, { 50, 0, 100 }, { 100, 1, 100 }, emu_stone_pha_fx2_init, emu_stone_pha_fx2_process },
     { "Barber Pha", 514U, 5U, 1U, { "Rate", "Regen", "Mode", "Blend", "Sync" }, { 25, 55, 0, 100, 0 }, { 100, 100, 2, 100, 1 }, emu_barber_pha_fx2_init, emu_barber_pha_fx2_process },
+    { "Pitch SHFT", 515U, 5U, 1U, { "Shift", "Tone", "Bal", "Fine", "Level" }, { 19, 7, 40, 25, 100 }, { 25, 10, 100, 50, 150 }, emu_z_pitch_fx2_init, emu_z_pitch_fx2_process },
+    { "Z-Vibrato", 516U, 6U, 1U, { "Depth", "Rate", "Bal", "Tone", "Level", "Sync" }, { 40, 30, 72, 7, 120, 0 }, { 100, 50, 100, 10, 150, 1 }, emu_z_vibrato_fx2_init, emu_z_vibrato_fx2_process },
+    { "RackComp", 517U, 4U, 1U, { "Thresh", "Ratio", "Level", "Attack" }, { 40, 5, 100, 6 }, { 50, 9, 150, 9 }, emu_z_rackcomp_fx2_init, emu_z_rackcomp_fx2_process },
 };
 
 static const EmuEffectDesc_t k_block_2_effects[68] = {
@@ -627,7 +651,7 @@ static const EmuEffectDesc_t k_block_5_effects[8] = {
     { "Native PEQ", 512U, 5U, 0U, { "Low 100Hz", "LoMid 400", "HiMid 1.6k", "Hi 4.8kHz", "Level" }, { 50, 50, 50, 50, 50 }, { 100, 100, 100, 100, 100 }, emu_bypass_init, emu_bypass_process },
 };
 
-static const EmuEffectDesc_t k_block_6_effects[33] = {
+static const EmuEffectDesc_t k_block_6_effects[35] = {
     { "Aozora Chorus", 0U, 4U, 0U, { "Depth", "Rate", "Tone", "Sync" }, { 70, 20, 50, 0 }, { 100, 100, 100, 1 }, Aozora_Chorus_init, Aozora_Chorus_process },
     { "Grand Choruium", 1U, 4U, 0U, { "Depth", "Rate", "E. Level", "Sync" }, { 70, 10, 60, 0 }, { 100, 100, 100, 1 }, Grand_Choruium_init, Grand_Choruium_process },
     { "Liquid C", 2U, 1U, 0U, { "Mode" }, { 0 }, { 3 }, Liquid_C_init, Liquid_C_process },
@@ -661,9 +685,11 @@ static const EmuEffectDesc_t k_block_6_effects[33] = {
     { "Stone Pha", 17U, 3U, 1U, { "Rate", "Color", "Blend" }, { 50, 0, 100 }, { 100, 1, 100 }, emu_stone_pha_init, emu_stone_pha_process },
     { "Poly Whammy", 18U, 7U, 1U, { "Position", "Shift", "Heel", "Detune", "Mix", "Tone", "Level" }, { 100, 36, 24, 50, 100, 65, 50 }, { 100, 49, 48, 100, 100, 100, 100 }, emu_poly_whammy_fx3_init, emu_poly_whammy_fx3_process },
     { "Barber Pha", 19U, 5U, 1U, { "Rate", "Regen", "Mode", "Blend", "Sync" }, { 25, 55, 0, 100, 0 }, { 100, 100, 2, 100, 1 }, emu_barber_pha_fx3_init, emu_barber_pha_fx3_process },
+    { "Pitch SHFT", 20U, 5U, 1U, { "Shift", "Tone", "Bal", "Fine", "Level" }, { 19, 7, 40, 25, 100 }, { 25, 10, 100, 50, 150 }, emu_z_pitch_fx3_init, emu_z_pitch_fx3_process },
+    { "Z-Vibrato", 21U, 6U, 1U, { "Depth", "Rate", "Bal", "Tone", "Level", "Sync" }, { 40, 30, 72, 7, 120, 0 }, { 100, 50, 100, 10, 150, 1 }, emu_z_vibrato_fx3_init, emu_z_vibrato_fx3_process },
 };
 
-static const EmuEffectDesc_t k_block_7_effects[18] = {
+static const EmuEffectDesc_t k_block_7_effects[19] = {
     { "Sweetie", 0U, 5U, 0U, { "Mix", "Feedback", "Time", "Sync", "Trail" }, { 40, 50, 430, 0, 0 }, { 100, 100, 3980, 1, 1 }, Sweetie_init, Sweetie_process },
     { "Recaller", 1U, 5U, 0U, { "Mix", "Feedback", "Time", "Sync", "Trail" }, { 40, 50, 430, 0, 0 }, { 100, 100, 3980, 1, 1 }, Recaller_init, Recaller_process },
     { "Pure Eko", 2U, 5U, 0U, { "Mix", "Feedback", "Time", "Sync", "Trail" }, { 20, 40, 430, 0, 0 }, { 100, 100, 3980, 1, 1 }, Pure_Eko_init, Pure_Eko_process },
@@ -682,6 +708,7 @@ static const EmuEffectDesc_t k_block_7_effects[18] = {
     { "Ekoverb", 15U, 8U, 0U, { "Dly Mix", "Feedback", "Time", "Rvb Mix", "Hi Cut", "Decay", "Sync", "Trail" }, { 35, 50, 430, 70, 50, 70, 0, 0 }, { 100, 100, 3980, 100, 100, 100, 1, 1 }, Ekoverb_init, Ekoverb_process },
     { "2290 Mod", 16U, 11U, 0U, { "Mix", "Feedback", "Time", "Mod Rate", "Mod Depth", "Phase Reverse", "Low Cut", "High Cut", "Level", "Sync", "Trail" }, { 20, 20, 480, 9, 50, 2, 0, 0, 50, 0, 0 }, { 100, 100, 3980, 99, 100, 3, 3, 3, 100, 1, 1 }, fx_2290_Mod_init, fx_2290_Mod_process },
     { "Dual Tape", 512U, 8U, 0U, { "Mix", "Feedback", "Time", "Tone", "Mod", "PingPong", "Sync", "Trail" }, { 35, 45, 35, 60, 20, 50, 0, 1 }, { 100, 100, 100, 100, 100, 100, 1, 1 }, emu_bypass_init, emu_bypass_process },
+    { "Lo-Fi Delay", 513U, 11U, 1U, { "Mix", "Feedback", "Time", "Sample", "Bits", "Blend", "Damp", "Filter", "Vinyl", "Sync", "Trail" }, { 50, 25, 248, 5, 10, 60, 0, 2, 0, 0, 1 }, { 100, 100, 1980, 14, 20, 100, 10, 8, 18, 1, 1 }, emu_z_lofi_dly_init, emu_z_lofi_dly_process },
 };
 
 static const EmuEffectDesc_t k_block_8_effects[13] = {
@@ -709,7 +736,7 @@ const EmuEffectDesc_t *const g_emu_block_effects[EMU_NUM_BLOCKS] = {
 };
 
 const uint16_t g_emu_block_effect_counts[EMU_NUM_BLOCKS] = {
-    64U, 64U, 68U, 3U, 70U, 8U, 33U, 18U, 13U
+    67U, 67U, 68U, 3U, 70U, 8U, 35U, 19U, 13U
 };
 
 uint16_t emu_decode_algor_id(uint8_t block, uint16_t pc_encode)

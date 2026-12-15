@@ -78,6 +78,9 @@ enum {
 	FX1_TYPE_Native_OD,
 	FX1_TYPE_Stone_Pha,
 	FX1_TYPE_Barber_Pha,
+	FX1_TYPE_Z_Pitch_SHFT,
+	FX1_TYPE_Z_Vibrato,
+	FX1_TYPE_Z_RackComp,
 };
 
 enum {
@@ -146,6 +149,9 @@ enum {
 	FX2_TYPE_Native_OD,
 	FX2_TYPE_Stone_Pha,
 	FX2_TYPE_Barber_Pha,
+	FX2_TYPE_Z_Pitch_SHFT,
+	FX2_TYPE_Z_Vibrato,
+	FX2_TYPE_Z_RackComp,
 };
 
 enum {
@@ -335,6 +341,8 @@ enum {
 	FX3_TYPE_Stone_Pha,
 	FX3_TYPE_Poly_Whammy,
 	FX3_TYPE_Barber_Pha,
+	FX3_TYPE_Z_Pitch_SHFT,
+	FX3_TYPE_Z_Vibrato,
 };
 
 enum {
@@ -356,6 +364,7 @@ enum {
 	DLY_TYPE_Ekoverb,
 	DLY_TYPE_2290_Mod,
 	DLY_TYPE_Dual_Tape,
+	DLY_TYPE_Z_LoFi_Dly,
 };
 
 enum {
@@ -445,6 +454,9 @@ enum {
 	FX1_TYPE_Native_OD_PC_Encode = 0x0200,
 	FX1_TYPE_Stone_Pha_PC_Encode = 0x0201,
 	FX1_TYPE_Barber_Pha_PC_Encode = 0x0202,
+	FX1_TYPE_Z_Pitch_SHFT_PC_Encode = 0x0203,
+	FX1_TYPE_Z_Vibrato_PC_Encode = 0x0204,
+	FX1_TYPE_Z_RackComp_PC_Encode = 0x0205,
 };
 
 #define FX2_CATEGORY_OD 0x0000
@@ -518,6 +530,9 @@ enum {
 	FX2_TYPE_Native_OD_PC_Encode = 0x0200,
 	FX2_TYPE_Stone_Pha_PC_Encode = 0x0201,
 	FX2_TYPE_Barber_Pha_PC_Encode = 0x0202,
+	FX2_TYPE_Z_Pitch_SHFT_PC_Encode = 0x0203,
+	FX2_TYPE_Z_Vibrato_PC_Encode = 0x0204,
+	FX2_TYPE_Z_RackComp_PC_Encode = 0x0205,
 };
 
 #define AMP_CATEGORY_Clean 0x0000
@@ -726,6 +741,8 @@ enum {
 	FX3_TYPE_Stone_Pha_PC_Encode = FX3_CATEGORY_Mod + 17,
 	FX3_TYPE_Poly_Whammy_PC_Encode = FX3_CATEGORY_Mod + 18,
 	FX3_TYPE_Barber_Pha_PC_Encode = FX3_CATEGORY_Mod + 19,
+	FX3_TYPE_Z_Pitch_SHFT_PC_Encode = FX3_CATEGORY_Mod + 20,
+	FX3_TYPE_Z_Vibrato_PC_Encode = FX3_CATEGORY_Mod + 21,
 };
 
 enum {
@@ -747,6 +764,7 @@ enum {
 	DLY_TYPE_Ekoverb_PC_Encode,
 	DLY_TYPE_2290_MOD_PC_Encode,
 	DLY_TYPE_Dual_Tape_PC_Encode = 0x0200,
+	DLY_TYPE_Z_LoFi_Dly_PC_Encode = 0x0201,
 };
 
 enum {

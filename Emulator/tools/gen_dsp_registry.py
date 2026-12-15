@@ -239,6 +239,12 @@ def load_block_metadata():
                     disp = "Stone Pha"
                 elif idx == 63:
                     disp = "Barber Pha"
+                elif idx == 64:
+                    disp = "Pitch SHFT"
+                elif idx == 65:
+                    disp = "Z-Vibrato"
+                elif idx == 66:
+                    disp = "RackComp"
                 else:
                     disp = f"{BLOCK_NAMES[blk]} {idx}"
             elif blk == 2:
@@ -388,6 +394,24 @@ uint16_t emu_decode_algor_id(uint8_t block, uint16_t pc_encode);
         "extern void emu_barber_pha_fx2_process(float *data, uint16_t frameSize, uint16_t *knob, uint8_t *bypassType, uint8_t *moduleSwitch, uint16_t *tapTempo, uint16_t *extParam);",
         "extern void emu_barber_pha_fx3_init(uint16_t *knob, uint16_t *tapTempo);",
         "extern void emu_barber_pha_fx3_process(float *data, uint16_t frameSize, uint16_t *knob, uint8_t *bypassType, uint8_t *moduleSwitch, uint16_t *tapTempo, uint16_t *extParam);",
+        "extern void emu_z_pitch_fx1_init(uint16_t *knob, uint16_t *tapTempo);",
+        "extern void emu_z_pitch_fx1_process(float *data, uint16_t frameSize, uint16_t *knob, uint8_t *bypassType, uint8_t *moduleSwitch, uint16_t *tapTempo, uint16_t *extParam);",
+        "extern void emu_z_pitch_fx2_init(uint16_t *knob, uint16_t *tapTempo);",
+        "extern void emu_z_pitch_fx2_process(float *data, uint16_t frameSize, uint16_t *knob, uint8_t *bypassType, uint8_t *moduleSwitch, uint16_t *tapTempo, uint16_t *extParam);",
+        "extern void emu_z_pitch_fx3_init(uint16_t *knob, uint16_t *tapTempo);",
+        "extern void emu_z_pitch_fx3_process(float *data, uint16_t frameSize, uint16_t *knob, uint8_t *bypassType, uint8_t *moduleSwitch, uint16_t *tapTempo, uint16_t *extParam);",
+        "extern void emu_z_vibrato_fx1_init(uint16_t *knob, uint16_t *tapTempo);",
+        "extern void emu_z_vibrato_fx1_process(float *data, uint16_t frameSize, uint16_t *knob, uint8_t *bypassType, uint8_t *moduleSwitch, uint16_t *tapTempo, uint16_t *extParam);",
+        "extern void emu_z_vibrato_fx2_init(uint16_t *knob, uint16_t *tapTempo);",
+        "extern void emu_z_vibrato_fx2_process(float *data, uint16_t frameSize, uint16_t *knob, uint8_t *bypassType, uint8_t *moduleSwitch, uint16_t *tapTempo, uint16_t *extParam);",
+        "extern void emu_z_vibrato_fx3_init(uint16_t *knob, uint16_t *tapTempo);",
+        "extern void emu_z_vibrato_fx3_process(float *data, uint16_t frameSize, uint16_t *knob, uint8_t *bypassType, uint8_t *moduleSwitch, uint16_t *tapTempo, uint16_t *extParam);",
+        "extern void emu_z_rackcomp_fx1_init(uint16_t *knob, uint16_t *tapTempo);",
+        "extern void emu_z_rackcomp_fx1_process(float *data, uint16_t frameSize, uint16_t *knob, uint8_t *bypassType, uint8_t *moduleSwitch, uint16_t *tapTempo, uint16_t *extParam);",
+        "extern void emu_z_rackcomp_fx2_init(uint16_t *knob, uint16_t *tapTempo);",
+        "extern void emu_z_rackcomp_fx2_process(float *data, uint16_t frameSize, uint16_t *knob, uint8_t *bypassType, uint8_t *moduleSwitch, uint16_t *tapTempo, uint16_t *extParam);",
+        "extern void emu_z_lofi_dly_init(uint16_t *knob, uint16_t *tapTempo);",
+        "extern void emu_z_lofi_dly_process(float *data, uint16_t frameSize, uint16_t *knob, uint8_t *bypassType, uint8_t *moduleSwitch, uint16_t *tapTempo, uint16_t *extParam);",
         "extern void emu_nam_a2_init(uint16_t *knob, uint16_t *tapTempo);",
         "extern void emu_nam_a2_process(float *data, uint16_t frameSize, uint16_t *knob, uint8_t *bypassType, uint8_t *moduleSwitch, uint16_t *tapTempo, uint16_t *extParam);",
         "extern void emu_bypass_init(uint16_t *knob, uint16_t *tapTempo);",
@@ -420,6 +444,15 @@ uint16_t emu_decode_algor_id(uint8_t block, uint16_t pc_encode);
             elif blk == 0 and idx == 63:
                 init_sym, proc_sym = "emu_barber_pha_fx1_init", "emu_barber_pha_fx1_process"
                 is_custom = 1
+            elif blk == 0 and idx == 64:
+                init_sym, proc_sym = "emu_z_pitch_fx1_init", "emu_z_pitch_fx1_process"
+                is_custom = 1
+            elif blk == 0 and idx == 65:
+                init_sym, proc_sym = "emu_z_vibrato_fx1_init", "emu_z_vibrato_fx1_process"
+                is_custom = 1
+            elif blk == 0 and idx == 66:
+                init_sym, proc_sym = "emu_z_rackcomp_fx1_init", "emu_z_rackcomp_fx1_process"
+                is_custom = 1
             elif blk == 1 and idx == 60:
                 init_sym, proc_sym = "emu_poly_whammy_fx2_init", "emu_poly_whammy_fx2_process"
                 is_custom = 1
@@ -429,6 +462,15 @@ uint16_t emu_decode_algor_id(uint8_t block, uint16_t pc_encode);
             elif blk == 1 and idx == 63:
                 init_sym, proc_sym = "emu_barber_pha_fx2_init", "emu_barber_pha_fx2_process"
                 is_custom = 1
+            elif blk == 1 and idx == 64:
+                init_sym, proc_sym = "emu_z_pitch_fx2_init", "emu_z_pitch_fx2_process"
+                is_custom = 1
+            elif blk == 1 and idx == 65:
+                init_sym, proc_sym = "emu_z_vibrato_fx2_init", "emu_z_vibrato_fx2_process"
+                is_custom = 1
+            elif blk == 1 and idx == 66:
+                init_sym, proc_sym = "emu_z_rackcomp_fx2_init", "emu_z_rackcomp_fx2_process"
+                is_custom = 1
             elif blk == 6 and idx == 30:
                 init_sym, proc_sym = "emu_stone_pha_init", "emu_stone_pha_process"
                 is_custom = 1
@@ -437,6 +479,15 @@ uint16_t emu_decode_algor_id(uint8_t block, uint16_t pc_encode);
                 is_custom = 1
             elif blk == 6 and idx == 32:
                 init_sym, proc_sym = "emu_barber_pha_fx3_init", "emu_barber_pha_fx3_process"
+                is_custom = 1
+            elif blk == 6 and idx == 33:
+                init_sym, proc_sym = "emu_z_pitch_fx3_init", "emu_z_pitch_fx3_process"
+                is_custom = 1
+            elif blk == 6 and idx == 34:
+                init_sym, proc_sym = "emu_z_vibrato_fx3_init", "emu_z_vibrato_fx3_process"
+                is_custom = 1
+            elif blk == 7 and idx == 18:
+                init_sym, proc_sym = "emu_z_lofi_dly_init", "emu_z_lofi_dly_process"
                 is_custom = 1
             elif blk == 2 and idx >= 60:
                 init_sym, proc_sym = "emu_nam_a2_init", "emu_nam_a2_process"

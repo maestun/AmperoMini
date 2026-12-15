@@ -860,6 +860,26 @@
               <FilePath>..\..\Components\Effects\Custom\barber_pha.c</FilePath>
             </File>
             <File>
+              <FileName>zoom_rack_comp.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Components\Effects\Custom\ZoomMS70-CDR\zoom_rack_comp.c</FilePath>
+            </File>
+            <File>
+              <FileName>zoom_vibrato.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Components\Effects\Custom\ZoomMS70-CDR\zoom_vibrato.c</FilePath>
+            </File>
+            <File>
+              <FileName>zoom_pitch_shft.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Components\Effects\Custom\ZoomMS70-CDR\zoom_pitch_shft.c</FilePath>
+            </File>
+            <File>
+              <FileName>zoom_lofi_delay.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Components\Effects\Custom\ZoomMS70-CDR\zoom_lofi_delay.c</FilePath>
+            </File>
+            <File>
               <FileName>native_arena.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\Components\Effects\NativeFX\native_arena.c</FilePath>

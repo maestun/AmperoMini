@@ -4,6 +4,10 @@
 #include "../../Components/Effects/Custom/poly_whammy.h"
 #include "../../Components/Effects/Custom/barber_pha.h"
 #include "../../Components/Effects/Custom/ZoomMS70-CDR/stone_pha.h"
+#include "../../Components/Effects/Custom/ZoomMS70-CDR/zoom_rack_comp.h"
+#include "../../Components/Effects/Custom/ZoomMS70-CDR/zoom_vibrato.h"
+#include "../../Components/Effects/Custom/ZoomMS70-CDR/zoom_pitch_shft.h"
+#include "../../Components/Effects/Custom/ZoomMS70-CDR/zoom_lofi_delay.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -20,8 +24,15 @@
 
 static PolyWhammyState_t g_pw_st[3];
 static PolyWhammySdram_t g_pw_sd[3];
-static StonePhaState_t   g_stone_st[3];
-static BarberPhaState_t  g_barber_st[3];
+static StonePhaState_t       g_stone_st[3];
+static BarberPhaState_t      g_barber_st[3];
+static ZoomPitchShftState_t  g_zpitch_st[3];
+static float                 g_zpitch_sd[3][2U * ZOOM_PITCH_BUF_LEN];
+static ZoomVibratoState_t    g_zvib_st[3];
+static float                 g_zvib_sd[3][2U * ZOOM_VIBRATO_BUF_LEN];
+static ZoomRackCompState_t   g_zcomp_st[2];
+static ZoomLoFiDelayState_t  g_zlofi_st;
+static float                 g_zlofi_sd[ZOOM_LOFI_DLY_BUF_LEN];
 
 void emu_poly_whammy_fx1_init(uint16_t *knob, uint16_t *tapTempo) {
     poly_whammy_init(&g_pw_st[0], &g_pw_sd[0], sizeof(g_pw_sd[0]), knob, tapTempo);
@@ -119,6 +130,82 @@ void emu_barber_pha_fx3_process(float *data, uint16_t frameSize, uint16_t *knob,
     barber_pha_process(&g_barber_st[2], data, frameSize, knob, bypassType, moduleSwitch, tapTempo, extParam);
 }
 
+void emu_z_pitch_fx1_init(uint16_t *knob, uint16_t *tapTempo) {
+    zoom_pitch_shft_init(&g_zpitch_st[0], g_zpitch_sd[0], sizeof(g_zpitch_sd[0]), knob, tapTempo);
+}
+void emu_z_pitch_fx1_process(float *data, uint16_t frameSize, uint16_t *knob,
+                             uint8_t *bypassType, uint8_t *moduleSwitch,
+                             uint16_t *tapTempo, uint16_t *extParam) {
+    zoom_pitch_shft_process(&g_zpitch_st[0], data, frameSize, knob, bypassType, moduleSwitch, tapTempo, extParam);
+}
+void emu_z_pitch_fx2_init(uint16_t *knob, uint16_t *tapTempo) {
+    zoom_pitch_shft_init(&g_zpitch_st[1], g_zpitch_sd[1], sizeof(g_zpitch_sd[1]), knob, tapTempo);
+}
+void emu_z_pitch_fx2_process(float *data, uint16_t frameSize, uint16_t *knob,
+                             uint8_t *bypassType, uint8_t *moduleSwitch,
+                             uint16_t *tapTempo, uint16_t *extParam) {
+    zoom_pitch_shft_process(&g_zpitch_st[1], data, frameSize, knob, bypassType, moduleSwitch, tapTempo, extParam);
+}
+void emu_z_pitch_fx3_init(uint16_t *knob, uint16_t *tapTempo) {
+    zoom_pitch_shft_init(&g_zpitch_st[2], g_zpitch_sd[2], sizeof(g_zpitch_sd[2]), knob, tapTempo);
+}
+void emu_z_pitch_fx3_process(float *data, uint16_t frameSize, uint16_t *knob,
+                             uint8_t *bypassType, uint8_t *moduleSwitch,
+                             uint16_t *tapTempo, uint16_t *extParam) {
+    zoom_pitch_shft_process(&g_zpitch_st[2], data, frameSize, knob, bypassType, moduleSwitch, tapTempo, extParam);
+}
+
+void emu_z_vibrato_fx1_init(uint16_t *knob, uint16_t *tapTempo) {
+    zoom_vibrato_init(&g_zvib_st[0], g_zvib_sd[0], sizeof(g_zvib_sd[0]), knob, tapTempo);
+}
+void emu_z_vibrato_fx1_process(float *data, uint16_t frameSize, uint16_t *knob,
+                               uint8_t *bypassType, uint8_t *moduleSwitch,
+                               uint16_t *tapTempo, uint16_t *extParam) {
+    zoom_vibrato_process(&g_zvib_st[0], data, frameSize, knob, bypassType, moduleSwitch, tapTempo, extParam);
+}
+void emu_z_vibrato_fx2_init(uint16_t *knob, uint16_t *tapTempo) {
+    zoom_vibrato_init(&g_zvib_st[1], g_zvib_sd[1], sizeof(g_zvib_sd[1]), knob, tapTempo);
+}
+void emu_z_vibrato_fx2_process(float *data, uint16_t frameSize, uint16_t *knob,
+                               uint8_t *bypassType, uint8_t *moduleSwitch,
+                               uint16_t *tapTempo, uint16_t *extParam) {
+    zoom_vibrato_process(&g_zvib_st[1], data, frameSize, knob, bypassType, moduleSwitch, tapTempo, extParam);
+}
+void emu_z_vibrato_fx3_init(uint16_t *knob, uint16_t *tapTempo) {
+    zoom_vibrato_init(&g_zvib_st[2], g_zvib_sd[2], sizeof(g_zvib_sd[2]), knob, tapTempo);
+}
+void emu_z_vibrato_fx3_process(float *data, uint16_t frameSize, uint16_t *knob,
+                               uint8_t *bypassType, uint8_t *moduleSwitch,
+                               uint16_t *tapTempo, uint16_t *extParam) {
+    zoom_vibrato_process(&g_zvib_st[2], data, frameSize, knob, bypassType, moduleSwitch, tapTempo, extParam);
+}
+
+void emu_z_rackcomp_fx1_init(uint16_t *knob, uint16_t *tapTempo) {
+    zoom_rack_comp_init(&g_zcomp_st[0], NULL, 0U, knob, tapTempo);
+}
+void emu_z_rackcomp_fx1_process(float *data, uint16_t frameSize, uint16_t *knob,
+                                uint8_t *bypassType, uint8_t *moduleSwitch,
+                                uint16_t *tapTempo, uint16_t *extParam) {
+    zoom_rack_comp_process(&g_zcomp_st[0], data, frameSize, knob, bypassType, moduleSwitch, tapTempo, extParam);
+}
+void emu_z_rackcomp_fx2_init(uint16_t *knob, uint16_t *tapTempo) {
+    zoom_rack_comp_init(&g_zcomp_st[1], NULL, 0U, knob, tapTempo);
+}
+void emu_z_rackcomp_fx2_process(float *data, uint16_t frameSize, uint16_t *knob,
+                                uint8_t *bypassType, uint8_t *moduleSwitch,
+                                uint16_t *tapTempo, uint16_t *extParam) {
+    zoom_rack_comp_process(&g_zcomp_st[1], data, frameSize, knob, bypassType, moduleSwitch, tapTempo, extParam);
+}
+
+void emu_z_lofi_dly_init(uint16_t *knob, uint16_t *tapTempo) {
+    zoom_lofi_delay_init(&g_zlofi_st, g_zlofi_sd, sizeof(g_zlofi_sd), knob, tapTempo);
+}
+void emu_z_lofi_dly_process(float *data, uint16_t frameSize, uint16_t *knob,
+                            uint8_t *bypassType, uint8_t *moduleSwitch,
+                            uint16_t *tapTempo, uint16_t *extParam) {
+    zoom_lofi_delay_process(&g_zlofi_st, data, frameSize, knob, bypassType, moduleSwitch, tapTempo, extParam);
+}
+
 /* Warm tube-preamp fallback for empty NAM A2 Lite slots (knobs: Gain, Vol, Bass, Mid, Treb) */
 static float s_nam_lp_b = 0.0f, s_nam_lp_t = 0.0f;
 void emu_nam_a2_init(uint16_t *knob, uint16_t *tapTempo) {
@@ -171,7 +258,7 @@ uint16_t emu_mcu_to_dsp_param(int block, uint16_t model, int param, uint16_t val
         if (param == 6) return (uint16_t)(((10000 - 1000) * val) / 90 + 1000);
         if (param == 9) return (uint16_t)(((16000 - 5000) * val) / 110 + 5000);
     }
-    if (block == 7 && param == 2) { /* Delay Time */
+    if (block == 7 && model <= 16 && param == 2) { /* Stock Delay Time */
         int sync_p = -1;
         if (model <= 7) sync_p = 3;
         else if (model == 8 || model == 10 || model == 13) sync_p = 5;
@@ -260,6 +347,60 @@ void emu_format_param_value(int block, uint16_t model, int param, uint16_t val, 
         if (param == 2) {
             static const char *const kBarberModes[3] = { "Dual", "Up", "Down" };
             snprintf(out, (size_t)out_sz, "%s", kBarberModes[val <= 2U ? val : 0U]);
+            return;
+        }
+    }
+    /* Zoom MS-70CDR Pitch SHFT */
+    if ((block == 0 && model == 64) || (block == 1 && model == 64) || (block == 6 && model == 33)) {
+        if (param == 0) {
+            static const char *const kZShift[26] = {
+                "-12","-11","-10","-9","-8","-7","-6","-5","-4","-3","-2","-1",
+                "0","+1","+2","+3","+4","+5","+6","+7","+8","+9","+10","+11","+12","+24"
+            };
+            snprintf(out, (size_t)out_sz, "%s st", kZShift[val <= 25U ? val : 25U]);
+            return;
+        }
+        if (param == 3) {
+            snprintf(out, (size_t)out_sz, "%+d ct", (int)val - 25);
+            return;
+        }
+    }
+    /* Zoom MS-70CDR RackComp (Ratio & Attack display 1..10) */
+    if ((block == 0 && model == 66) || (block == 1 && model == 66)) {
+        if (param == 1 || param == 3) {
+            snprintf(out, (size_t)out_sz, "%u", (unsigned)(val + 1U));
+            return;
+        }
+    }
+    /* Zoom MS-70CDR Lo-Fi Delay */
+    if (block == 7 && model == 18) {
+        if (param == 3) {
+            static const char *const kZSmpl[15] = {
+                "1/128","1/64","1/32","1/24","1/12","1/10","1/9","1/8",
+                "1/7","1/6","1/5","1/4","1/3","1/2","1/1"
+            };
+            snprintf(out, (size_t)out_sz, "%s", kZSmpl[val <= 14U ? val : 14U]);
+            return;
+        }
+        if (param == 4) {
+            static const char *const kZBits[21] = {
+                "4","4.5","5","5.5","6","6.5","7","7.5","8","9",
+                "10","11","12","13","14","15","16","18","20","24","32"
+            };
+            snprintf(out, (size_t)out_sz, "%s", kZBits[val <= 20U ? val : 20U]);
+            return;
+        }
+        if (param == 7) {
+            if (val == 0U) snprintf(out, (size_t)out_sz, "OFF");
+            else snprintf(out, (size_t)out_sz, "%u", (unsigned)val);
+            return;
+        }
+        if (param == 8) {
+            static const char *const kZVinyl[19] = {
+                "OFF","D:1","D:2","D:3","D:4","D:5","D:6","D:7","D:8","D:9",
+                "S:1","S:2","S:3","S:4","S:5","S:6","S:7","S:8","S:9"
+            };
+            snprintf(out, (size_t)out_sz, "%s", kZVinyl[val <= 18U ? val : 18U]);
             return;
         }
     }

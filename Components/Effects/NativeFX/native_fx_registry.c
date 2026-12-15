@@ -6,6 +6,10 @@
 #include "native_fx_registry.h"
 #include "native_fx_engines.h"
 #include "Custom/ZoomMS70-CDR/stone_pha.h"
+#include "Custom/ZoomMS70-CDR/zoom_rack_comp.h"
+#include "Custom/ZoomMS70-CDR/zoom_vibrato.h"
+#include "Custom/ZoomMS70-CDR/zoom_pitch_shft.h"
+#include "Custom/ZoomMS70-CDR/zoom_lofi_delay.h"
 #include "Custom/poly_whammy.h"
 #include "Custom/barber_pha.h"
 
@@ -92,6 +96,24 @@ static const EffectVTable_t s_native_fx_table[] = {
 		(uint32_t)sizeof(BarberPhaState_t), 0U, 3U,
 		barber_pha_init, barber_pha_process
 	},
+	/* FX1: Zoom MS-70CDR Pitch SHFT */
+	{
+		EXT_CAT_FX1, FX1_NATIVE_Z_PITCH_ID,
+		(uint32_t)sizeof(ZoomPitchShftState_t), ZOOM_PITCH_SDRAM_BYTES, 4U,
+		zoom_pitch_shft_init, zoom_pitch_shft_process
+	},
+	/* FX1: Zoom MS-70CDR Vibrato */
+	{
+		EXT_CAT_FX1, FX1_NATIVE_Z_VIBRATO_ID,
+		(uint32_t)sizeof(ZoomVibratoState_t), ZOOM_VIBRATO_SDRAM_BYTES, 3U,
+		zoom_vibrato_init, zoom_vibrato_process
+	},
+	/* FX1: Zoom MS-70CDR RackComp */
+	{
+		EXT_CAT_FX1, FX1_NATIVE_Z_RACKCOMP_ID,
+		(uint32_t)sizeof(ZoomRackCompState_t), 0U, 2U,
+		zoom_rack_comp_init, zoom_rack_comp_process
+	},
 	/* FX2: Poly Whammy (4096-pt phase-locked polyphonic pitch shifter) */
 	{
 		EXT_CAT_FX2, FX2_NATIVE_POLY_WHAMMY_ID,
@@ -115,6 +137,24 @@ static const EffectVTable_t s_native_fx_table[] = {
 		EXT_CAT_FX2, FX2_NATIVE_BARBER_PHA_ID,
 		(uint32_t)sizeof(BarberPhaState_t), 0U, 3U,
 		barber_pha_init, barber_pha_process
+	},
+	/* FX2: Zoom MS-70CDR Pitch SHFT */
+	{
+		EXT_CAT_FX2, FX2_NATIVE_Z_PITCH_ID,
+		(uint32_t)sizeof(ZoomPitchShftState_t), ZOOM_PITCH_SDRAM_BYTES, 4U,
+		zoom_pitch_shft_init, zoom_pitch_shft_process
+	},
+	/* FX2: Zoom MS-70CDR Vibrato */
+	{
+		EXT_CAT_FX2, FX2_NATIVE_Z_VIBRATO_ID,
+		(uint32_t)sizeof(ZoomVibratoState_t), ZOOM_VIBRATO_SDRAM_BYTES, 3U,
+		zoom_vibrato_init, zoom_vibrato_process
+	},
+	/* FX2: Zoom MS-70CDR RackComp */
+	{
+		EXT_CAT_FX2, FX2_NATIVE_Z_RACKCOMP_ID,
+		(uint32_t)sizeof(ZoomRackCompState_t), 0U, 2U,
+		zoom_rack_comp_init, zoom_rack_comp_process
 	},
 	/* NR: Native Noise Gate */
 	{
@@ -146,11 +186,29 @@ static const EffectVTable_t s_native_fx_table[] = {
 		(uint32_t)sizeof(BarberPhaState_t), 0U, 3U,
 		barber_pha_init, barber_pha_process
 	},
+	/* FX3/MOD: Zoom MS-70CDR Pitch SHFT */
+	{
+		EXT_CAT_FX3, FX3_NATIVE_Z_PITCH_ID,
+		(uint32_t)sizeof(ZoomPitchShftState_t), ZOOM_PITCH_SDRAM_BYTES, 4U,
+		zoom_pitch_shft_init, zoom_pitch_shft_process
+	},
+	/* FX3/MOD: Zoom MS-70CDR Vibrato */
+	{
+		EXT_CAT_FX3, FX3_NATIVE_Z_VIBRATO_ID,
+		(uint32_t)sizeof(ZoomVibratoState_t), ZOOM_VIBRATO_SDRAM_BYTES, 3U,
+		zoom_vibrato_init, zoom_vibrato_process
+	},
 	/* DLY: Native Stereo Dual Tape Delay */
 	{
 		EXT_CAT_DLY, DLY_NATIVE_TAPE_ID,
 		(uint32_t)sizeof(NativeDelayState_t), NATIVE_DLY_SDRAM_BYTES, 5U,
 		native_dly_tape_init, native_dly_tape_process
+	},
+	/* DLY: Zoom MS-70CDR Lo-Fi Delay */
+	{
+		EXT_CAT_DLY, DLY_NATIVE_Z_LOFI_ID,
+		(uint32_t)sizeof(ZoomLoFiDelayState_t), ZOOM_LOFI_DLY_SDRAM_BYTES, 6U,
+		zoom_lofi_delay_init, zoom_lofi_delay_process
 	},
 	/* REVB: Native 8-ch Hadamard FDN Plate Reverb */
 	{

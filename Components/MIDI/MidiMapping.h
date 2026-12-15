@@ -45,14 +45,14 @@ static inline uint16_t MidiGetBlockEffectCount(uint8_t block)
 {
 	switch (block)
 	{
-	case 0U: return 64U;  /* FX1 (55 built-in + 5 Sound Clones + Poly Whammy + Native OD + Stone Pha + Barber Pha) */
-	case 1U: return 64U;  /* FX2 / DRV (55 built-in + 5 Sound Clones + Poly Whammy + Native OD + Stone Pha + Barber Pha) */
+	case 0U: return 67U;  /* FX1 (+ Poly Whammy, Native OD, Stone Pha, Barber Pha, Z-Pitch, Z-Vibrato, RackComp) */
+	case 1U: return 67U;  /* FX2 / DRV (+ Poly Whammy, Native OD, Stone Pha, Barber Pha, Z-Pitch, Z-Vibrato, RackComp) */
 	case 2U: return 68U;  /* AMP (55 built-in + 5 Sound Clones + 8 NAM A2 Lite) */
 	case 3U: return 2U;   /* NR */
 	case 4U: return 70U;  /* CAB / IR */
 	case 5U: return 7U;   /* EQ */
-	case 6U: return 33U;  /* FX3 / MOD (30 built-in + Stone Pha + Poly Whammy + Barber Pha) */
-	case 7U: return 17U;  /* DLY */
+	case 6U: return 35U;  /* FX3 / MOD (30 built-in + Stone Pha, Poly Whammy, Barber Pha, Z-Pitch, Z-Vibrato) */
+	case 7U: return 19U;  /* DLY (17 built-in + Dual Tape + Lo-Fi Delay) */
 	case 8U: return 11U;  /* REVB */
 	default: return 0U;
 	}
