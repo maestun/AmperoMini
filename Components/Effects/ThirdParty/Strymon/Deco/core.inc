@@ -1,6 +1,6 @@
 static uint32_t
 fnb7c(Deco* t, uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, float* ret) {
-    uint32_t sp = 0x2001fe00, L = 0, H = 0, lr = 0, ip = 0, sl = 0, fp = 0, r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0,
+    uint32_t L = 0, H = 0, lr = 0, ip = 0, sl = 0, fp = 0, r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0,
              r9 = 0;
     int C = 0, fc = 0;
     double d0 = 0, d6 = 0, d7 = 0;
@@ -16,9 +16,9 @@ fnb7c(Deco* t, uint32_t r0, uint32_t r1, uint32_t r2, uint32_t r3, float* ret) {
     L = r3;
     H = 3;
     C = (int32_t)(L - H);
-    sp = sp - (92);
+    uint32_t frame[23] = {0};
     M(r6 + 0) = r3;
-    M(sp + 84) = r1;
+    frame[21] = r1;
     if (C <= 0) {
         goto Abc0;
     }
@@ -74,7 +74,7 @@ Abc0:
     }
     r3 = r4 >> (1);
     C = (int32_t)r3;
-    M(sp + 52) = r3;
+    frame[13] = r3;
     if (C == 0) {
         goto A2648;
     }
@@ -103,36 +103,36 @@ Abc0:
     r8 = 0x20000294;
     s17 = F(M(r3));
     r3 = 0x2000cff8;
-    M(sp + 40) = r3;
+    frame[10] = r3;
     r3 = 0x2000d2bc;
-    M(sp + 44) = r3;
+    frame[11] = r3;
     r3 = 15;
     C = (int32_t)r3;
-    M(sp + 16) = r3;
+    frame[4] = r3;
     r3 = 7;
     C = (int32_t)r3;
-    M(sp + 8) = r3;
-    M(sp + 8 + 4) = r4;
+    frame[2] = r3;
+    frame[3] = r4;
     r3 = 0x2001427c;
-    M(sp + 4) = r3;
+    frame[1] = r3;
     r3 = 0x2000023c;
-    M(sp + 56) = r3;
+    frame[14] = r3;
     r3 = 0x200002d8;
-    M(sp + 68) = r3;
+    frame[17] = r3;
     r3 = 0x20000144;
-    M(sp + 60) = r3;
+    frame[15] = r3;
     r3 = 0x20000060;
-    M(sp + 64) = r3;
+    frame[16] = r3;
     r3 = 0x2001428c;
-    M(sp + 20) = r3;
+    frame[5] = r3;
     r3 = 0x200142d8;
-    M(sp + 24) = r3;
+    frame[6] = r3;
     r3 = 0x2000d748;
-    M(sp + 28) = r3;
+    frame[7] = r3;
     r3 = 0x2000d790;
-    M(sp + 32) = r3;
+    frame[8] = r3;
     r3 = 0x2000d7f4;
-    M(sp + 36) = r3;
+    frame[9] = r3;
     goto A1666;
 Accc:
     if (t->fault || !t->budget--) {
@@ -315,7 +315,7 @@ Ae34:
     H = 1;
     s13 = fmaf(s5, s7, s13);
     M(r0) = U(s9);
-    r0 = M(sp + 4);
+    r0 = frame[1];
     M(r0) = U(s12);
     M(r3) = U(s13);
     r3 = 0x200142a4;
@@ -430,7 +430,7 @@ Af54:
     s13 = fmax(s13, s10);
     fc = (s13 > 0.0) - (s13 < 0.0);
     M(r3) = U(s13);
-    r3 = M(sp + 4);
+    r3 = frame[1];
     C = fc;
     L = C + 1;
     H = 1;
@@ -460,7 +460,7 @@ Afd8:
         }
         goto done;
     }
-    r2 = M(sp + 20);
+    r2 = frame[5];
     s7 = F(0x3f7fec57);
     M(r2 + 0) = r3;
     r3 = 0x20000150;
@@ -581,7 +581,7 @@ A1162:
     s13 = F(M(r1));
     r6 = 0x2000c650;
     s13 = fmaf(s29, s7, s13);
-    r3 = M(sp + 12);
+    r3 = frame[3];
     s2 = F(M(r6));
     M(r1) = U(s31);
     r3 = r3 + (1);
@@ -589,7 +589,7 @@ A1162:
     r1 = 0x2000c4d4;
     s2 = s6 - s2;
     r5 = 0x2000c4ac;
-    M(sp + 12) = r3;
+    frame[3] = r3;
     r3 = M(r1 + 0);
     s13 = fmaf(s2, s9, s13);
     M(r5) = U(s4);
@@ -825,24 +825,24 @@ A1528:
     r2 = 0x2000d038;
     M(r7 + 0) = r3;
     M(r2) = U(s10);
-    r2 = M(sp + 40);
+    r2 = frame[10];
     r0 = 0x2000c760;
     M(r2) = U(s4);
     r2 += 4;
-    M(sp + 40) = r2;
-    r2 = M(sp + 44);
+    frame[10] = r2;
+    r2 = frame[11];
     M(r2) = U(s10);
     r2 += 4;
-    M(sp + 44) = r2;
+    frame[11] = r2;
     r2 = 0x2000c70c;
     r2 = M(r2 + 0);
     s13 = F(r2);
-    M(sp + 48) = r2;
-    r2 = M(sp + 24);
+    frame[12] = r2;
+    r2 = frame[6];
     s13 = (float)U(s13);
     r3 = r2 + (r4);
     C = (int32_t)r3;
-    r2 = M(sp + 28);
+    r2 = frame[7];
     M(r3) = U(s11);
     r3 = r2 + (r4);
     C = (int32_t)r3;
@@ -866,11 +866,11 @@ A1528:
     M(r3) = U(s25);
     r3 = r0 + (r4);
     C = (int32_t)r3;
-    r0 = M(sp + 32);
+    r0 = frame[8];
     M(r3) = U(s26);
     r3 = r0 + (r4);
     C = (int32_t)r3;
-    r0 = M(sp + 36);
+    r0 = frame[9];
     r0 = r0 + (r4);
     r4 = r4 + (4);
     C = (int32_t)r4;
@@ -884,8 +884,8 @@ A1528:
     r2 = 0x2000d78c;
     r2 = M(r2 + 0);
     M(r3 + 0) = r2;
-    r3 = M(sp + 12);
-    r2 = M(sp + 52);
+    r3 = frame[3];
+    r2 = frame[13];
     L = r3;
     H = r2;
     C = (int32_t)(L - H);
@@ -923,7 +923,7 @@ A16a0:
         }
         goto done;
     }
-    r3 = M(sp + 8);
+    r3 = frame[2];
     L = r3;
     H = 2;
     C = (int32_t)(L - H);
@@ -948,7 +948,7 @@ A16a8:
     s23 = s23 * s15;
     r0 = 0x20000110;
     s17 = fmaf(s14, s10, s17);
-    r2 = M(sp + 56);
+    r2 = frame[14];
     s12 = F(M(r0));
     s8 = s16 / s14;
     r0 = 0x20000240;
@@ -994,7 +994,7 @@ A16a8:
     r3 = 0x20000244;
     M(r5) = U(s14);
     M(r3) = U(s15);
-    r3 = M(sp + 8);
+    r3 = frame[2];
     L = r3;
     H = 5;
     C = (int32_t)(L - H);
@@ -1006,7 +1006,7 @@ A16a8:
     L = r3;
     H = 8;
     C = (int32_t)(L - H);
-    M(sp + 8) = r3;
+    frame[2] = r3;
     if (C != 0) {
         goto A25a0;
     }
@@ -1302,7 +1302,7 @@ A1b88:
         }
         goto done;
     }
-    M(sp + 8) = r3;
+    frame[2] = r3;
 A1b8a:
     if (t->fault || !t->budget--) {
         if (!t->fault) {
@@ -1310,13 +1310,13 @@ A1b8a:
         }
         goto done;
     }
-    r3 = M(sp + 16);
+    r3 = frame[4];
     r3 = r3 + (1);
     C = (int32_t)r3;
     L = r3;
     H = 16;
     C = (int32_t)(L - H);
-    M(sp + 16) = r3;
+    frame[4] = r3;
     if (C != 0) {
         goto Accc;
     }
@@ -1354,7 +1354,7 @@ A1bc2:
     M(ip) = r3;
     M(lr) = r3;
     M(r0 + 0) = r3;
-    M(sp + 16) = r3;
+    frame[4] = r3;
     r3 = 0x2000017c;
     M(r3) = U(s16);
     goto Acd0;
@@ -1460,7 +1460,7 @@ A1c72:
         }
         goto done;
     }
-    M(sp + 16) = r3;
+    frame[4] = r3;
     goto Acd0;
 A1d40:
     if (t->fault || !t->budget--) {
@@ -1493,13 +1493,13 @@ A1d40:
         goto A24d6;
     }
     r3 = 0x40400000;
-    r2 = M(sp + 60);
+    r2 = frame[15];
     M(r2 + 0) = r3;
     r3 = 0x447a0000;
-    r2 = M(sp + 68);
+    r2 = frame[17];
     M(r2 + 0) = r3;
     r3 = 0x403fef9e;
-    r2 = M(sp + 64);
+    r2 = frame[16];
 A1d8e:
     if (t->fault || !t->budget--) {
         if (!t->fault) {
@@ -1539,7 +1539,7 @@ A1da0:
     s14 = s15 * s14;
     s10 = F(0x3b831280);
     s7 = F(M(r3));
-    r3 = M(sp + 4);
+    r3 = frame[1];
     s15 = s15 * s7;
     s9 = F(0x3c23d70a);
     s14 = s14 * s12;
@@ -1714,18 +1714,18 @@ A2048:
     s10 = F(M(r2));
     s31 = s31 * s29;
     r9 = 0x2000014c;
-    M(sp + 80) = U(s10);
+    frame[20] = U(s10);
     s15 = fmaf(s12, s14, s15);
-    M(sp + 76) = U(s11);
+    frame[19] = U(s11);
     s14 = s11;
-    M(sp + 72) = U(s9);
+    frame[18] = U(s9);
     r5 = 0x2000e40c;
     s27 = F(0x3f7ffcb9);
     s12 = fmax(s15, s10);
     s15 = -s12 * s12;
     M(r3) = U(s12);
     s0 = s12;
-    M(sp + 48) = U(s12);
+    frame[12] = U(s12);
     s14 = fmaf(s15, s9, s14);
     d6 = -0x1.fae1480000000p-1;
     d7 = s14;
@@ -1735,16 +1735,16 @@ A2048:
     r3 = 0x200000ac;
     s15 = F(0x3fd9999a);
     s0 = s31 * s0;
-    s12 = F(M(sp + 48));
+    s12 = F(frame[12]);
     s14 = fabsf(s28);
     s31 = F(M(r3));
     s12 = s12 * s15;
     s15 = F(M(r9));
-    s10 = F(M(sp + 80));
+    s10 = F(frame[20]);
     s31 = s15 * s31;
-    s9 = F(M(sp + 72));
+    s9 = F(frame[18]);
     s15 = s16 - s15;
-    s11 = F(M(sp + 76));
+    s11 = F(frame[19]);
     r2 = 0x20014280;
     fc = (s0 > s12) - (s0 < s12);
     r1 = 0x20000148;
@@ -1759,7 +1759,7 @@ A2048:
     s15 = -s31 * s31;
     M(r3) = U(s31);
     s0 = s31;
-    r3 = M(sp + 4);
+    r3 = frame[1];
     s11 = fmaf(s15, s9, s11);
     d7 = s11;
     d7 = fmax(d7, d6);
@@ -1839,10 +1839,10 @@ A24d6:
         }
         goto done;
     }
-    r3 = M(sp + 60);
-    r2 = M(sp + 68);
+    r3 = frame[15];
+    r2 = frame[17];
     M(r3) = U(s16);
-    r3 = M(sp + 64);
+    r3 = frame[16];
     M(r3) = U(s19);
     r3 = 0x453b8000;
     goto A1d8e;
@@ -1958,26 +1958,26 @@ A2648:
     }
     r3 = 0x2001427c;
     fp = 0x20014274;
-    M(sp + 4) = r3;
+    frame[1] = r3;
     r3 = 0x2000023c;
-    M(sp + 56) = r3;
+    frame[14] = r3;
     r3 = 0x200002d8;
-    M(sp + 68) = r3;
+    frame[17] = r3;
     r3 = 0x20000144;
-    M(sp + 60) = r3;
+    frame[15] = r3;
     r3 = 0x20000060;
-    M(sp + 64) = r3;
+    frame[16] = r3;
 A2660:
     s16 = 1.f;
     tape_oversample(t);
-    r2 = M(sp + 52);
+    r2 = frame[13];
     L = r2;
     H = 0;
     C = (int32_t)(L - H);
     if (C == 0) {
         goto A344c;
     }
-    r0 = M(sp + 84);
+    r0 = frame[21];
     s14 = F(0x3f800000);
     r3 = 0x2000c700;
     r0 = r0 + (8);
@@ -1988,7 +1988,7 @@ A2660:
     r2 = 0x2000c1f8;
     s7 = (float)U(s7);
     s15 = F(0x0);
-    M(sp + 44) = r3;
+    frame[11] = r3;
     r3 = 0x200000e0;
     ip = 0x2000024c;
     s7 = s7 * s11;
@@ -2001,59 +2001,59 @@ A2660:
     r3 = r3 + (r1 << 2);
     s8 = F(0x3dcbfb16);
     s12 = F(0x3f7fbe77);
-    M(sp + 48) = r3;
+    frame[12] = r3;
     r3 = 0x2000c31c;
     s1 = F(M(ip));
     r3 = BYTE(r3 + 0);
     r9 = 0x2000c760;
-    M(sp + 40) = r3;
+    frame[10] = r3;
     r3 = 0x2000e4a4;
     sl = 0x2000c7a0;
     r3 = BYTE(r3 + 0);
     lr = 0x2000d2fc;
-    M(sp + 56) = r3;
+    frame[14] = r3;
     r3 = (int8_t)BYTE(r2);
     r2 = BYTE(r2 + 0);
     L = r3;
     H = 0;
     C = (int32_t)(L - H);
     r3 = 0x200000b8;
-    M(sp + 60) = r2;
+    frame[15] = r2;
     r2 = r4 - (3);
     r3 = M(r3 + 0);
     s16 = (C == 0) ? s15 : s16;
     r2 = r2 ? __builtin_clz(r2) : 32;
-    M(sp + 52) = r4;
-    M(sp + 16) = r3;
+    frame[13] = r4;
+    frame[4] = r3;
     r3 = 0x200000c0;
     r2 = r2 >> (5);
     C = (int32_t)r2;
     r3 = M(r3 + 0);
-    M(sp + 76) = r2;
+    frame[19] = r2;
     r2 = 0;
     C = (int32_t)r2;
-    M(sp + 12) = r3;
+    frame[3] = r3;
     r3 = 0x200000bc;
     r1 = M(r3 + 0);
     r3 = 7;
     C = (int32_t)r3;
-    M(sp + 8) = r3;
+    frame[2] = r3;
     r3 = 0x20000250;
-    M(sp + 64) = r3;
+    frame[16] = r3;
     r3 = 0x2000e2a4;
-    M(sp + 68) = r3;
+    frame[17] = r3;
     r3 = 0x2000e2a8;
-    M(sp + 72) = r3;
+    frame[18] = r3;
     r3 = 0x2001428c;
-    M(sp + 20) = r3;
+    frame[5] = r3;
     r3 = 0x200142d8;
-    M(sp + 24) = r3;
+    frame[6] = r3;
     r3 = 0x2000d748;
-    M(sp + 28) = r3;
+    frame[7] = r3;
     r3 = 0x2000d790;
-    M(sp + 32) = r3;
+    frame[8] = r3;
     r3 = 0x2000d7f4;
-    M(sp + 36) = r3;
+    frame[9] = r3;
     goto A2bea;
 A2980:
     if (t->fault || !t->budget--) {
@@ -2096,9 +2096,9 @@ A2986:
     M(r5) = U(s2);
     s3 = F(M(r4));
     r4 = 0x2000c86c;
-    r6 = M(sp + 68);
+    r6 = frame[17];
     s23 = F(M(r4));
-    r5 = M(sp + 36);
+    r5 = frame[9];
     r4 = 0x20000134;
     M(r6) = U(s0);
     s19 = F(M(r4));
@@ -2106,7 +2106,7 @@ A2986:
     r7 = r5 + (r2);
     C = (int32_t)r7;
     r4 = 0x2000c844;
-    r6 = M(sp + 72);
+    r6 = frame[18];
     M(r4) = U(s0);
     M(r6) = U(s15);
     r4 = 0x2000c84c;
@@ -2142,7 +2142,7 @@ A2986:
     if (r7 != 0) {
         goto A2a6c;
     }
-    r4 = M(sp + 76);
+    r4 = frame[19];
     L = r4;
     H = 0;
     C = (int32_t)(L - H);
@@ -2165,7 +2165,7 @@ A2a72:
         }
         goto done;
     }
-    r4 = M(sp + 56);
+    r4 = frame[14];
     L = r4;
     H = 0;
     C = (int32_t)(L - H);
@@ -2226,7 +2226,7 @@ A2b2a:
         }
         goto done;
     }
-    r4 = M(sp + 40);
+    r4 = frame[10];
     if (r4 == 0) {
         goto A2b92;
     }
@@ -2264,7 +2264,7 @@ A2b92:
         }
         goto done;
     }
-    r4 = M(sp + 60);
+    r4 = frame[15];
     L = r4;
     H = 0;
     C = (int32_t)(L - H);
@@ -2296,7 +2296,7 @@ A2bd2:
     M(r0 + -4) = U(s15);
     r0 = r0 + (8);
     C = (int32_t)r0;
-    r4 = M(sp + 44);
+    r4 = frame[11];
     r9 = r9 + (4);
     sl = sl + (4);
     r2 = r2 + (4);
@@ -2426,7 +2426,7 @@ A2dac:
     r3 = M(r5 + 0);
     M(r6) = U(s22);
     M(r4 + 0) = r3;
-    r3 = M(sp + 8);
+    r3 = frame[2];
     M(r5) = U(s15);
     L = r3;
     H = 5;
@@ -2439,7 +2439,7 @@ A2dac:
     L = r3;
     H = 8;
     C = (int32_t)(L - H);
-    M(sp + 8) = r3;
+    frame[2] = r3;
     r3 = 0x20000170;
     s18 = F(M(r3));
     r3 = 0x20000114;
@@ -2456,7 +2456,7 @@ A2e1a:
         }
         goto done;
     }
-    M(sp + 8) = r3;
+    frame[2] = r3;
 A2e1c:
     if (t->fault || !t->budget--) {
         if (!t->fault) {
@@ -2481,7 +2481,7 @@ A2e1c:
     s13 = F(0x3f7fec57);
     s6 = s6 * s12;
     s24 = F(M(r3));
-    r3 = M(sp + 20);
+    r3 = frame[5];
     s15 = s15 * s13;
     s13 = F(0x399d4952);
     s6 = fmaf(s4, s11, s6);
@@ -2518,7 +2518,7 @@ A2e1c:
     r4 = 0x20000134;
     s6 = F(M(r3));
     s5 = s0 * s5;
-    r3 = M(sp + 64);
+    r3 = frame[16];
     s3 = s3 * s12;
     s4 = s0 * s4;
     M(r5) = U(s0);
@@ -2530,7 +2530,7 @@ A2e1c:
     s6 = s15 * s21;
     s1 = F(M(r3));
     s15 = s15 * s20;
-    r3 = M(sp + 16);
+    r3 = frame[4];
     r5 = 0x20014290;
     r7 = 0x20000310;
     s5 = fmaf(s25, s23, s5);
@@ -2565,22 +2565,22 @@ A2e1c:
     r3 += 4;
     r5 = r3;
     r4 = 0xd003fffc;
-    r8 = M(sp + 12);
+    r8 = frame[3];
     L = r3;
     H = r7;
     C = (int32_t)(L - H);
     if (L >= H) {
         r5 = r4;
     }
-    r3 = M(sp + 24);
+    r3 = frame[6];
     r3 = r3 + (r2);
-    M(sp + 16) = r5;
+    frame[4] = r5;
     s15 = F(M(r3));
-    r3 = M(sp + 28);
+    r3 = frame[7];
     s15 = s15 + s14;
     r3 = r3 + (r2);
     s13 = F(M(r3));
-    r3 = M(sp + 4);
+    r3 = frame[1];
     s15 = s15 * s13;
     s6 = F((uint32_t)(int32_t)s15);
     M(r3) = U(s15);
@@ -2639,7 +2639,7 @@ A2e1c:
     }
     r7 = 0xd0000000;
     r3 = r3 + (r5);
-    M(sp + 12) = r5;
+    frame[3] = r5;
     r5 = 0x2000e488;
     L = r3;
     H = r4;
@@ -2700,9 +2700,9 @@ A2e1c:
     M(r7) = r8;
     r7 += 8;
     s13 = F(M(fp + 4));
-    r4 = M(sp + 48);
+    r4 = frame[12];
     M(r1 + 4) = U(s13);
-    r1 = M(sp + 32);
+    r1 = frame[8];
     s2 = F(M(fp));
     r1 = r1 + (r2);
     s15 = F(M(r1));
@@ -2758,12 +2758,12 @@ A31bc:
     r4 = 0x2000d7d0;
     s4 = s15 * s15;
     M(r4) = U(s15);
-    r4 = M(sp + 4);
+    r4 = frame[1];
     s2 = s15 * s2;
     s13 = s15 * s13;
     M(r4) = U(s4);
     s5 = s14 - s4;
-    r4 = M(sp + 52);
+    r4 = frame[13];
     L = r4;
     H = 3;
     C = (int32_t)(L - H);
@@ -2793,7 +2793,7 @@ A31bc:
         s15 = s15 * s5;
     }
     M(r4) = U(s15);
-    r4 = M(sp + 40);
+    r4 = frame[10];
     L = r4;
     H = 0;
     C = (int32_t)(L - H);
@@ -2996,10 +2996,10 @@ A3432:
         goto done;
     }
     r2 = 0x200000b8;
-    r0 = M(sp + 16);
+    r0 = frame[4];
     M(r2 + 0) = r0;
     r2 = 0x200000c0;
-    r0 = M(sp + 12);
+    r0 = frame[3];
     M(r2 + 0) = r0;
     r2 = 0x200000bc;
     M(r2 + 0) = r1;
@@ -3014,7 +3014,6 @@ A344c:
         }
         goto done;
     }
-    sp = sp + (92);
     goto done;
 A3666:
     if (t->fault || !t->budget--) {

@@ -25,6 +25,53 @@ for folder, files in {
                 .replace("../tremolo/", "../Tremolo/")
                 .replace("../reverb/", "../Reverb/")
             )
+# The lifted Deco block never takes the address of a stack slot. Keep
+# these temporaries local so they cannot alias delay or filter writes.
+core = dest / "Deco/core.inc"
+body = (src / "deco/dsp/core.inc").read_text()
+body = body.replace("sp = 0x2001fe00, ", "").replace("sp = sp - (92);", "uint32_t frame[23] = {0};")
+body = body.replace("    sp = sp + (92);\n", "")
+body = body.replace("M(sp + 8 + 4)", "M(sp + 12)")
+body = re.sub(r"M\(sp \+ (\d+)\)", lambda m: f"frame[{int(m[1]) // 4}]", body)
+assert not re.search(r"\bsp\b", body)
+core.write_text(body)
+
+tape = dest / "Deco/tape.inc"
+body = (src / "deco/dsp/tape.inc").read_text()
+start = body.index("    for (unsigned i = 0; i < count; i += stride)")
+end = body.index("    for (unsigned i = 0; i < taps - 1;", start)
+body = body[:start] + """    // Four independent outputs share each coefficient. Keep ascending
+    // tap order in every lane, including the reversed polyphase layout.
+    for (unsigned i = 0; i < count; i += 4 * stride) {
+        for (unsigned j = 0; j < phases; ++j) {
+            float a = 0, b = 0, c = 0, d = 0;
+            for (unsigned k = 0; k < taps; ++k) {
+                float w = F(weights[k * phases + phases - 1 - j]);
+                a += w * F(samples[i + k]);
+                b += w * F(samples[i + k + stride]);
+                c += w * F(samples[i + k + 2 * stride]);
+                d += w * F(samples[i + k + 3 * stride]);
+            }
+            dst[j] = U(a);
+            dst[j + phases] = U(b);
+            dst[j + 2 * phases] = U(c);
+            dst[j + 3 * phases] = U(d);
+        }
+        dst += phases * 4;
+    }
+""" + body[end:]
+body = body.replace("static inline void\ntape_fir", "static inline __attribute__((always_inline)) void\ntape_fir")
+body = body.replace("tape_transfer(Deco* t)", "tape_transfer(Deco* t, unsigned count)").replace("i < 128;", "i < count;").replace("i == 127", "i + 1 == count").replace("tape_transfer(t);", "tape_transfer(t, 128);")
+body = body.replace("// 2660..", '#include "tracker_fir.h"\n\n// 2660..')
+body = body.replace("tape_oversample(Deco* t) {", """tape_oversample(Deco* t) {
+#if DECO_TRACKER_96K
+    if (!BYTE(0x2000c315) && BYTE(0x2000c1f8)) {
+        tracker_filter(t);
+        return;
+    }
+#endif""")
+tape.write_text(body)
+
 header = dest / "ElCapistan/capistan.h"
 header.write_text(
     "".join(

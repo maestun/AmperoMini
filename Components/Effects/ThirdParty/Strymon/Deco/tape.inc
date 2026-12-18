@@ -60,13 +60,13 @@ tape_saturation(Deco* t, int value) {
 // 2694..27aa. The two interpolation stages deliver 128 samples per channel.
 // Keep (1 - position) + index, whose rounding differs from 1 - fraction.
 static void
-tape_transfer(Deco* t) {
+tape_transfer(Deco* t, unsigned count) {
     const float limit = F(M(0x20000060)), bias = F(M(0x20000144));
     const float scale = F(M(0x200002d8)), gain = F(M(0x2000023c));
     for (unsigned channel = 0; channel < 2; channel++) {
         const uint32_t in = channel ? 0x2000d0bc : 0x2000cdf8;
         const uint32_t out = channel ? 0x2000d514 : 0x2000d314;
-        for (unsigned i = 0; i < 128; i++) {
+        for (unsigned i = 0; i < count; i++) {
             float x = F(M(in + 4 * i));
             if (!(fabsf(x) < limit)) {
                 x = x < 0 ? -limit : limit;
@@ -78,7 +78,7 @@ tape_transfer(Deco* t) {
             float left = (1.f - position) + index;
             float y = fmaf(left, F(M(addr0)), frac * F(M(addr0 + 4)));
             M(out + 4 * i) = U(gain * y);
-            if (i == 127) {
+            if (i + 1 == count) {
                 M(0x20014274 + 4 * channel) = U(x);
                 if (channel) {
                     M(0x2001427c) = U(position);
@@ -99,7 +99,7 @@ tape_ram_span(uint32_t address, unsigned words) {
     return !(address & 3u) && address - 0x20000000u <= 0x20000u - words * 4u;
 }
 
-static inline void
+static inline __attribute__((always_inline)) void
 tape_fir(Deco* t, uint32_t descriptor, uint32_t input, uint32_t output, unsigned count,
          unsigned phases, unsigned stride, unsigned taps) {
     const uint32_t config = M(descriptor);
@@ -118,28 +118,45 @@ tape_fir(Deco* t, uint32_t descriptor, uint32_t input, uint32_t output, unsigned
     uint32_t* dst = &t->ram[(output - 0x20000000u) / 4];
     for (unsigned i = 0; i < count; ++i)
         samples[taps - 1 + i] = src[i];
-    for (unsigned i = 0; i < count; i += stride) {
-        float sum[4] = {0};
-        for (unsigned k = 0; k < taps; ++k) {
-            float sample = F(samples[i + k]);
-            for (unsigned j = 0; j < phases; ++j)
-                sum[j] += F(weights[k * phases + j]) * sample;
+    // Four independent outputs share each coefficient. Keep ascending
+    // tap order in every lane, including the reversed polyphase layout.
+    for (unsigned i = 0; i < count; i += 4 * stride) {
+        for (unsigned j = 0; j < phases; ++j) {
+            float a = 0, b = 0, c = 0, d = 0;
+            for (unsigned k = 0; k < taps; ++k) {
+                float w = F(weights[k * phases + phases - 1 - j]);
+                a += w * F(samples[i + k]);
+                b += w * F(samples[i + k + stride]);
+                c += w * F(samples[i + k + 2 * stride]);
+                d += w * F(samples[i + k + 3 * stride]);
+            }
+            dst[j] = U(a);
+            dst[j + phases] = U(b);
+            dst[j + 2 * phases] = U(c);
+            dst[j + 3 * phases] = U(d);
         }
-        for (unsigned j = phases; j > 0; --j)
-            *dst++ = U(sum[j - 1]);
+        dst += phases * 4;
     }
     for (unsigned i = 0; i < taps - 1; ++i)
         samples[i] = samples[count + i];
 }
 
+#include "tracker_fir.h"
+
 // 2660..27d0. Oversample both channels 2x then 4x around the nonlinearity.
 static void
 tape_oversample(Deco* t) {
+#if DECO_TRACKER_96K
+    if (!BYTE(0x2000c315) && BYTE(0x2000c1f8)) {
+        tracker_filter(t);
+        return;
+    }
+#endif
     tape_fir(t, 0x2000c3d0, 0x2000cff8, 0x2000cd78, 16, 2, 1, 9);
     tape_fir(t, 0x2000c3dc, 0x2000d2bc, 0x2000d03c, 16, 2, 1, 9);
     tape_fir(t, 0x2000c400, 0x2000cd78, 0x2000cdf8, 32, 4, 1, 8);
     tape_fir(t, 0x2000c40c, 0x2000d03c, 0x2000d0bc, 32, 4, 1, 8);
-    tape_transfer(t);
+    tape_transfer(t, 128);
     tape_fir(t, 0x2000c3e8, 0x2000d314, 0x2000c874, 128, 1, 4, 24);
     tape_fir(t, 0x2000c3f4, 0x2000d514, 0x2000c8f4, 128, 1, 4, 24);
     tape_fir(t, 0x2000c3b8, 0x2000c874, 0x2000c32c, 32, 1, 2, 28);

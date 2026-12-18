@@ -53,3 +53,44 @@ physical M7 with a 64-frame deadline of about 1.45 ms. Check patch changes,
 delay clears, looper overdubs, tails and worst-case chains. Host tests check
 routing, finite output, changes and mode selection. They cannot establish
 hardware timing or analog equivalence.
+
+## Sky wet resampling quality
+
+Only Bloom, Chorale, Shimmer and Magneto accept a quality suffix. For example,
+
+```text
+[x] SKY_BLOOM = Reference
+[x] SKY_CHORALE = Reference
+[x] SKY_MAGNETO = Reference
+```
+
+Omitting the suffix also selects Reference. The profile controls the
+Blackman-windowed input and output FIRs in the 44.1/48 kHz adapter.
+Reference uses 32 taps, High 24 and Eco 16. The shorter filters retain
+the centre delay and have a wider transition band. They may change treble
+and alias rejection. These three profiles preserve the dry path and the 48 kHz
+reverb, including modulation, delay lengths, feedback and arithmetic.
+The config generator rejects unsupported assignments. Selection order,
+preset IDs and stored parameters are independent of quality. Rebuild as
+above after editing. The hardware DSP meter remains the final check.
+
+Opt4 also accepts Live for Bloom, Chorale and Shimmer. It keeps the dry
+signal at 44.1 kHz and runs the entire wet path at 22.05 kHz, including
+the Shimmer pitch shifter. A symmetric 31-tap half-band FIR filters both
+rate changes. Live adjusts pre-delay, delay lengths, decay gains, formant
+integration and pitch window lengths. Expect reduced treble, different
+modulation timing and different tails, especially on Shimmer. To reproduce
+Opt4_Shimmer48 change only SKY_SHIMMER from Live to Reference.
+
+For a native smoke test of the selected profiles, including wet tails,
+moving controls and bypass, run from the repository root
+
+```sh
+T=Components/Effects/ThirdParty/Strymon/BigSky
+python3 Tools/strymon.py
+cc -I"$T" -O2 -ffp-contract=off -fno-strict-aliasing Tools/check_sky_live.c "$T/sky_banks.c" "$T/sky_cloud.c" -lm -o /tmp/check_sky_live
+/tmp/check_sky_live
+```
+
+The desktop sky_compare.sh sets SKY_COMPARE_REFERENCE only in the comparison
+object. That test intentionally bypasses the selected quality settings.

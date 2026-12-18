@@ -193,19 +193,29 @@ for i, n in enumerate(("Fixed", "Multi", "Single")):
     )
 
 
-def parse(path):
+PROFILE_TAPS = {"Reference": 32, "High": 24, "Eco": 16}
+PROFILE_BANKS = {"SKY_BLOOM": 0, "SKY_CHORALE": 1, "SKY_SHIMMER": 2, "SKY_MAGNETO": 3}
+
+
+def parse(path, profiles=None):
     selected = set()
     seen = set()
     for i, line in enumerate(path.read_text().splitlines(), 1):
         line = line.partition("#")[0].strip()
         if not line:
             continue
-        match = re.fullmatch(r"\[([ xX])\]\s+([A-Z0-9_]+)", line)
+        match = re.fullmatch(r"\[([ xX])\]\s+([A-Z0-9_]+)(?:\s*=\s*(\w+))?", line)
         if not match or match[2] not in catalog or match[2] in seen:
             raise SystemExit(
                 f"{path}:{i}: unknown, malformed or duplicate effect: {line}"
             )
-        seen.add(match[2])
+        key, profile = match[2], match[3]
+        live = profile == "Live" and key in PROFILE_BANKS and PROFILE_BANKS[key] < 3
+        if profile and not live and (key not in PROFILE_BANKS or profile not in PROFILE_TAPS):
+            raise SystemExit(f"{path}:{i}: unsupported quality for {key}: {profile}")
+        if profiles is not None and key in PROFILE_BANKS:
+            profiles[key] = profile or "Reference"
+        seen.add(key)
         if match[1] != " ":
             selected.add(match[2])
     if len(seen) != len(catalog):
@@ -232,7 +242,26 @@ def emit(file, lines):
         temp.replace(path)
 
 
-def generate(keys):
+def adapter_tables(taps):
+    """Shorter Blackman FIRs for the optional 160/147 wet adapters."""
+    import math
+    half = taps // 2
+    for name, count, cut in (("up", 160, .94), ("down", 147, 147 / 160 * .94)):
+        yield f"static const float sky_{name}_{taps}[{count}][{taps}] = {{"
+        for i in range(count):
+            delay = i / count if name == "up" else 1 - i / count
+            phase = round(delay * 512) / 512
+            row = []
+            for j in range(taps):
+                t = math.pi * (j - half + 1 - phase)
+                w = .42 + .5 * math.cos(t / half) + .08 * math.cos(2 * t / half)
+                row.append((math.sin(t * cut) / t if t else cut) * w)
+            gain = sum(row)
+            yield "    {" + ", ".join(f"{c / gain:.9e}f" for c in row) + "},"
+        yield "};"
+
+
+def generate(keys, profiles=None):
     OUT.mkdir(exist_ok=True, parents=True)
     import hashlib
 
@@ -240,6 +269,21 @@ def generate(keys):
     config = ["#pragma once", f"/* Selected parameters {digest} */"]
     for k in catalog:
         config.append(f"#define USE_{k} {int(k in keys)}")
+    for key, bank in PROFILE_BANKS.items():
+        if bank < 3:
+            live = key in keys and (profiles or {}).get(key) == "Live"
+            config.append(f"#define SKY_LIVE_{key[4:]} {int(live)}")
+    sizes = {bank: PROFILE_TAPS.get((profiles or {}).get(key, "Reference"), 32)
+             for key, bank in PROFILE_BANKS.items() if key in keys}
+    filters = []
+    for taps in (16, 24):
+        ids = [str(i) for i, size in sizes.items() if size == taps]
+        config.append(f"#define SKY_USE_{taps} {int(bool(ids))}")
+        if ids:
+            condition = " || ".join(f"(model) == {i}" for i in ids)
+            config.append(f"#define SKY_IS_{taps}(model) ({condition})")
+            filters.extend(adapter_tables(taps))
+    emit("sky_filters.inc", filters)
     banks = [k for k in keys if k.startswith("SKY_") and k != "SKY_CLOUD"]
     first = 13 + int("SKY_CLOUD" in keys)
     config += [
@@ -345,4 +389,6 @@ def generate(keys):
 
 
 if __name__ == "__main__":
-    generate(parse(ROOT / "StrymonEffects.conf"))
+    profiles = {}
+    selected = parse(ROOT / "StrymonEffects.conf", profiles)
+    generate(selected, profiles)

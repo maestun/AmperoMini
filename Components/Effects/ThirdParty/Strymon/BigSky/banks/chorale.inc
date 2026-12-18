@@ -10,6 +10,13 @@ static inline void chorale_formants(VM *v) {
     for (int i = 0; i < 4; i++) {
         U *state = d + slots[i];
         U frequency = state[0], damping = state[1];
+#if SKY_LIVE_CHORALE
+        frequency = mul32(frequency, bits(48000.f / 44100.f));
+        U l = add32(mul32(frequency, state[4]), state[5]);
+        U h = sub32(sub32(mul32(damping, input), l), mul32(damping, state[4]));
+        state[4] = add32(state[4], mul32(frequency, h));
+        state[5] = l;
+#endif
         old[i] = state[4];
         low[i] = add32(mul32(frequency, old[i]), state[5]);
         drive[i] = sub32(mul32(damping, input), low[i]);
@@ -148,10 +155,67 @@ static int chorale_track(VM *v) {
     v->lt = (int32_t)r[2] > 1000;
     return v->lt;
 }
+/* C03E2..C0448. Sixteen modulated delay voices. The SHARC increments
+ * M1/M2 and M9/M10 are fixed at 0/1 by reset. Keep the three separate
+ * interpolation products, including the PM scratch accumulator. */
+static SKY_CODE void chorale_voices(VM *v) {
+    U *d = v->dm, *r = v->reg;
+    const U start = v->stack[230], end = r[9], half = r[7];
+    const U one = 0x3f800000u, two = 0x40000000u;
+    U cursor = d[0x2c2];
+    for (U i = 0; i < 16; ++i) {
+        U excitation = v->tiny[0];
+        if (i) {
+            U numerator = mul32(d[0x2c6], d[0x326]);
+            float divisor = fl(d[0x326 + i]);
+            U ratio = bits(divisor ? fl(numerator) / divisor : 0.f);
+            excitation = add32(ratio, v->tiny[i]);
+        }
+        U phase = *bank_mem(v, d[0x384 + i]);
+        U mod = mul32(phase, d[0x374 + i]);
+        U time = add32(mul32(mod, d[0x34c]), d[0x326 + i]);
+        U whole = fix_signed(truncf(fp(time)));
+        U fraction = sub32(time, rounded((float)(int32_t)whole));
+        U drive = add32(mul32(d[0x2e0 + i], d[0x33f]), mul32(excitation, r[3]));
+        U low = add32(mul32(drive, sub32(one, d[0x33e])), mul32(d[0x2f2 + i], d[0x33e]));
+        d[0x2e0 + i] = drive;
+        d[0x2f2 + i] = low;
+        U high = sub32(drive, low);
+        *sky_ring(v, cursor) = high;
+        U square = mul32(fraction, fraction);
+        U w0 = mul32(sub32(square, fraction), half);
+        U w1 = sub32(mul32(fraction, two), square);
+        U w2 = add32(mul32(fraction, mul32(fraction, half)),
+                     sub32(one, mul32(fraction, 0x3fc00000u)));
+        U tap = cursor - whole - 1;
+        if (tap < start) tap += 0x40000u;
+        U sum = mul32(w0, *sky_ring(v, tap));
+        if (++tap >= end) tap = r[36] = d[0x2d9];
+        sum = add32(mul32(w1, *sky_ring(v, tap)), sum);
+        if (++tap >= end) tap = r[36] = d[0x2d9];
+        v->tiny[i] = r[27];
+        v->pm[i] = add32(sum, mul32(w2, *sky_ring(v, tap)));
+        U length = fix_signed(truncf(fp(add32(mul32(d[0x326 + i], two), 0x43fa0000u))));
+        r[0] = cursor - length;
+        r[14] = cursor;
+        cursor = r[0] < start ? r[0] + 0x40000u : r[0];
+        if (i == 15) {
+            r[1] = whole; r[2] = high; r[4] = start; r[8] = w0;
+            r[10] = length; r[12] = w1; r[13] = sum;
+            d[0x2c0] = w2; d[0x2c1] = tap + 1; d[0x2c2] = cursor;
+            d[0x2c9] = fraction; d[0x34b] = time;
+        }
+    }
+    r[15] = flags(v, 16);
+    r[16] = r[44] = 0xe0394;
+    r[17] += 16; r[18] += 16; r[19] += 16;
+    r[20] += 16; r[21] += 16; r[31] += 16;
+    v->pc = 0x3ea;
+}
 static SKY_CODE void chorale_process(VM *v) {
     U *r = v->reg;
     int take;
-    U count_85, count_13c, count_257, count_2a2, count_3e2, count_4fe, count_505, count_50a;
+    U count_85, count_13c, count_257, count_2a2;
     bank_start(v, IN, OUT, 16);
     /* 053 */ r[23] += 0xffffffcau;
     /* 054 */ {
@@ -1648,294 +1712,20 @@ L3d1:;
         U value = r[16];
         r[44] = value;
     }
-    /* 3e2 */ count_3e2 = 16;
-L3e3:;
-    /* 3e3 */ r[2] = flags(v, r[15]);
-    /* 3e4 */ take = !v->z;
-    if (take)
-        goto L3e7;
-    /* 3e5 */ r[2] = v->tiny[0x0];
-    /* 3e6 */ goto L3ed;
-L3e7:;
-    /* 3e7 */ r[2] = v->dm[0x2c6];
-    /* 3e8 */ r[1] = v->dm[0x326];
-    {
-        U addr = r[19];
-        U *p = bank_mem(v, addr);
-        r[19] += r[37];
-        r[4] = rounded(fp(r[2]) * fp(r[1]));
-        r[8] = *p;
-    }
-    v->pc = 0x3ea;
-    bank_call(v, 0xb209b);
-    /* 3eb */ {
-        U addr = r[17];
-        U *p = bank_mem(v, addr);
-        r[17] += r[37];
-        r[1] = r[0];
-        r[2] = *p;
-    }
-    /* 3ec */ r[2] = flags(v, rounded(fp(r[1]) + fp(r[2])));
-L3ed:;
-    /* 3ed */ {
-        U value = r[44];
-        r[14] = rounded(fp(r[2]) * fp(r[3]));
-        r[16] = value;
-    }
-    /* 3ee */ {
-        U addr = r[18];
-        U *p = bank_mem(v, addr);
-        r[18] += r[38];
-        r[2] = *p;
-    }
-    /* 3ef */ r[1] = v->dm[0x34c];
-    /* 3f0 */ {
-        U addr = r[16] + (r[37]);
-        U *p = bank_mem(v, addr);
-        r[16] = *p;
-    }
-    /* 3f1 */ r[4] = v->dm[0x33f];
-    /* 3f2 */ r[12] = v->dm[0x33e];
-    /* 3f3 */ {
-        U addr = r[16] + (r[37]);
-        U *p = bank_mem(v, addr);
-        r[0] = *p;
-    }
-    /* 3f4 */ {
-        U addr = r[19];
-        U *p = bank_mem(v, addr);
-        r[19] += r[38];
-        r[2] = rounded(fp(r[0]) * fp(r[2]));
-        r[13] = *p;
-    }
-    /* 3f5 */ {
-        U addr = r[20];
-        U *p = bank_mem(v, addr);
-        r[20] += r[37];
-        r[1] = rounded(fp(r[2]) * fp(r[1]));
-        r[2] = *p;
-    }
-    /* 3f6 */ {
-        U addr = r[21];
-        U *p = bank_mem(v, addr);
-        r[21] += r[37];
-        r[2] = rounded(fp(r[2]) * fp(r[4]));
-        r[6] = *p;
-    }
-    /* 3f7 */ r[8] = 0x3f800000u;
-    /* 3f8 */ r[2] = flags(v, rounded(fp(r[2]) + fp(r[14])));
-    /* 3f9 */ {
-        U addr = r[20];
-        U *p = bank_mem(v, addr);
-        *p = r[2];
-        r[20] += r[38];
-        r[4] = rounded(fp(r[8]) - fp(r[12]));
-    }
-    /* 3fa */ r[10] = rounded(fp(r[1]) + fp(r[13]));
-    /* 3fb */ r[8] = rounded(fp(r[2]) * fp(r[4]));
-    /* 3fc */ r[12] = rounded(fp(r[12]) * fp(r[6]));
-    /* 3fd */ r[1] = fix_signed(truncf(fp(r[10])));
-    /* 3fe */ r[12] = flags(v, rounded(fp(r[8]) + fp(r[12])));
-    /* 3ff */ {
-        U addr = r[21];
-        U *p = bank_mem(v, addr);
-        *p = r[12];
-        r[21] += r[38];
-        r[14] = rounded((float)(int32_t)r[1]);
-    }
-    /* 400 */ r[2] = rounded(fp(r[2]) - fp(r[12]));
-    /* 401 */ r[0] = rounded(fp(r[10]) - fp(r[14]));
-    /* 402 */ r[12] = 0x3fc00000u;
-    /* 403 */ r[4] = rounded(fp(r[0]) * fp(r[7]));
-    /* 404 */ r[12] = rounded(fp(r[0]) * fp(r[12]));
-    /* 405 */ {
-        U sum = rounded(fp(r[11]) - fp(r[12]));
-        r[8] = rounded(fp(r[0]) * fp(r[4]));
-        r[12] = sum;
-    }
-    /* 406 */ r[12] = flags(v, rounded(fp(r[8]) + fp(r[12])));
-    /* 407 */ r[16] = v->dm[0x2c2];
-    /* 408 */ v->dm[0x2c0] = r[12];
-    /* 409 */ r[4] = 0x40000000u;
-    /* 40a */ {
-        U value = r[16];
-        r[12] = rounded(fp(r[0]) * fp(r[0]));
-        r[14] = value;
-    }
-    /* 40b */ {
-        U addr = r[16] + (r[37]);
-        U *p = bank_mem(v, addr);
-        *p = r[2];
-        r[8] = rounded(fp(r[0]) * fp(r[4]));
-    }
-    /* 40c */ v->dm[0x2c9] = r[0];
-    /* 40d */ {
-        U *p = &v->stack[230];
-        r[0] = rounded(fp(r[12]) - fp(r[0]));
-        r[4] = *p;
-    }
-    /* 40e */ {
-        U sum = rounded(fp(r[8]) - fp(r[12]));
-        r[8] = rounded(fp(r[0]) * fp(r[7]));
-        r[12] = sum;
-    }
-    /* 40f */ r[0] = r[14] - r[1];
-    /* 410 */ r[0] = flags(v, r[0] - 1);
-    /* 411 */ v->z = r[0] == r[4];
-    v->lt = r[0] < r[4];
-    /* 412 */ take = !v->lt;
-    v->dm[0x34b] = r[10];
-    v->dm[0x2c1] = r[0];
-    if (take)
-        goto L419;
-    /* 415 */ r[16] = v->dm[0x2c1];
-    /* 416 */ r[16] += 0x40000u;
-    v->dm[0x2c1] = r[16];
-    goto L41a;
-L419:;
-/* 419 */
-L41a:;
-    /* 41a */ r[16] = v->dm[0x2c1];
-    /* 41b */ {
-        U value = r[16];
-        r[0] = value;
-    }
-    /* 41c */ r[0] = flags(v, r[0] + 1);
-    /* 41d */ {
-        U addr = r[16] + (r[37]);
-        U *p = bank_mem(v, addr);
-        v->z = r[0] == r[9];
-        v->lt = r[0] < r[9];
-        r[4] = *p;
-    }
-    /* 41e */ r[4] = rounded(fp(r[8]) * fp(r[4]));
-    /* 41f */ take = v->lt;
-    {
-        U addr = r[31];
-        U *p = bank_mem(v, addr);
-        *p = r[4];
-        r[31] += r[45];
-    }
-    v->dm[0x2c1] = r[0];
-    if (take)
-        goto L425;
-    /* 422 */ r[36] = v->dm[0x2d9];
-    /* 423 */ v->dm[0x2c1] = r[36];
-    /* 424 */ goto L426;
-L425:;
-/* 425 */
-L426:;
-    /* 426 */ r[16] = v->dm[0x2c1];
-    /* 427 */ {
-        U value = r[16];
-        r[0] = value;
-    }
-    /* 428 */ r[10] = flags(v, r[0] + 1);
-    /* 429 */ {
-        U addr = r[16] + (r[37]);
-        U *p = bank_mem(v, addr);
-        r[0] = *p;
-    }
-    /* 42a */ r[0] = rounded(fp(r[12]) * fp(r[0]));
-    /* 42b */ r[0] = flags(v, rounded(fp(r[0]) + fp(r[4])));
-    /* 42c */ {
-        U addr = r[31];
-        U *p = bank_mem(v, addr);
-        *p = r[0];
-        r[31] += r[45];
-        v->z = r[10] == r[9];
-        v->lt = r[10] < r[9];
-    }
-    /* 42d */ v->dm[0x2c1] = r[10];
-    /* 42e */ take = v->lt;
-    if (take)
-        goto L432;
-    /* 42f */ r[36] = v->dm[0x2d9];
-    /* 430 */ v->dm[0x2c1] = r[36];
-    /* 431 */ goto L433;
-L432:;
-/* 432 */
-L433:;
-    /* 433 */ r[0] = 0x40000000u;
-    /* 434 */ r[16] = v->dm[0x2c1];
-    /* 435 */ {
-        U addr = r[31];
-        U *p = bank_mem(v, addr);
-        r[31] += r[45];
-        r[0] = rounded(fp(r[13]) * fp(r[0]));
-        r[13] = *p;
-    }
-    /* 436 */ r[10] = 0x43fa0000u;
-    /* 437 */ {
-        U addr = r[17];
-        U *p = bank_mem(v, addr);
-        *p = r[27];
-        r[17] += r[38];
-        r[0] = flags(v, rounded(fp(r[0]) + fp(r[10])));
-    }
-    /* 438 */ {
-        U addr = r[16];
-        U *p = bank_mem(v, addr);
-        r[16] += r[38];
-        r[10] = fix_signed(truncf(fp(r[0])));
-        r[0] = *p;
-    }
-    /* 439 */ r[4] = v->dm[0x2c0];
-    /* 43a */ {
-        U *p = &v->stack[230];
-        r[0] = rounded(fp(r[4]) * fp(r[0]));
-        r[4] = *p;
-    }
-    /* 43b */ r[0] = flags(v, rounded(fp(r[13]) + fp(r[0])));
-    /* 43c */ {
-        U addr = r[31];
-        U *p = bank_mem(v, addr);
-        *p = r[0];
-        r[31] += r[46];
-        r[0] = flags(v, r[14] - r[10]);
-    }
-    /* 43d */ v->z = r[0] == r[4];
-    v->lt = r[0] < r[4];
-    /* 43e */ take = !v->lt;
-    v->dm[0x2c1] = r[16];
-    v->dm[0x2c2] = r[0];
-    if (take)
-        goto L445;
-    /* 441 */ r[16] = v->dm[0x2c2];
-    /* 442 */ r[16] += 0x40000u;
-    v->dm[0x2c2] = r[16];
-    goto L446;
-L445:;
-/* 445 */
-L446:;
-    /* 446 */ {
-        U value = r[44];
-        r[15] = flags(v, r[15] + 1);
-        r[16] = value;
-    }
-    /* 447 */ r[16] += r[38];
-    /* 448 */ {
-        U value = r[16];
-        r[44] = value;
-    }
-    if (--count_3e2)
-        goto L3e3;
+    chorale_voices(v);
     /* 449 */ v->dm[0x2ca] = r[1];
     /* 44a */ v->dm[0x2bc] = r[2];
     /* 44b */ {
-        U addr = r[30] + (r[46]);
-        U *p = bank_mem(v, addr);
+        U *p = &v->pm[1];
         r[1] = *p;
     }
     /* 44c */ {
-        U addr = r[30];
-        U *p = bank_mem(v, addr);
+        U *p = &v->pm[0];
         r[30] += r[45];
         r[2] = *p;
     }
     /* 44d */ {
-        U addr = r[30] + (2);
-        U *p = bank_mem(v, addr);
+        U *p = &v->pm[2];
         {
             U sum = rounded(fp(r[2]) + fp(r[1]));
             r[1] = rounded(fp(r[2]) - fp(r[1]));
@@ -1946,8 +1736,7 @@ L446:;
     /* 44e */ v->dm[0x2bf] = r[12];
     /* 44f */ v->dm[0x2be] = r[8];
     /* 450 */ {
-        U addr = r[30] + (3);
-        U *p = bank_mem(v, addr);
+        U *p = &v->pm[3];
         {
             U sum = rounded(fp(r[1]) + fp(r[0]));
             r[12] = rounded(fp(r[1]) - fp(r[0]));
@@ -1956,8 +1745,7 @@ L446:;
         r[8] = *p;
     }
     /* 451 */ {
-        U addr = r[30] + (4);
-        U *p = bank_mem(v, addr);
+        U *p = &v->pm[4];
         r[14] = rounded(fp(r[1]) - fp(r[8]));
         r[15] = *p;
     }
@@ -1968,8 +1756,7 @@ L446:;
     }
     /* 453 */ r[2] = flags(v, rounded(fp(r[2]) + fp(r[8])));
     /* 454 */ {
-        U addr = r[30] + (5);
-        U *p = bank_mem(v, addr);
+        U *p = &v->pm[5];
         r[4] = rounded(fp(r[12]) + fp(r[8]));
         r[12] = *p;
     }
@@ -1989,8 +1776,7 @@ L446:;
     /* 45a */ r[11] = rounded(fp(r[2]) - fp(r[12]));
     /* 45b */ r[14] = flags(v, rounded(fp(r[1]) + fp(r[12])));
     /* 45c */ {
-        U addr = r[30] + (6);
-        U *p = bank_mem(v, addr);
+        U *p = &v->pm[6];
         {
             U sum = rounded(fp(r[4]) + fp(r[15]));
             r[1] = rounded(fp(r[4]) - fp(r[15]));
@@ -2001,8 +1787,7 @@ L446:;
     /* 45d */ r[9] = rounded(fp(r[2]) - fp(r[12]));
     /* 45e */ r[10] = flags(v, rounded(fp(r[1]) + fp(r[12])));
     /* 45f */ {
-        U addr = r[30] + (7);
-        U *p = bank_mem(v, addr);
+        U *p = &v->pm[7];
         {
             U sum = rounded(fp(r[13]) + fp(r[15]));
             r[1] = rounded(fp(r[13]) - fp(r[15]));
@@ -2020,8 +1805,7 @@ L446:;
     /* 467 */ r[1] = rounded(fp(r[9]) - fp(r[4]));
     /* 468 */ r[11] = flags(v, rounded(fp(r[13]) + fp(r[4])));
     /* 469 */ {
-        U addr = r[30] + (8);
-        U *p = bank_mem(v, addr);
+        U *p = &v->pm[8];
         r[14] = rounded(fp(r[14]) - fp(r[4]));
         r[4] = *p;
     }
@@ -2033,8 +1817,7 @@ L446:;
     /* 46f */ r[10] = rounded(fp(r[2]) - fp(r[15]));
     /* 470 */ r[11] = flags(v, rounded(fp(r[11]) + fp(r[15])));
     /* 471 */ {
-        U addr = r[30] + (9);
-        U *p = bank_mem(v, addr);
+        U *p = &v->pm[9];
         r[14] = rounded(fp(r[14]) + fp(r[15]));
         r[15] = *p;
     }
@@ -2100,8 +1883,7 @@ L446:;
     }
     /* 482 */ r[10] = flags(v, rounded(fp(r[8]) - fp(r[15])));
     /* 483 */ {
-        U addr = r[30] + (10);
-        U *p = bank_mem(v, addr);
+        U *p = &v->pm[10];
         {
             U sum = rounded(fp(r[11]) + fp(r[4]));
             r[11] = rounded(fp(r[11]) - fp(r[4]));
@@ -2149,8 +1931,7 @@ L446:;
         r[2] = *p;
     }
     /* 48f */ {
-        U addr = r[30] + (11);
-        U *p = bank_mem(v, addr);
+        U *p = &v->pm[11];
         r[2] = rounded(fp(r[2]) + fp(r[4]));
         r[15] = *p;
     }
@@ -2241,14 +2022,12 @@ L446:;
     }
     /* 4a5 */ r[1] = flags(v, rounded(fp(r[1]) - fp(r[4])));
     /* 4a6 */ {
-        U addr = r[30] + (12);
-        U *p = bank_mem(v, addr);
+        U *p = &v->pm[12];
         r[14] = flags(v, rounded(fp(r[14]) - fp(r[4])));
         r[4] = *p;
     }
     /* 4a7 */ {
-        U addr = r[30] + (13);
-        U *p = bank_mem(v, addr);
+        U *p = &v->pm[13];
         r[10] = rounded(fp(r[1]) - fp(r[15]));
         r[1] = *p;
     }
@@ -2315,8 +2094,7 @@ L446:;
         r[2] = *p;
     }
     /* 4ba */ {
-        U addr = r[30] + (14);
-        U *p = bank_mem(v, addr);
+        U *p = &v->pm[14];
         r[2] = rounded(fp(r[2]) - fp(r[1]));
         r[4] = *p;
     }
@@ -2367,8 +2145,7 @@ L446:;
     /* 4c7 */ r[6] = rounded(fp(r[6]) - fp(r[1]));
     /* 4c8 */ r[0] = flags(v, rounded(fp(r[0]) + fp(r[1])));
     /* 4c9 */ {
-        U addr = r[30] + (15);
-        U *p = bank_mem(v, addr);
+        U *p = &v->pm[15];
         r[1] = rounded(fp(r[15]) + fp(r[1]));
         r[15] = *p;
     }
@@ -2438,62 +2215,23 @@ L446:;
     /* 4fb */ r[20] = 0xb8000u;
     /* 4fc */ v->tiny[0x5] = r[1];
     /* 4fd */ v->tiny[0xd] = r[2];
-    /* 4fe */ count_4fe = 16;
-L4ff:;
-    /* 4ff */ {
-        U addr = r[20];
-        U *p = bank_mem(v, addr);
-        r[20] += r[37];
-        r[2] = *p;
+    /* C04FE..C050D. Apply the per-voice gains, then sum even and odd
+       PM slots in their original order. M1=0, M2=1, M9=0, M10=1. */
+    for (U i = 0; i < 16; ++i)
+        v->tiny[i] = mul32(v->dm[0x306 + i], v->tiny[i]);
+    r[20] += 16;
+    r[21] += 16;
+    U even = 0, odd = 0;
+    for (U i = 0; i < 16; i += 2) {
+        even = add32(v->pm[i], even);
+        odd = add32(v->pm[i + 1], odd);
     }
-    /* 500 */ {
-        U addr = r[21];
-        U *p = bank_mem(v, addr);
-        r[21] += r[38];
-        r[1] = *p;
-    }
-    /* 501 */ r[2] = rounded(fp(r[1]) * fp(r[2]));
-    /* 502 */ {
-        U addr = r[20];
-        U *p = bank_mem(v, addr);
-        *p = r[2];
-        r[20] += r[38];
-    }
-    if (--count_4fe)
-        goto L4ff;
-    /* 503 */ {
-        U value = r[37];
-        r[1] = value;
-    }
-    /* 504 */ {
-        U value = r[37];
-        r[2] = value;
-    }
-    /* 505 */ count_505 = 8;
-L506:;
-    /* 506 */ {
-        U addr = r[30];
-        U *p = bank_mem(v, addr);
-        r[30] += 2;
-        r[0] = *p;
-    }
-    /* 507 */ r[2] = flags(v, rounded(fp(r[0]) + fp(r[2])));
-    if (--count_505)
-        goto L506;
-    /* 508 */ v->dm[0x2c4] = r[2];
-    /* 509 */ r[31] = 0x9df01u;
-    /* 50a */ count_50a = 8;
-L50b:;
-    /* 50b */ {
-        U addr = r[31];
-        U *p = bank_mem(v, addr);
-        r[31] += 2;
-        r[2] = *p;
-    }
-    /* 50c */ r[1] = flags(v, rounded(fp(r[2]) + fp(r[1])));
-    if (--count_50a)
-        goto L50b;
-    /* 50d */ v->dm[0x2c5] = r[1];
+    v->dm[0x2c4] = even;
+    v->dm[0x2c5] = r[1] = flags(v, odd);
+    r[0] = v->pm[14];
+    r[2] = v->pm[15];
+    r[30] = 0x9df10;
+    r[31] = 0x9df11;
     /* 50e */ r[1] = v->dm[0x2c5];
     /* 50f */ r[4] = 0x3f7cac08u;
     /* 510 */ r[0] = v->dm[0x303];

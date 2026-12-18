@@ -65,3 +65,98 @@ and El Capistan head changes. Check long runs before adding other slots.
 Five clustered deadline misses still latch the overload protection. After
 64 consecutive healthy callbacks one prior miss expires. A latched overload
 still requires a patch reload. An isolated missed block can still be audible.
+
+## Opt2, 2026-12-18
+
+Measured on the pedal with Opt1 and one isolated effect. PolyWhammy 39%,
+Flint Tube and Photo 42%, Harm 45%, Sky Magneto 73%, Plate 85%. The four
+Doubletracker effects and the remaining Sky banks except Cloud overloaded.
+No new physical reading for Cloud, Deco saturation, Flint reverbs or Capistan.
+
+Mean ARM instructions per 64 frames from the Opt2 ELF, same probe as above.
+
+| Kernel | Opt1 | Opt2 |
+|---|---:|---:|
+| astra_DECO_BOUNCE | 852226 | 357888 |
+| astra_DECO_CASSETTE | 894078 | 681271 |
+| astra_DECO_CLASSIC | 848988 | 639541 |
+| astra_DECO_FLANGE | 856706 | 361808 |
+| astra_DECO_INVERT | 851666 | 357048 |
+| astra_DECO_SUM | 851666 | 357048 |
+| sky_bloom_init | 1067826 | 983377 |
+| sky_chorale_init | 1440500 | 1369536 |
+| sky_hall_init | 1334248 | 1293783 |
+| sky_magneto_init | 387695 | 351654 |
+| sky_nonlinear_init | 1655714 | 1615564 |
+| sky_plate_init | 397014 | 360221 |
+| sky_reflections_init | 1339360 | 1322982 |
+| sky_room_init | 1334335 | 1288428 |
+| sky_shimmer_init | 1216574 | 1174355 |
+| sky_spring_init | 930669 | 913776 |
+| sky_swell_init | 1190528 | 1124404 |
+
+Sky retains page validation on every tank access. A byte per page fits
+the existing 128 KiB VM allocation. Reset clears an extra 10.5 KiB.
+ARM probe output hashes agree for every model except the four Doubletrackers.
+The expensive Sky banks remain above the practical budget.
+
+Deco keeps the original eightfold path for Classic and Cassette. The standalone
+Doubletracker has fixed saturation bypass, but still needs the transfer table
+and FIR response. Opt2 runs the table at 96 kHz with phase-zero filters.
+This approximation changes nonlinear aliasing and startup transients.
+To restore the eightfold reference set DECO_TRACKER_96K to 0 in
+Components/Effects/ThirdParty/Strymon/Deco/tracker_fir.h and rebuild.
+Do not switch paths during playback. Both use the same scratch buffers.
+
+With all four trackers selected, run python3 Tools/check_deco_tracker.py.
+On this Mac the signal/error ratio on deterministic stereo noise and control
+changes was 65.29–66.78 dB including startup, 102.25–102.60 dB after the
+first 256 blocks. These figures apply only to this stimulus. Check activation
+at low monitor level as the reference also has a strong startup transient.
+
+## Opt3, 2026-12-18
+
+All three profiles in the packaged image are Reference. Measurements on the
+same 12-block ARM probe. All output hashes matched Opt2, including startup.
+
+| Kernel | Opt2 mean | Opt3 mean | Opt3 peak | Reduction |
+|---|---:|---:|---:|---:|
+| Sky Chorale | 1,369,536 | 585,707 | 600,909 | 57.2% |
+| Sky Bloom | 983,377 | 691,523 | 710,169 | 29.7% |
+| Sky Magneto | 351,654 | 305,571 | 320,990 | 13.1% |
+
+Chorale now uses a direct 16-voice delay network, feedback gains and stereo
+PM sums. Bloom checks contiguous coefficient vectors once. All three use a
+checked fast path for delay pages. Regenerate from strymon-re/bigsky with
+tools/export_sky.py and its tools/ampero fragments. Keep the 48 kHz reference
+for desktop comparisons. The 4096-block host sweep with knob and bypass
+changes matched Opt2 for all three models. Confirm actual load individually
+on hardware before assuming that Bloom or Chorale will fit.
+
+A separate mixed build measured 663,093 instructions for Bloom Eco and
+570,506 for Chorale High. Changing the FIR alone is a modest saving.
+Neither lower setting is active in Opt3.
+
+## Opt4, 2026-12-18
+
+Hardware feedback on Opt3, isolated models. Bloom, Chorale and Shimmer
+reached 100%. Magneto was at 70% and stays on Reference.
+
+| Model | Opt3 mean | Opt4 mean | Opt4_Shimmer48 mean |
+|---|---:|---:|---:|
+| Bloom | 691,523 | 310,293 | 310,357 |
+| Chorale | 585,707 | 262,899 | 262,963 |
+| Shimmer | 1,174,355 | 236,545 | 532,997 |
+| Magneto | 305,571 | 307,069 | 307,005 |
+
+Both variants specialize the 16 Shimmer lines and PM accesses directly
+in C. The 48 kHz Shimmer output hash matched Opt3 on the ARM probe.
+The Live versions halve the host rate on the wet path and are approximate.
+All three passed the wet-tail and automation smoke test. Shimmer Live
+decayed faster than Reference in the noise-burst test. Neither image
+has been tested on the physical pedal yet.
+
+The shipped code executes native ARM instructions. SHARC register slots,
+address translation and stack accesses still occur in lifted parts of the
+C kernels. Cloud uses a direct algorithm. Profile further replacements at
+48 kHz against the reference before considering more quality reductions.

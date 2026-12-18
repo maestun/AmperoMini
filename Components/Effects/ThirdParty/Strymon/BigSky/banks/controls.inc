@@ -47,7 +47,7 @@ static int machine_bloom(Machine *v, unsigned length, unsigned feedback, float s
     put(v, 0xe01b2, x * .16f / 17);
     put(v, 0xe01ae, .6f + fb * .476f + x * 3.9f / 17);
     put(v, 0xe01b0, 1 - x / 19);
-    bloom_delay_network(v, seconds);
+    bloom_delay_network(v, seconds * SKY_BLOOM_RATIO);
     return 1;
 }
 
@@ -81,7 +81,7 @@ static int machine_chorale(Machine *v, unsigned vowel, unsigned resonance, unsig
     chorale_modulation(v, modulation);
     chorale_resonance(v, resonance);
     put(v, 0xe03f5, seconds);
-    set_line_decay_16(v, 0xe0316, 0xe0326, seconds);
+    set_line_decay_16(v, 0xe0316, 0xe0326, seconds * SKY_CHORALE_RATIO);
     return 1;
 }
 
@@ -112,7 +112,7 @@ static void shimmer_pitch_windows(VM *v, unsigned first, unsigned second) {
         put(v, 0xe172c + j, delta);
         put(v, 0xe17b9 + j, level);
         put(v, 0xe17bc + j, trim);
-        *mem(v, 0xe1797 + j) = window_size(delta);
+        *mem(v, 0xe1797 + j) = (U)(window_size(delta) * SKY_SHIMMER_RATIO + .5f);
     }
     *mem(v, 0xe172e) = !second;
     *mem(v, 0xe179d) = 0;
@@ -135,10 +135,10 @@ static int machine_shimmer(Machine *v, unsigned first, unsigned second, unsigned
     shimmer_crossfade(v, amount);
     /* C0C4C */
     put(v, 0xe17be, seconds);
-    set_line_decay_16(v, 0xe1758, 0xe1778, seconds);
+    set_line_decay_16(v, 0xe1758, 0xe1778, seconds * SKY_SHIMMER_RATIO);
     float n = (float)*mem(v, 0xe1731);
     for (U j = 0; j < 16; j++) {
-        put(v, 0xe1768 + j, powf(.9f, (n + 17.f * j) / n));
+        put(v, 0xe1768 + j, powf(.9f, (n + SKY_SHIMMER_STEP * (float)j) / n));
     }
     return 1;
 }

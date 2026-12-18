@@ -70,7 +70,7 @@ AU_LDFLAGS := -bundle -lm -framework AudioToolbox -framework AudioUnit -framewor
 
 TP := ../Components/Effects/ThirdParty
 TP_OBJ := $(BUILD_DIR)/up/Components/Effects/ThirdParty
-$(TP_OBJ)/Strymon/Deco/deco.o: $(wildcard $(TP)/Strymon/Deco/*.inc)
+$(TP_OBJ)/Strymon/Deco/deco.o: $(wildcard $(TP)/Strymon/Deco/*.inc $(TP)/Strymon/Deco/*.h)
 $(TP_OBJ)/Strymon/ElCapistan/capistan.o: $(TP)/Strymon/ElCapistan/tape_pages.h
 $(TP_OBJ)/Strymon/Shared/strymon.o $(TP_OBJ)/Strymon/BigSky/sky_banks.o: $(TP)/Strymon/Shared/stereo_fir.h
 $(APP_OBJS) $(BUILD_DIR)/src/emu_dsp.o $(BUILD_DIR)/plugin/ampero_au.o $(BUILD_DIR)/plugin/ampero_au_ui.o $(TP_OBJ)/Custom/PolyWhammy/poly_whammy.o: $(TP)/Custom/PolyWhammy/poly_whammy.h

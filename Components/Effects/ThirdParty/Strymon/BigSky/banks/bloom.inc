@@ -1,26 +1,36 @@
 /* Exported by Twelve Study tools/export_sky.py */
+static inline U *bloom_vector(VM *v, U addr, U n) {
+    if (addr - 0xe0000u > 8192u - n) longjmp(v->error, 1);
+    return v->dm + (addr - 0xe0000u);
+}
 
 /* C01C4..C01FC and C0202..C023A. Two cascades of eight all-pass stages.
    Bank addresses count words. Keep the final register values for the next block. */
-static inline void bloom_diffuse(VM *v, U offsets, U fractions, U lengths, U base_reg) {
+static SKY_CODE void bloom_diffuse(VM *v, U offsets, U fractions, U lengths, U base_reg) {
     U *d = v->dm, *r = v->reg;
     const U capacity = d[0x1da], base = d[0x1aa], gain = r[7];
     r[base_reg] = base;
+    U *stream_offsets = bloom_vector(v, r[offsets], 8);
+    r[offsets] += 8;
+    U *stream_fractions = bloom_vector(v, r[fractions], 8);
+    r[fractions] += 8;
+    U *stream_lengths = bloom_vector(v, r[lengths], 8);
+    r[lengths] += 8;
     for (unsigned stage = 0; stage < 8; stage++) {
         U cursor = d[0x1e2];
-        U tap = cursor - next_word(v, offsets);
+        U tap = cursor - stream_offsets[stage];
         if ((int32_t)tap < 0)
             tap += capacity;
         U adjacent = tap + 1;
         if (adjacent >= capacity)
             adjacent -= capacity;
-        U fraction = next_word(v, fractions);
-        U left = *bank_mem(v, base + tap), right = *bank_mem(v, base + adjacent);
+        U fraction = stream_fractions[stage];
+        U left = *sky_ring(v, base + tap), right = *sky_ring(v, base + adjacent);
         U delayed = add32(mul32(left, fraction), mul32(right, sub32(r[11], fraction)));
         U input = d[0x17c], feedback = mul32(input, gain);
         U output = sub32(delayed, feedback);
-        *bank_mem(v, base + cursor) = add32(input, mul32(output, gain));
-        U next = cursor - d[0x1b4] * next_word(v, lengths) + r[1];
+        *sky_ring(v, base + cursor) = add32(input, mul32(output, gain));
+        U next = cursor - d[0x1b4] * stream_lengths[stage] + r[1];
         r[0] = cursor;
         if ((int32_t)next < 0) {
             next += capacity;
@@ -44,6 +54,11 @@ static inline void bloom_interpolate(VM *v) {
     U *r = v->reg;
     const U phases = r[20] + 7, offsets = r[21], fractions = r[44];
     const U first = r[25], middle = r[24], last = r[43];
+    U *out_offsets = bloom_vector(v, offsets, 16);
+    U *out_fractions = bloom_vector(v, fractions, 16);
+    U *out_first = bloom_vector(v, first, 16);
+    U *out_middle = bloom_vector(v, middle, 16);
+    U *out_last = bloom_vector(v, last, 16);
     for (U lane = 0; lane < 2; ++lane) {
         U *a = lane ? v->other : r;
         U index = a[10], stride = *bank_mem(v, r[22] - 6 + lane);
@@ -67,11 +82,11 @@ static inline void bloom_interpolate(VM *v) {
             U w0 = mul32(sub32(square, x), a[7]);
             U w1 = sub32(twice, square);
             U w2 = add32(mul32(x, half), remainder);
-            *bank_mem(v, offsets + j) = whole;
-            *bank_mem(v, fractions + j) = x;
-            *bank_mem(v, first + j) = w0;
-            *bank_mem(v, middle + j) = w1;
-            *bank_mem(v, last + j) = w2;
+            out_offsets[j] = whole;
+            out_fractions[j] = x;
+            out_first[j] = w0;
+            out_middle[j] = w1;
+            out_last[j] = w2;
             if (j >= 14) {
                 *bank_mem(v, r[22] - 8 + lane) = index;
                 a[0] = flags(v, w1);
@@ -96,7 +111,7 @@ static inline void bloom_interpolate(VM *v) {
 /* C028F..C02E3 and C02F6..C0348. The banks share the eight lengths,
    feedback gains and output weights. Each has its own modulation offsets
    and three coefficient tables. Read distance and ring allocation differ. */
-static void bloom_delay_bank(VM *v, unsigned bank) {
+static SKY_CODE void bloom_delay_bank(VM *v, unsigned bank) {
     U *d = v->dm, *r = v->reg;
     const U capacity = d[0x1da], base = d[0x1aa];
     const U scale = bank ? r[8] : d[0x1f5];
@@ -105,10 +120,24 @@ static void bloom_delay_bank(VM *v, unsigned bank) {
     const U offsets = bank ? 20 : 18, last_weights = bank ? 18 : 20;
     const U feedback = bank ? 29 : 26;
     U sum = d[0x20e + bank], cursor = d[0x1e2];
+    U *stream_44 = bloom_vector(v, r[44], 8);
+    r[44] += 8;
+    U *stream_offsets = bloom_vector(v, r[offsets], 8);
+    r[offsets] += 8;
+    U *stream_19 = bloom_vector(v, r[19], 8);
+    r[19] += 8;
+    U *stream_21 = bloom_vector(v, r[21], 8);
+    r[21] += 8;
+    U *stream_last_weights = bloom_vector(v, r[last_weights], 8);
+    r[last_weights] += 8;
+    U *stream_feedback = bloom_vector(v, r[feedback], 8);
+    r[feedback] += 8;
+    U *stream_27 = bloom_vector(v, r[27], 8);
+    r[27] += 8;
     for (U line = 0; line < 8; ++line) {
-        U length = next_word(v, 44);
+        U length = stream_44[line];
         U distance = fix_signed(truncf(fp(mul32(rounded((float)(int32_t)length), scale))));
-        U tap = cursor - distance + next_word(v, offsets);
+        U tap = cursor - distance + stream_offsets[line];
         if ((int32_t)tap < 0)
             tap += capacity;
         U middle = tap + 1;
@@ -118,12 +147,12 @@ static void bloom_delay_bank(VM *v, unsigned bank) {
         if (last >= capacity)
             last -= capacity;
 
-        U a = mul32(*bank_mem(v, base + tap), next_word(v, 19));
-        U b = mul32(*bank_mem(v, base + middle), next_word(v, 21));
-        U c = mul32(next_word(v, last_weights), *bank_mem(v, base + last));
+        U a = mul32(*sky_ring(v, base + tap), stream_19[line]);
+        U b = mul32(*sky_ring(v, base + middle), stream_21[line]);
+        U c = mul32(stream_last_weights[line], *sky_ring(v, base + last));
         U delayed = add32(c, add32(b, a));
-        U returned = mul32(delayed, next_word(v, feedback));
-        *bank_mem(v, base + cursor) = add32(returned, input);
+        U returned = mul32(delayed, stream_feedback[line]);
+        *sky_ring(v, base + cursor) = add32(returned, input);
 
         r[bank ? 36 : 33] = cursor;
         cursor = cursor - length * spacing + r[1];
@@ -133,7 +162,7 @@ static void bloom_delay_bank(VM *v, unsigned bank) {
         d[0x180] = delayed;
         r[12] = returned;
         r[0] = sum;
-        sum = add32(mul32(next_word(v, 27), delayed), sum);
+        sum = add32(mul32(stream_27[line], delayed), sum);
     }
     d[0x1e2] = cursor;
     d[0x20e + bank] = r[2] = flags(v, sum);
@@ -1280,7 +1309,7 @@ L1af:;
         goto L1a4;
     /* 1be */ r[36] = v->dm[0x17c];
     /* 1bf */ v->dm[0x184] = r[36];
-    /* 1c0 */ r[1] = 0xfffffe70u;
+    /* 1c0 */ r[1] = SKY_LIVE_BLOOM ? -184u : -400u;
     /* 1c1 */ {
         U value = r[20];
         r[21] = value;

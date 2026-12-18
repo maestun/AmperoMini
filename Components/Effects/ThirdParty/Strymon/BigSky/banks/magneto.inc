@@ -561,7 +561,7 @@ L160:;
     }
     /* 164 */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         v->z = (int32_t)local_r[12] == (int32_t)local_r[2];
         v->lt = (int32_t)local_r[12] < (int32_t)local_r[2];
         local_r[8] = *p;
@@ -586,7 +586,7 @@ L16e:;
     }
     /* 170 */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         local_r[4] = local_r[12] + 1;
         local_r[12] = *p;
     }
@@ -616,7 +616,7 @@ L17c:;
     }
     /* 17f */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         local_r[15] = rounded(fp(local_r[12]) * fp(local_r[3]));
         local_r[4] = *p;
     }
@@ -633,7 +633,7 @@ L17c:;
     /* 186 */ local_r[12] = flags(v, rounded(fp(local_r[3]) + fp(local_r[12])));
     /* 187 */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         *p = local_r[12];
         local_r[8] = local_r[0] + local_r[8];
     }
@@ -684,7 +684,7 @@ L18e:;
     }
     /* 19b */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         *p = local_r[1];
     }
     /* 19c */ v->dm[0x147b] = local_r[1];
@@ -753,7 +753,7 @@ L1c5:;
     /* 1c8 */ local_r[1] = flags(v, local_r[1] + 1);
     /* 1c9 */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         v->z = (int32_t)local_r[1] == (int32_t)local_r[2];
         v->lt = (int32_t)local_r[1] < (int32_t)local_r[2];
         local_r[12] = *p;
@@ -775,7 +775,7 @@ L1d3:;
     /* 1d4 */ local_r[1] = v->dm[0x1442];
     /* 1d5 */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         local_r[12] = *p;
     }
     /* 1d6 */ {
@@ -814,7 +814,7 @@ L1e2:;
     /* 1e7 */ local_r[1] = v->dm[0x1443];
     /* 1e8 */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         local_r[8] = *p;
     }
     /* 1e9 */ local_r[1] = rounded(fp(local_r[8]) * fp(local_r[1]));
@@ -893,7 +893,7 @@ L210:;
     /* 213 */ local_r[1] = flags(v, local_r[1] + 1);
     /* 214 */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         v->z = (int32_t)local_r[1] == (int32_t)local_r[2];
         v->lt = (int32_t)local_r[1] < (int32_t)local_r[2];
         local_r[8] = *p;
@@ -915,7 +915,7 @@ L21e:;
     /* 21f */ local_r[1] = v->dm[0x1442];
     /* 220 */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         local_r[8] = *p;
     }
     /* 221 */ {
@@ -948,7 +948,7 @@ L22d:;
     }
     /* 230 */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         local_r[14] = rounded(fp(local_r[4]) * fp(local_r[8]));
         local_r[8] = *p;
     }
@@ -1028,7 +1028,7 @@ L254:;
     /* 257 */ local_r[1] = flags(v, local_r[1] + 1);
     /* 258 */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         v->z = (int32_t)local_r[1] == (int32_t)local_r[2];
         v->lt = (int32_t)local_r[1] < (int32_t)local_r[2];
         local_r[8] = *p;
@@ -1050,7 +1050,7 @@ L262:;
     /* 263 */ local_r[1] = v->dm[0x1442];
     /* 264 */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         local_r[8] = *p;
     }
     /* 265 */ {
@@ -1087,7 +1087,7 @@ L271:;
     }
     /* 276 */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         local_r[8] = rounded(fp(local_r[8]) * fp(local_r[12]));
         local_r[12] = *p;
     }
@@ -1171,7 +1171,7 @@ L29f:;
     /* 2a2 */ local_r[1] = flags(v, local_r[1] + 1);
     /* 2a3 */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         v->z = (int32_t)local_r[1] == (int32_t)local_r[2];
         v->lt = (int32_t)local_r[1] < (int32_t)local_r[2];
         local_r[8] = *p;
@@ -1193,7 +1193,7 @@ L2ad:;
     /* 2ae */ local_r[1] = v->dm[0x1442];
     /* 2af */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         local_r[8] = *p;
     }
     /* 2b0 */ {
@@ -1225,7 +1225,7 @@ L2bc:;
     }
     /* 2bf */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         local_r[14] = rounded(fp(local_r[4]) * fp(local_r[8]));
         local_r[8] = *p;
     }
@@ -1311,7 +1311,7 @@ L2e5:;
     /* 2e8 */ local_r[1] = flags(v, local_r[1] + 1);
     /* 2e9 */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         v->z = (int32_t)local_r[1] == (int32_t)local_r[2];
         v->lt = (int32_t)local_r[1] < (int32_t)local_r[2];
         local_r[8] = *p;
@@ -1333,7 +1333,7 @@ L2f3:;
     /* 2f4 */ local_r[1] = v->dm[0x1442];
     /* 2f5 */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         local_r[8] = *p;
     }
     /* 2f6 */ {
@@ -1370,7 +1370,7 @@ L302:;
     }
     /* 307 */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         local_r[8] = rounded(fp(local_r[8]) * fp(local_r[12]));
         local_r[12] = *p;
     }
@@ -1454,7 +1454,7 @@ L330:;
     /* 333 */ local_r[1] = flags(v, local_r[1] + 1);
     /* 334 */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         v->z = (int32_t)local_r[1] == (int32_t)local_r[2];
         v->lt = (int32_t)local_r[1] < (int32_t)local_r[2];
         local_r[8] = *p;
@@ -1476,7 +1476,7 @@ L33e:;
     /* 33f */ local_r[1] = v->dm[0x1442];
     /* 340 */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         local_r[8] = *p;
     }
     /* 341 */ {
@@ -1508,7 +1508,7 @@ L34d:;
     }
     /* 350 */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         local_r[14] = rounded(fp(local_r[4]) * fp(local_r[8]));
         local_r[8] = *p;
     }
@@ -1594,7 +1594,7 @@ L376:;
     /* 379 */ local_r[1] = flags(v, local_r[1] + 1);
     /* 37a */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         v->z = (int32_t)local_r[1] == (int32_t)local_r[2];
         v->lt = (int32_t)local_r[1] < (int32_t)local_r[2];
         local_r[8] = *p;
@@ -1616,7 +1616,7 @@ L384:;
     /* 385 */ local_r[1] = v->dm[0x1442];
     /* 386 */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         local_r[8] = *p;
     }
     /* 387 */ {
@@ -1653,7 +1653,7 @@ L393:;
     }
     /* 398 */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         local_r[8] = rounded(fp(local_r[8]) * fp(local_r[12]));
         local_r[12] = *p;
     }
@@ -1737,7 +1737,7 @@ L3c1:;
     /* 3c4 */ local_r[1] = flags(v, local_r[1] + 1);
     /* 3c5 */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         v->z = (int32_t)local_r[1] == (int32_t)local_r[2];
         v->lt = (int32_t)local_r[1] < (int32_t)local_r[2];
         local_r[8] = *p;
@@ -1759,7 +1759,7 @@ L3cf:;
     /* 3d0 */ local_r[1] = v->dm[0x1442];
     /* 3d1 */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         local_r[8] = *p;
     }
     /* 3d2 */ {
@@ -1791,7 +1791,7 @@ L3de:;
     }
     /* 3e1 */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         local_r[14] = rounded(fp(local_r[4]) * fp(local_r[8]));
         local_r[8] = *p;
     }
@@ -1877,7 +1877,7 @@ L407:;
     /* 40a */ local_r[1] = flags(v, local_r[1] + 1);
     /* 40b */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         v->z = (int32_t)local_r[1] == (int32_t)local_r[2];
         v->lt = (int32_t)local_r[1] < (int32_t)local_r[2];
         local_r[8] = *p;
@@ -1899,7 +1899,7 @@ L415:;
     /* 416 */ local_r[1] = v->dm[0x1442];
     /* 417 */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         local_r[8] = *p;
     }
     /* 418 */ {
@@ -1931,7 +1931,7 @@ L424:;
     }
     /* 427 */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         local_r[15] = rounded(fp(local_r[15]) * fp(local_r[12]));
         local_r[12] = *p;
     }
@@ -2015,7 +2015,7 @@ L44f:;
     /* 452 */ local_r[1] = flags(v, local_r[1] + 1);
     /* 453 */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         v->z = (int32_t)local_r[1] == (int32_t)local_r[2];
         v->lt = (int32_t)local_r[1] < (int32_t)local_r[2];
         local_r[8] = *p;
@@ -2037,7 +2037,7 @@ L45d:;
     /* 45e */ local_r[1] = v->dm[0x1442];
     /* 45f */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         local_r[8] = *p;
     }
     /* 460 */ {
@@ -2069,7 +2069,7 @@ L46c:;
     }
     /* 46f */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         local_r[15] = rounded(fp(local_r[15]) * fp(local_r[12]));
         local_r[12] = *p;
     }
@@ -2146,7 +2146,7 @@ L49c:;
     /* 49f */ local_r[1] = flags(v, local_r[1] + 1);
     /* 4a0 */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         v->z = (int32_t)local_r[1] == (int32_t)local_r[2];
         v->lt = (int32_t)local_r[1] < (int32_t)local_r[2];
         local_r[8] = *p;
@@ -2168,7 +2168,7 @@ L4aa:;
     /* 4ab */ local_r[1] = v->dm[0x1442];
     /* 4ac */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         local_r[8] = *p;
     }
     /* 4ad */ {
@@ -2200,7 +2200,7 @@ L4b9:;
     }
     /* 4bc */ {
         U addr = r[17] + (r[36]);
-        U *p = bank_mem(v, addr);
+        U *p = sky_ring(v, addr);
         local_r[14] = rounded(fp(local_r[12]) * fp(local_r[1]));
         local_r[4] = *p;
     }

@@ -13,8 +13,8 @@ static inline void shimmer_feedback_mix(VM *v) {
     r[28] = 0x9df90u;
     r[20] = 0xe1778u;
     for (U line = 0; line < 16; ++line) {
-        r[8] = *bank_mem(v, r[20]);
-        r[3] = *bank_mem(v, r[28]);
+        r[8] = d[0x1778 + line];
+        r[3] = v->pm[0x90 + line];
         r[20] += r[38];
         r[28] += r[46];
         r[4] = r[9];
@@ -171,11 +171,67 @@ static void shimmer_pair(VM *v) {
         v->tiny[0x1b68 + voice] = r[2] = flags(v, add32(r[1], shifted));
     }
 }
+/* C00D5..C0145. Sixteen modulated lines followed by short allpasses.
+ * The old cursor is used for both writes. Preserve separate SHARC rounding. */
+static SKY_CODE void shimmer_lines(VM *v) {
+    U *d = v->dm, *r = v->reg;
+    const U one = r[11], hp = d[0x1789], lp = d[0x178b];
+    const U start = d[0x172b], size = d[0x1756];
+    U cursor = d[0x171f], pos = d[0x1730];
+    for (U i = 0; i < 16; ++i) {
+        U input = v->tiny[0x1b68 + i], length = d[0x1778 + i];
+        if (i) {
+            U drive = mul32(d[0x1788], d[0x1778]);
+            input = add32(input, bits(fl(length) ? fl(drive) / fl(length) : 0.f));
+        }
+        U low = add32(mul32(input, sub32(one, lp)), mul32(lp, d[0x1732 + i]));
+        U dc = add32(mul32(hp, d[0x1744 + i]), mul32(low, sub32(one, hp)));
+        d[0x1732 + i] = low;
+        d[0x1744 + i] = dc;
+        *sky_ring(v, cursor) = sub32(low, dc);
+        U phase = *bank_mem(v, d[0x17fa + i]);
+        U time = add32(mul32(mul32(phase, d[0x17ea + i]), d[0x17b5]), length);
+        U whole = fix_signed(truncf(fp(time)));
+        U fraction = sub32(time, rounded((float)(int32_t)whole));
+        U tap = cursor - whole - 1;
+        if (tap < start) tap += size;
+        U prev = tap - 1;
+        if (prev < start) prev += size;
+        U first = mul32(sub32(one, fraction), *sky_ring(v, tap));
+        U delayed = add32(mul32(fraction, *sky_ring(v, prev)), first);
+        U offset = pos - d[0x1731] - SKY_SHIMMER_STEP * i;
+        if ((int32_t)offset < 0) offset += 0x1920;
+        if (offset >= 0x1920 || pos >= 0x1920) longjmp(v->error, 1);
+        U coeff = d[0x1768 + i];
+        U out = sub32(v->tiny[0x86 + offset], mul32(delayed, coeff));
+        v->tiny[0x1b68 + i] = r[25];
+        v->pm[0x90 + i] = out;
+        v->tiny[0x86 + pos] = add32(delayed, mul32(out, coeff));
+        U stride = fix_signed(truncf(fp(add32(mul32(length, r[13]), r[14]))));
+        U next = cursor - stride;
+        if (i == 15) {
+            d[0x1714] = sub32(low, dc); d[0x1716] = dc;
+            d[0x171e] = prev; d[0x1722] = fraction; d[0x1723] = whole;
+            d[0x17b4] = time; d[0x172f] = d[0x1730] = offset;
+            r[0] = d[0x171f] = next;
+            r[1] = mul32(out, coeff);
+            if (next < start) { r[1] = size; d[0x171f] += size; }
+            r[4] = coeff; r[7] = cursor; r[8] = stride; r[33] = pos;
+        }
+        cursor = next < start ? next + size : next;
+        pos = offset;
+    }
+    r[2] = r[36] = 16; r[10] = 15; r[12] = start;
+    r[15] = flags(v, 16 * SKY_SHIMMER_STEP);
+    r[16] += 16; r[17] += 16; r[18] += 16; r[20] += 16;
+    r[19] = r[26] += 16; r[21] = r[44] += 16;
+    r[27] += 16; r[29] += 16;
+    v->pc = 0xdf;
+}
 static SKY_CODE void shimmer_process(VM *v) {
     U *r = v->reg;
     U *s = v->other;
     int take;
-    U count_d5;
     bank_start(v, IN, OUT, 16);
     /* 007 */ r[23] += 0xffffffdeu;
     /* 008 */ {
@@ -588,296 +644,18 @@ Lc1:;
     }
     /* 0d3 */ v->dm[0x1730] = r[2];
     /* 0d4 */ r[20] = 0xe17eau;
-    /* 0d5 */ count_d5 = 16;
-Ld6:;
-    /* 0d6 */ {
-        U value = r[36];
-        r[10] = value;
-    }
-    /* 0d7 */ r[2] = flags(v, r[10]);
-    /* 0d8 */ take = !v->z;
-    if (take)
-        goto Ldb;
-    /* 0d9 */ r[2] = v->tiny[0x1b68];
-    /* 0da */ goto Le2;
-Ldb:;
-    /* 0db */ {
-        U value = r[29];
-        r[21] = value;
-    }
-    /* 0dc */ r[2] = v->dm[0x1788];
-    /* 0dd */ r[1] = v->dm[0x1778];
-    {
-        U addr = r[16];
-        U *p = bank_mem(v, addr);
-        r[16] += r[37];
-        r[4] = rounded(fp(r[2]) * fp(r[1]));
-        r[8] = *p;
-    }
-    v->pc = 0xdf;
-    bank_call(v, 0xb209b);
-    /* 0e0 */ {
-        U addr = r[21];
-        U *p = bank_mem(v, addr);
-        r[21] += r[37];
-        r[1] = r[0];
-        r[2] = *p;
-    }
-    /* 0e1 */ r[2] = flags(v, rounded(fp(r[2]) + fp(r[1])));
-Le2:;
-    /* 0e2 */ r[1] = v->dm[0x178b];
-    /* 0e3 */ {
-        U addr = r[17];
-        U *p = bank_mem(v, addr);
-        r[17] += r[37];
-        r[4] = flags(v, rounded(fp(r[11]) - fp(r[1])));
-        r[0] = *p;
-    }
-    /* 0e4 */ v->dm[0x1714] = r[2];
-    /* 0e5 */ r[12] = v->dm[0x1789];
-    /* 0e6 */ {
-        U addr = r[18];
-        U *p = bank_mem(v, addr);
-        r[18] += r[37];
-        r[1] = rounded(fp(r[1]) * fp(r[0]));
-        r[0] = *p;
-    }
-    /* 0e7 */ {
-        U sum = rounded(fp(r[11]) - fp(r[12]));
-        r[2] = rounded(fp(r[2]) * fp(r[4]));
-        r[8] = sum;
-    }
-    /* 0e8 */ r[2] = flags(v, rounded(fp(r[2]) + fp(r[1])));
-    /* 0e9 */ {
-        U addr = r[17];
-        U *p = bank_mem(v, addr);
-        *p = r[2];
-        r[17] += r[38];
-        r[1] = rounded(fp(r[12]) * fp(r[0]));
-    }
-    /* 0ea */ r[0] = rounded(fp(r[2]) * fp(r[8]));
-    /* 0eb */ r[21] = v->dm[0x171f];
-    /* 0ec */ r[1] = flags(v, rounded(fp(r[1]) + fp(r[0])));
-    /* 0ed */ {
-        U addr = r[18];
-        U *p = bank_mem(v, addr);
-        *p = r[1];
-        r[18] += r[38];
-        r[2] = flags(v, rounded(fp(r[2]) - fp(r[1])));
-    }
-    /* 0ee */ v->dm[0x1716] = r[1];
-    /* 0ef */ v->dm[0x1714] = r[2];
-    /* 0f0 */ {
-        U addr = r[21] + (r[37]);
-        U *p = bank_mem(v, addr);
-        *p = r[2];
-    }
-    /* 0f1 */ {
-        U value = r[26];
-        r[21] = value;
-    }
-    /* 0f2 */ {
-        U addr = r[20];
-        U *p = bank_mem(v, addr);
-        r[20] += r[38];
-        r[2] = *p;
-    }
-    /* 0f3 */ r[1] = v->dm[0x17b5];
-    /* 0f4 */ {
-        U addr = r[21] + (r[37]);
-        U *p = bank_mem(v, addr);
-        r[21] = *p;
-    }
-    /* 0f5 */ r[7] = v->dm[0x171f];
-    /* 0f6 */ r[12] = v->dm[0x172b];
-    /* 0f7 */ {
-        U addr = r[21] + (r[37]);
-        U *p = bank_mem(v, addr);
-        r[0] = *p;
-    }
-    /* 0f8 */ {
-        U addr = r[16];
-        U *p = bank_mem(v, addr);
-        r[16] += r[38];
-        r[2] = rounded(fp(r[0]) * fp(r[2]));
-        r[0] = *p;
-    }
-    /* 0f9 */ r[2] = rounded(fp(r[2]) * fp(r[1]));
-    /* 0fa */ r[2] = rounded(fp(r[2]) + fp(r[0]));
-    /* 0fb */ r[1] = fix_signed(truncf(fp(r[2])));
-    /* 0fc */ r[8] = rounded((float)(int32_t)r[1]);
-    /* 0fd */ v->dm[0x1723] = r[1];
-    /* 0fe */ r[1] = r[7] - r[1];
-    /* 0ff */ r[8] = rounded(fp(r[2]) - fp(r[8]));
-    /* 100 */ r[1] = flags(v, r[1] - 1);
-    /* 101 */ v->z = r[1] == r[12];
-    v->lt = r[1] < r[12];
-    /* 102 */ v->dm[0x17b4] = r[2];
-    /* 103 */ take = !v->lt;
-    v->dm[0x1722] = r[8];
-    v->dm[0x171e] = r[1];
-    if (take)
-        goto L10b;
-    /* 106 */ r[2] = v->dm[0x171e];
-    /* 107 */ r[1] = v->dm[0x1756];
-    /* 108 */ r[2] = flags(v, r[2] + r[1]);
-    v->dm[0x171e] = r[2];
-    goto L10c;
-L10b:;
-/* 10b */
-L10c:;
-    /* 10c */ r[21] = v->dm[0x171e];
-    /* 10d */ {
-        U value = r[21];
-        r[2] = value;
-    }
-    /* 10e */ r[2] = flags(v, r[2] - 1);
-    /* 10f */ {
-        U addr = r[21] + (r[37]);
-        U *p = bank_mem(v, addr);
-        v->z = r[2] == r[12];
-        v->lt = r[2] < r[12];
-        r[8] = *p;
-    }
-    /* 110 */ v->dm[0x171e] = r[2];
-    /* 111 */ take = !v->lt;
-    if (take)
-        goto L116;
-    /* 112 */ r[1] = v->dm[0x1756];
-    /* 113 */ r[2] = flags(v, r[2] + r[1]);
-    v->dm[0x171e] = r[2];
-    goto L117;
-L116:;
-/* 116 */
-L117:;
-    /* 117 */ r[2] = v->dm[0x1730];
-    /* 118 */ r[1] = v->dm[0x1731];
-    /* 119 */ r[2] = r[2] - r[1];
-    /* 11a */ r[4] = r[2] - r[15];
-    /* 11b */ r[21] = v->dm[0x171e];
-    /* 11c */ r[2] = v->dm[0x1722];
-    /* 11d */ r[1] = flags(v, rounded(fp(r[11]) - fp(r[2])));
-    /* 11e */ {
-        U addr = r[21] + (r[37]);
-        U *p = bank_mem(v, addr);
-        r[8] = rounded(fp(r[1]) * fp(r[8]));
-        r[1] = *p;
-    }
-    /* 11f */ r[2] = rounded(fp(r[2]) * fp(r[1]));
-    /* 120 */ r[1] = flags(v, r[4]);
-    /* 121 */ take = !v->lt;
-    r[2] = flags(v, rounded(fp(r[2]) + fp(r[8])));
-    v->dm[0x172f] = r[4];
-    if (take)
-        goto L128;
-    /* 124 */ r[21] = v->dm[0x172f];
-    /* 125 */ r[21] += 0x1920u;
-    v->dm[0x172f] = r[21];
-    goto L129;
-L128:;
-/* 128 */
-L129:;
-    /* 129 */ {
-        U value = r[29];
-        r[8] = rounded(fp(r[0]) * fp(r[13]));
-        r[19] = value;
-    }
-    /* 12a */ {
-        U value = r[44];
-        r[0] = flags(v, rounded(fp(r[8]) + fp(r[14])));
-        r[21] = value;
-    }
-    /* 12b */ r[36] = v->dm[0x172f];
-    /* 12c */ {
-        U addr = r[19];
-        U *p = bank_mem(v, addr);
-        *p = r[25];
-        r[19] += r[38];
-        r[8] = flags(v, fix_signed(truncf(fp(r[0]))));
-    }
-    /* 12d */ {
-        U value = r[19];
-        r[29] = value;
-    }
-    /* 12e */ r[19] = 0xb8086u;
-    /* 12f */ {
-        U addr = r[21];
-        U *p = bank_mem(v, addr);
-        r[21] += r[38];
-        r[4] = *p;
-    }
-    /* 130 */ r[1] = rounded(fp(r[2]) * fp(r[4]));
-    /* 131 */ {
-        U addr = r[19] + (r[36]);
-        U *p = bank_mem(v, addr);
-        r[0] = *p;
-    }
-    /* 132 */ r[1] = flags(v, rounded(fp(r[0]) - fp(r[1])));
-    /* 133 */ {
-        U addr = r[27];
-        U *p = bank_mem(v, addr);
-        *p = r[1];
-        r[27] += r[46];
-        r[1] = rounded(fp(r[1]) * fp(r[4]));
-    }
-    /* 134 */ r[33] = v->dm[0x1730];
-    /* 135 */ r[0] = r[7] - r[8];
-    /* 136 */ r[2] = flags(v, rounded(fp(r[2]) + fp(r[1])));
-    /* 137 */ {
-        U addr = r[19] + (r[33]);
-        U *p = bank_mem(v, addr);
-        *p = r[2];
-        v->z = r[0] == r[12];
-        v->lt = r[0] < r[12];
-    }
-    /* 138 */ take = !v->lt;
-    v->dm[0x1730] = r[36];
-    v->dm[0x171f] = r[0];
-    if (take)
-        goto L140;
-    /* 13b */ r[2] = v->dm[0x171f];
-    /* 13c */ r[1] = v->dm[0x1756];
-    /* 13d */ r[2] = flags(v, r[2] + r[1]);
-    v->dm[0x171f] = r[2];
-    goto L141;
-L140:;
-/* 140 */
-L141:;
-    /* 141 */ {
-        U value = r[26];
-        r[2] = r[10] + 1;
-        r[19] = value;
-    }
-    /* 142 */ {
-        U value = r[21];
-        r[15] = flags(v, r[9] + r[15]);
-        r[44] = value;
-    }
-    /* 143 */ {
-        U value = r[2];
-        r[36] = value;
-    }
-    /* 144 */ r[19] += r[38];
-    /* 145 */ {
-        U value = r[19];
-        r[26] = value;
-    }
-    if (--count_d5)
-        goto Ld6;
+    shimmer_lines(v);
     /* 146 */ {
-        U addr = r[30];
-        U *p = bank_mem(v, addr);
+        U *p = &v->pm[0x90 + 0];
         r[30] += r[45];
         r[2] = *p;
     }
     /* 147 */ {
-        U addr = r[30] + (r[46]);
-        U *p = bank_mem(v, addr);
+        U *p = &v->pm[0x90 + 1];
         r[1] = *p;
     }
     /* 148 */ {
-        U addr = r[30] + (2);
-        U *p = bank_mem(v, addr);
+        U *p = &v->pm[0x90 + 2];
         {
             U sum = rounded(fp(r[2]) + fp(r[1]));
             r[1] = rounded(fp(r[2]) - fp(r[1]));
@@ -886,8 +664,7 @@ L141:;
         r[0] = *p;
     }
     /* 149 */ {
-        U addr = r[30] + (3);
-        U *p = bank_mem(v, addr);
+        U *p = &v->pm[0x90 + 3];
         {
             U sum = rounded(fp(r[1]) + fp(r[0]));
             r[12] = rounded(fp(r[1]) - fp(r[0]));
@@ -896,14 +673,12 @@ L141:;
         r[8] = *p;
     }
     /* 14a */ {
-        U addr = r[30] + (4);
-        U *p = bank_mem(v, addr);
+        U *p = &v->pm[0x90 + 4];
         r[15] = flags(v, rounded(fp(r[1]) - fp(r[8])));
         r[4] = *p;
     }
     /* 14b */ {
-        U addr = r[30] + (5);
-        U *p = bank_mem(v, addr);
+        U *p = &v->pm[0x90 + 5];
         {
             U sum = rounded(fp(r[2]) + fp(r[0]));
             r[1] = rounded(fp(r[2]) - fp(r[0]));
@@ -912,8 +687,7 @@ L141:;
         r[0] = *p;
     }
     /* 14c */ {
-        U addr = r[30] + (8);
-        U *p = bank_mem(v, addr);
+        U *p = &v->pm[0x90 + 8];
         r[2] = rounded(fp(r[2]) + fp(r[8]));
         r[3] = *p;
     }
@@ -942,8 +716,7 @@ L141:;
         r[8] = flags(v, sum);
     }
     /* 155 */ {
-        U addr = r[30] + (6);
-        U *p = bank_mem(v, addr);
+        U *p = &v->pm[0x90 + 6];
         r[13] = rounded(fp(r[15]) + fp(r[0]));
         r[15] = *p;
     }
@@ -952,8 +725,7 @@ L141:;
     /* 158 */ r[12] = rounded(fp(r[12]) - fp(r[0]));
     /* 159 */ r[2] = flags(v, rounded(fp(r[2]) + fp(r[0])));
     /* 15a */ {
-        U addr = r[30] + (7);
-        U *p = bank_mem(v, addr);
+        U *p = &v->pm[0x90 + 7];
         r[0] = rounded(fp(r[4]) - fp(r[0]));
         r[4] = *p;
     }
@@ -968,8 +740,7 @@ L141:;
     /* 163 */ r[8] = rounded(fp(r[8]) - fp(r[4]));
     /* 164 */ r[0] = flags(v, rounded(fp(r[2]) - fp(r[4])));
     /* 165 */ {
-        U addr = r[30] + (9);
-        U *p = bank_mem(v, addr);
+        U *p = &v->pm[0x90 + 9];
         r[12] = rounded(fp(r[9]) - fp(r[4]));
         r[9] = *p;
     }
@@ -1043,8 +814,7 @@ L141:;
         r[2] = flags(v, rounded(fp(r[2]) + fp(r[9])));
     }
     /* 17f */ {
-        U addr = r[30] + (10);
-        U *p = bank_mem(v, addr);
+        U *p = &v->pm[0x90 + 10];
         {
             U sum = rounded(fp(r[7]) + fp(r[3]));
             r[5] = rounded(fp(r[7]) - fp(r[3]));
@@ -1080,8 +850,7 @@ L141:;
         r[2] = *p;
     }
     /* 187 */ {
-        U addr = r[30] + (11);
-        U *p = bank_mem(v, addr);
+        U *p = &v->pm[0x90 + 11];
         r[2] = rounded(fp(r[2]) + fp(r[6]));
         r[9] = *p;
     }
@@ -1155,8 +924,7 @@ L141:;
     /* 19b */ r[15] = rounded(fp(r[15]) + fp(r[6]));
     /* 19c */ r[14] = flags(v, rounded(fp(r[14]) - fp(r[6])));
     /* 19d */ {
-        U addr = r[30] + (12);
-        U *p = bank_mem(v, addr);
+        U *p = &v->pm[0x90 + 12];
         r[5] = rounded(fp(r[5]) + fp(r[6]));
         r[6] = *p;
     }
@@ -1207,8 +975,7 @@ L141:;
         r[2] = *p;
     }
     /* 1ac */ {
-        U addr = r[30] + (13);
-        U *p = bank_mem(v, addr);
+        U *p = &v->pm[0x90 + 13];
         r[5] = rounded(fp(r[5]) + fp(r[9]));
         r[9] = *p;
     }
@@ -1246,8 +1013,7 @@ L141:;
         r[2] = *p;
     }
     /* 1b6 */ {
-        U addr = r[30] + (14);
-        U *p = bank_mem(v, addr);
+        U *p = &v->pm[0x90 + 14];
         r[2] = rounded(fp(r[2]) + fp(r[9]));
         r[6] = *p;
     }
@@ -1263,8 +1029,7 @@ L141:;
     /* 1c0 */ r[4] = rounded(fp(r[4]) - fp(r[9]));
     /* 1c1 */ r[15] = flags(v, rounded(fp(r[15]) - fp(r[9])));
     /* 1c2 */ {
-        U addr = r[30] + (15);
-        U *p = bank_mem(v, addr);
+        U *p = &v->pm[0x90 + 15];
         r[9] = rounded(fp(r[5]) + fp(r[9]));
         r[5] = *p;
     }
@@ -1579,8 +1344,7 @@ L21f:;
 L24d:;
     /* 24d */ r[2] = v->dm[0x1724];
     /* 24e */ {
-        U addr = r[30] + (r[45]);
-        U *p = bank_mem(v, addr);
+        U *p = &v->pm[0x90 + 0];
         r[2] = rounded(fp(r[11]) - fp(r[2]));
         r[1] = *p;
     }
