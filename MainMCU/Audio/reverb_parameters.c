@@ -45,8 +45,8 @@ const uint8_t * REVB_FDN_Shimmer_ParaName[] = {
 (uint8_t *)"Mix", (uint8_t *)"Pre Delay", (uint8_t *)"Decay", (uint8_t *)"Shimmer", (uint8_t *)"High Damp", (uint8_t *)"Trail"
 };
 
-#include "../../Components/Effects/Custom/Astra/generated/REVB_definitions.inc"
-#include "../../Components/Effects/Custom/Astra/metadata.h"
+#include "../../Components/Effects/ThirdParty/Strymon/Shared/generated/REVB_definitions.inc"
+#include "../../Components/Effects/ThirdParty/Strymon/Shared/metadata.h"
 const uint8_t **REVB_AlgorParaName[REVB_ALGOR_AMOUNT] = {
 	REVB_Room_ParaName,
 	REVB_Hall_ParaName,
@@ -61,7 +61,7 @@ const uint8_t **REVB_AlgorParaName[REVB_ALGOR_AMOUNT] = {
 	REVB_Cloud_ParaName,
 	REVB_FDN_Plate_ParaName,
 	REVB_FDN_Shimmer_ParaName,
-#include "../../Components/Effects/Custom/Astra/generated/REVB_params.inc"
+#include "../../Components/Effects/ThirdParty/Strymon/Shared/generated/REVB_params.inc"
 };
 
 #define REVB_GET_PARA_NUM(x)	(sizeof((x))/sizeof((x)[0]))
@@ -80,7 +80,7 @@ const uint8_t REVB_AlgorParaNum[REVB_ALGOR_AMOUNT] = {
 	REVB_GET_PARA_NUM(REVB_Cloud_ParaName),
 	REVB_GET_PARA_NUM(REVB_FDN_Plate_ParaName),
 	REVB_GET_PARA_NUM(REVB_FDN_Shimmer_ParaName),
-#include "../../Components/Effects/Custom/Astra/generated/REVB_counts.inc"
+#include "../../Components/Effects/ThirdParty/Strymon/Shared/generated/REVB_counts.inc"
 };
 
 const uint8_t *GetParaNameREVB(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
@@ -217,7 +217,7 @@ const uint8_t *REVB_AlgorName[REVB_ALGOR_AMOUNT] = {
 	(uint8_t *)"Cloud",
 	(uint8_t *)"FDN Plate",
 	(uint8_t *)"FDN Shimmer",
-#include "../../Components/Effects/Custom/Astra/generated/REVB_names.inc"
+#include "../../Components/Effects/ThirdParty/Strymon/Shared/generated/REVB_names.inc"
 };
 
 const uint8_t *GetAlgorNameREVB(uint16_t algorType, uint16_t algor)

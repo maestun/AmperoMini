@@ -4,7 +4,7 @@ from pathlib import Path
 import re, sys
 
 ROOT = Path(__file__).resolve().parents[1]
-OUT = ROOT / "Components/Effects/Custom/Astra/generated"
+OUT = ROOT / "Components/Effects/ThirdParty/Strymon/Shared/generated"
 # Local indices are dense. PC preset codes and the internal kernel numbers are stable.
 base = {"REVB": 13, "FX2": 67, "FX3": 35, "DLY": 19}
 catalog = {}
@@ -254,7 +254,7 @@ def generate(keys):
     ]
     emit(
         "kernels.inc",
-        [f'#include "../../Sky/banks/{k[4:].lower()}.inc"' for k in banks],
+        [f'#include "../../BigSky/banks/{k[4:].lower()}.inc"' for k in banks],
     )
     pool = max(
         [512 * 1024]
@@ -324,20 +324,20 @@ def generate(keys):
     ]
     sources = []
     if dispatch:
-        sources.append("astra.c")
+        sources.append("Shared/strymon.c")
     if any(k.startswith("FLINT_") and catalog[k][0] == "FX3" for k in keys):
-        sources.append("flint/tremolo/tremolo.c")
+        sources.append("Flint/Tremolo/tremolo.c")
     if any(k.startswith("FLINT_") and catalog[k][0] == "REVB" for k in keys):
         sources += [
-            "flint/reverb/tank.c",
-            "flint/reverb/controls.c",
-            "flint/reverb/frame.c",
-            "flint/routing/chain.c",
+            "Flint/Reverb/tank.c",
+            "Flint/Reverb/controls.c",
+            "Flint/Reverb/frame.c",
+            "Flint/Routing/chain.c",
         ]
     if any(k.startswith("DECO_") for k in keys):
-        sources.append("deco/dsp/deco.c")
+        sources.append("Deco/deco.c")
     if any(k.startswith("CAP_") for k in keys):
-        sources.append("capistan/dsp/capistan.c")
+        sources.append("ElCapistan/capistan.c")
     emit("sources.mk", ["ASTRA_FILES := " + " ".join(sources)])
     emit("selection.h", config)
     emit("cpu.inc", cpu)

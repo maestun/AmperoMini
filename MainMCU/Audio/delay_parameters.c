@@ -66,8 +66,8 @@ const uint8_t * DLY_Z_LoFi_Dly_ParaName[] = {
 (uint8_t *)"Blend", (uint8_t *)"Damp", (uint8_t *)"Filter", (uint8_t *)"Vinyl", (uint8_t *)"Sync", (uint8_t *)"Trail"
 };
 
-#include "../../Components/Effects/Custom/Astra/generated/DLY_definitions.inc"
-#include "../../Components/Effects/Custom/Astra/metadata.h"
+#include "../../Components/Effects/ThirdParty/Strymon/Shared/generated/DLY_definitions.inc"
+#include "../../Components/Effects/ThirdParty/Strymon/Shared/metadata.h"
 const uint8_t **DLY_AlgorParaName[DLY_ALGOR_AMOUNT] = {
 DLY_Sweetie_ParaName,
 DLY_Recaller_ParaName,
@@ -88,7 +88,7 @@ DLY_Ekoverb_ParaName,
 DLY_2290_Mod_ParaName,
 DLY_Dual_Tape_ParaName,
 DLY_Z_LoFi_Dly_ParaName,
-#include "../../Components/Effects/Custom/Astra/generated/DLY_params.inc"
+#include "../../Components/Effects/ThirdParty/Strymon/Shared/generated/DLY_params.inc"
 };
 
 #define DLY_GET_PARA_NUM(x)	(sizeof((x))/sizeof((x)[0]))
@@ -113,7 +113,7 @@ DLY_GET_PARA_NUM(DLY_Ekoverb_ParaName),
 DLY_GET_PARA_NUM(DLY_2290_Mod_ParaName),
 DLY_GET_PARA_NUM(DLY_Dual_Tape_ParaName),
 DLY_GET_PARA_NUM(DLY_Z_LoFi_Dly_ParaName),
-#include "../../Components/Effects/Custom/Astra/generated/DLY_counts.inc"
+#include "../../Components/Effects/ThirdParty/Strymon/Shared/generated/DLY_counts.inc"
 };
 
 const uint8_t *GetParaNameDLY(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
@@ -471,7 +471,7 @@ const uint8_t *DLY_AlgorName[DLY_ALGOR_AMOUNT] = {
 	(uint8_t *)"2290 Mod",
 	(uint8_t *)"Dual Tape",
 	(uint8_t *)"Lo-Fi Delay",
-#include "../../Components/Effects/Custom/Astra/generated/DLY_names.inc"
+#include "../../Components/Effects/ThirdParty/Strymon/Shared/generated/DLY_names.inc"
 };
 
 const uint8_t *GetAlgorNameDLY(uint16_t algorType, uint16_t algor)

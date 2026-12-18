@@ -27,7 +27,7 @@ PREFIX_TO_BLOCK = {
 
 def strip_c_comments(text: str) -> str:
     # The Strymon rows are appended directly from the shared catalog below.
-    text = re.sub(r'^#include .*Astra/generated/.*$', '', text, flags=re.M)
+    text = re.sub(r'^#include .*Shared/generated/.*$', '', text, flags=re.M)
     text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
     text = re.sub(r"//.*", "", text)
     return text

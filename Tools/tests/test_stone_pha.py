@@ -8,14 +8,14 @@ import unittest
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-EFFECTS_DIR = REPO_ROOT / "Components" / "Effects" / "Custom" / "ZoomMS70-CDR"
+EFFECTS_DIR = REPO_ROOT / "Components" / "Effects" / "ThirdParty/Zoom/MS-70CDR"
 
 C_HARNESS = r"""
 #include <math.h>
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include "stone_pha.h"
+#include "StonePha/stone_pha.h"
 
 static int check_finite(const float *buf, int n) {
     for (int i = 0; i < n; i++) {
@@ -207,7 +207,7 @@ class TestStonePha(unittest.TestCase):
                     "-DSTONE_PHA_HOST_TEST",
                     f"-I{EFFECTS_DIR}",
                     str(harness),
-                    str(EFFECTS_DIR / "stone_pha.c"),
+                    str(EFFECTS_DIR / "StonePha/stone_pha.c"),
                     "-lm",
                     "-o",
                     str(exe),

@@ -63,9 +63,9 @@
 #define DLY_NATIVE_TAPE_ID       17U     /* Native Stereo Dual Tape Delay (multi-instance) */
 #define DLY_NATIVE_Z_LOFI_ID     18U     /* Zoom MS-70CDR Lo-Fi Delay (multi-instance) */
 #define REVB_NATIVE_PLATE_ID     11U     /* Native 8-ch FDN Plate Reverb (multi-instance) */
-#include "Custom/Astra/generated/selection.h"
+#include "ThirdParty/Strymon/Shared/generated/selection.h"
 static inline uint8_t AstraCost(uint8_t category,uint16_t effect_id){
-#include "Custom/Astra/generated/cpu.inc"
+#include "ThirdParty/Strymon/Shared/generated/cpu.inc"
  (void)category;(void)effect_id;return 0;
 }
 #define SKY_BANK_CPU_PCT 55U /* Provisional; measure each kernel on target. */

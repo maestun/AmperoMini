@@ -71,7 +71,7 @@ SECTIONS
 
     .text : ALIGN(4)
     {
-        EXCLUDE_FILE (*Astra*.o) *(.text .text.* ". text" i.* .rev16_text .revsh_text .rrx_text)
+        EXCLUDE_FILE (*Strymon*Shared*.o *Strymon*Flint*.o *Strymon*Deco*.o *Strymon*ElCapistan*.o) *(.text .text.* ". text" i.* .rev16_text .revsh_text .rrx_text)
         *(.glue_7)
         *(.glue_7t)
         *(.eh_frame)
@@ -218,7 +218,10 @@ SECTIONS
         /* Cached executable SDRAM, included in the existing second load image. */
         . = ALIGN(32);
         *(.sky_kernels)
-        *Astra*.o(.text .text.*)
+        *Strymon*Shared*.o(.text .text.*)
+        *Strymon*Flint*.o(.text .text.*)
+        *Strymon*Deco*.o(.text .text.*)
+        *Strymon*ElCapistan*.o(.text .text.*)
         . = ALIGN(4);
     } > VOIDEO_SDRAM
 
@@ -247,6 +250,13 @@ SECTIONS
         *(.data .data.*)
         . = ALIGN(4);
     } > FIRMWARE_RAM AT> FIRMWARE_ROM
+
+    /* After the .data load image. Initialized by the first Poly Whammy
+     * instance, before audio starts. No additional bytes in the USB image. */
+    .pw_tables (NOLOAD) : ALIGN(32)
+    {
+        *(.pw_tables)
+    } > FIRMWARE_ROM
 
     .bss (NOLOAD) : ALIGN(4)
     {

@@ -4,7 +4,7 @@
  */
 
 #include "memory_layout.h"
-#include "Custom/Astra/generated/selection.h"
+#include "ThirdParty/Strymon/Shared/generated/selection.h"
 #include "MemoryAllocationFunDeclar.h"
 #include "config.h"
 

@@ -4,7 +4,7 @@
  */
 
 #include "fx2_parameters.h"
-#include "Custom/barber_pha.h"
+#include "ThirdParty/Custom/DualBarberpolePhaser/barber_pha.h"
 #include "zoom_ms70_ui_fmt.h"
 
 const uint8_t * FX2_Green_Drive_Name[] = {
@@ -212,8 +212,8 @@ const uint8_t * FX2_Z_RackComp_Name[] = {
 (uint8_t*)"Thresh",(uint8_t*)"Ratio",(uint8_t*)"Level",(uint8_t*)"Attack"
 };
 
-#include "../../Components/Effects/Custom/Astra/generated/FX2_definitions.inc"
-#include "../../Components/Effects/Custom/Astra/metadata.h"
+#include "../../Components/Effects/ThirdParty/Strymon/Shared/generated/FX2_definitions.inc"
+#include "../../Components/Effects/ThirdParty/Strymon/Shared/metadata.h"
 const uint8_t **FX2_AlgorParaName[FX2_DRV_ALGOR_AMOUNT] = {
 	FX2_Green_Drive_Name,
 	FX2_Super_Drive_Name,
@@ -282,7 +282,7 @@ const uint8_t **FX2_AlgorParaName[FX2_DRV_ALGOR_AMOUNT] = {
 	FX2_Z_Pitch_SHFT_Name,
 	FX2_Z_Vibrato_Name,
 	FX2_Z_RackComp_Name,
-#include "../../Components/Effects/Custom/Astra/generated/FX2_params.inc"
+#include "../../Components/Effects/ThirdParty/Strymon/Shared/generated/FX2_params.inc"
 };
 
 #define FX2_GET_PARA_NUM(x)	(sizeof((x))/sizeof((x)[0]))
@@ -355,7 +355,7 @@ const uint8_t FX2_AlgorParaNum[FX2_DRV_ALGOR_AMOUNT] = {
 	FX2_GET_PARA_NUM(FX2_Z_Pitch_SHFT_Name),
 	FX2_GET_PARA_NUM(FX2_Z_Vibrato_Name),
 	FX2_GET_PARA_NUM(FX2_Z_RackComp_Name),
-#include "../../Components/Effects/Custom/Astra/generated/FX2_counts.inc"
+#include "../../Components/Effects/ThirdParty/Strymon/Shared/generated/FX2_counts.inc"
 };
 
 const uint8_t *GetParaNameFX2(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
@@ -777,7 +777,7 @@ const uint8_t *FX2_AlgorName[FX2_DRV_ALGOR_AMOUNT] = {
 	(uint8_t *)"Pitch Shift",
 
 	(uint8_t *)"Precise Attack",
-#include "../../Components/Effects/Custom/Astra/generated/FX2_names.inc"
+#include "../../Components/Effects/ThirdParty/Strymon/Shared/generated/FX2_names.inc"
 };
 
 uint32_t CLONE_FX2_NAME[CLONE_NAME_MAX_NUM>>2];

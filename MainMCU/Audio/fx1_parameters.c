@@ -4,7 +4,7 @@
  */
 
 #include "fx1_parameters.h"
-#include "Custom/barber_pha.h"
+#include "ThirdParty/Custom/DualBarberpolePhaser/barber_pha.h"
 #include "zoom_ms70_ui_fmt.h"
 
 const uint8_t * const FX1_Comprosso_Name[] = {

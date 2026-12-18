@@ -73,17 +73,19 @@ extern GUI_CONST_STORAGE GUI_BITMAP bmboard_1green;
 extern GUI_CONST_STORAGE GUI_BITMAP bmkeyboard_2green;
 extern GUI_CONST_STORAGE GUI_BITMAP bmkeyboardpressedgreen;
 
-GUI_CONST_STORAGE GUI_BITMAP *Bmkey1[] =
-{
-	&bmkeyboard_2,&bmboard_1red,&bmboard_1blue,&bmboard_1purple,&bmboard_1cyan,&bmboard_1green,&bmboard_1orange,
-};
-GUI_CONST_STORAGE GUI_BITMAP *Bmkey2[] =
-{
-	&bmkeyboard_1,&bmkeyboard_2red,&bmkeyboard_2blue,&bmkeyboard_2purple,&bmkeyboard_2cyan,&bmkeyboard_2green,&bmkeyboard_2orange,
-};
-GUI_CONST_STORAGE GUI_BITMAP *Bmkeypressde[] =
-{
-	&bmkeyboardpressed,&bmkeyboardpressedred,&bmkeyboardpressedblue,&bmkeyboardpressedpurple,&bmkeyboardpressedcyan,&bmkeyboardpressedgreen,&bmkeyboardpressedorange,
+/* Only the seven factory themes ship keyboard bitmaps. Keep each set together. */
+static const struct {
+    const GUI_BITMAP *letter;
+    const GUI_BITMAP *action;
+    const GUI_BITMAP *pressed;
+} keyboardImages[] = {
+    { &bmkeyboard_1, &bmkeyboard_2, &bmkeyboardpressed },
+    { &bmkeyboard_2red, &bmboard_1red, &bmkeyboardpressedred },
+    { &bmkeyboard_2blue, &bmboard_1blue, &bmkeyboardpressedblue },
+    { &bmkeyboard_2purple, &bmboard_1purple, &bmkeyboardpressedpurple },
+    { &bmkeyboard_2cyan, &bmboard_1cyan, &bmkeyboardpressedcyan },
+    { &bmkeyboard_2green, &bmboard_1green, &bmkeyboardpressedgreen },
+    { &bmkeyboard_2orange, &bmboard_1orange, &bmkeyboardpressedorange },
 };
 
 static const char *keyboard1[] =
@@ -168,7 +170,8 @@ static const uint16_t SaveDataRectXY[4]={249,85,249+302,85+102};
 WM_HWIN hWin_Save;
 uint32_t     BankNum = 0;
 uint32_t     BankNum_pre = 0;
-uint8_t     Name[] = "00000000000000000";
+#define SAVE_NAME_CHARS 16U
+static uint8_t saveName[SAVE_NAME_CHARS + 1U];
 uint32_t Save_BackState=SAVE_WORK_STATE;
 uint8_t SaveCharNum = 0;
 uint8_t SaveCharNum_pre = 0;
@@ -205,15 +208,11 @@ static int _DrawSkin_BUTTON(const WIDGET_ITEM_DRAW_INFO * pDrawItemInfo)
 }
 
 static void _cbDialog(WM_MESSAGE * pMsg) {
-	WM_HWIN hDlg;
-	WM_HWIN hMulti;
 	WM_HWIN hItem;
-	hDlg = pMsg->hWin;
 	uint8_t i;
-	hMulti = WM_GetDialogItem(hDlg, GUI_ID_MULTIEDIT0);
 	int          NCode;
 	int          Id;
-	uint8_t     *BankName = "";
+	const uint8_t *BankName;
 	int charnum;
 	uint16_t SkinType;
 
@@ -254,23 +253,23 @@ static void _cbDialog(WM_MESSAGE * pMsg) {
 		BUTTON_SetSkin(hItem, _DrawSkin_BUTTON);
 
 		GetSkin(&SkinType);
-		for(i = 0;i<26;i++)
+		for (i = 0; i < GUI_COUNTOF(keyboard1); ++i)
 		{
-			hItem = WM_GetDialogItem(pMsg->hWin, ID_BUTTON_6+i);
+			hItem = WM_GetDialogItem(pMsg->hWin, ID_BUTTON_6 + i);
 			BUTTON_SetFont(hItem, &GUI_Fontmp100ENCNRegular34);
 			BUTTON_SetTextColor(hItem, 0, SetUserColor(COLOR_TEXT_LIGHT));
 			BUTTON_SetText(hItem, keyboard1[i]);
-			BUTTON_SetBitmap(hItem, BUTTON_BI_UNPRESSED, Bmkey2[SkinType]);
-			BUTTON_SetBitmap(hItem, BUTTON_BI_PRESSED, Bmkeypressde[SkinType]);
-		}
-		for(i = 0;i<4;i++)
-		{
-			hItem = WM_GetDialogItem(pMsg->hWin, ID_BUTTON_32+i);
-			BUTTON_SetFont(hItem, &GUI_Fontmp100ENCNRegular34);
-			BUTTON_SetTextColor(hItem, 0, SetUserColor(COLOR_TEXT_LIGHT));
-			BUTTON_SetText(hItem, keyboard1[i+26]);
-			BUTTON_SetBitmap(hItem, BUTTON_BI_UNPRESSED, Bmkey1[SkinType]);
-			BUTTON_SetBitmap(hItem, BUTTON_BI_PRESSED, Bmkeypressde[SkinType]);
+			if (SkinType < GUI_COUNTOF(keyboardImages))
+			{
+				BUTTON_SetBitmap(hItem, BUTTON_BI_UNPRESSED,
+					i < 26 ? keyboardImages[SkinType].letter : keyboardImages[SkinType].action);
+				BUTTON_SetBitmap(hItem, BUTTON_BI_PRESSED, keyboardImages[SkinType].pressed);
+			}
+			else
+			{
+				/* Burgundy Mist uses the same theme drawing as the slot arrows. */
+				BUTTON_SetSkin(hItem, _DrawSkin_BUTTON);
+			}
 		}
 
 		hItem = WM_GetDialogItem(pMsg->hWin, ID_TEXT_0);
@@ -280,10 +279,12 @@ static void _cbDialog(WM_MESSAGE * pMsg) {
 		TEXT_SetFont(hItem, &GUI_Fontmp100ENCNRegular34);
 
 		BankNum = GetBankNum();
-		if (BankNum >= 99)
-		{
-			BankNum = BankNum - 99;
-		}
+		if (BankNum >= TOTAL_BANK_NUM)
+			BankNum = USER_BANK_NUM_MIN;
+		/* Read the active name before mapping a factory preset to its user slot. */
+		BankName = GetBankName(BankNum);
+		if (BankNum >= SYS_BANK_NUM_MIN)
+			BankNum -= SYS_BANK_NUM_MIN;
 		hItem = WM_GetDialogItem(pMsg->hWin, ID_TEXT_1);
 		TEXT_SetFont(hItem, &GUI_FontMP100PresetFont124);
 		TEXT_SetBkColor(hItem, SetUserColor(COLOR_BTN2_UNPRESSED));
@@ -291,18 +292,16 @@ static void _cbDialog(WM_MESSAGE * pMsg) {
 		TEXT_SetTextColor(hItem, SetUserColor(COLOR_TEXT_LIGHT));
 		TEXT_SetText(hItem, (char*)LoadPresetNumString(BankNum));
 
-		BankName = GetBankName(BankNum);
 		hItem = WM_GetDialogItem(pMsg->hWin, ID_MULTIEDIT_0);
 		MULTIEDIT_SetFont(hItem, &GUI_FontEXO2Presetnamefont44);
 		MULTIEDIT_EnableBlink(hItem, 300, 1);
 		MULTIEDIT_SetBkColor(hItem, 0, SetUserColor(COLOR_BTN2_UNPRESSED));
 		MULTIEDIT_SetTextColor(hItem, 0, SetUserColor(COLOR_TEXT_LIGHT));
-		MULTIEDIT_SetText(hItem, (char*)BankName);
-		MULTIEDIT_SetMaxNumChars(hItem, 16);
+		MULTIEDIT_SetMaxNumChars(hItem, SAVE_NAME_CHARS);
+		MULTIEDIT_SetText(hItem, (const char *)BankName);
 		MULTIEDIT_SetInsertMode(hItem,1);
 		WM_SetFocus(hItem);
 
-		MULTIEDIT_GetText(hMulti, (char*)BankName, 16);
 		charnum=MULTIEDIT_GetTextSize(hItem);
 		MULTIEDIT_SetCursorOffset(hItem, charnum);
 		break;
@@ -336,8 +335,9 @@ static void _cbDialog(WM_MESSAGE * pMsg) {
 				break;
 			case WM_NOTIFICATION_RELEASED:
 				hItem = WM_GetDialogItem(pMsg->hWin, ID_MULTIEDIT_0);
-				MULTIEDIT_GetText(hItem, (char*)Name, 17);
-				SetBankName(Name);
+				MULTIEDIT_GetText(hItem, (char *)saveName, sizeof(saveName));
+				saveName[SAVE_NAME_CHARS] = 0;
+				SetBankName(saveName);
 				SavePara(BankNum);
 				Save_BackState=NORMAL_WORKING_STATE;
 				break;

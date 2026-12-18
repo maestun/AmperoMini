@@ -9,7 +9,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[2]
 EFFECTS_DIR = REPO_ROOT / "Components" / "Effects"
 NATIVE_DIR = EFFECTS_DIR / "NativeFX"
-STONE_DIR = EFFECTS_DIR / "Custom" / "ZoomMS70-CDR"
+STONE_DIR = EFFECTS_DIR / "ThirdParty/Zoom/MS-70CDR"
 
 C_HARNESS = r"""
 #include <math.h>
@@ -21,9 +21,13 @@ C_HARNESS = r"""
 #include "ext_slots.h"
 #include "NativeFX/native_arena.h"
 #include "NativeFX/native_fx_registry.h"
-#include "NativeFX/native_fx_engines.h"
-#include "Custom/Sky/sky_banks.h"
-#include "Custom/ZoomMS70-CDR/stone_pha.h"
+#include "ThirdParty/Custom/FDNReverb/FDNReverb.h"
+#include "ThirdParty/Custom/DualTapeDelay/DualTapeDelay.h"
+#include "ThirdParty/Custom/AsymmetricOverdrive/AsymmetricOverdrive.h"
+#include "ThirdParty/Custom/ParametricEQ/ParametricEQ.h"
+#include "ThirdParty/Custom/NoiseGate/NoiseGate.h"
+#include "ThirdParty/Strymon/BigSky/sky_banks.h"
+#include "ThirdParty/Zoom/MS-70CDR/StonePha/stone_pha.h"
 
 static int check_finite_bounded(const float *buf, int n, float limit) {
     for (int i = 0; i < n; i++) {
@@ -523,7 +527,7 @@ static int test_sky_banks(void) {
     return 0;
 }
 
-#include "Custom/Astra/astra.h"
+#include "ThirdParty/Strymon/Shared/strymon.h"
 #if ASTRA_FX2_COUNT || ASTRA_FX3_COUNT || ASTRA_DLY_COUNT || USE_FLINT_SPRING || USE_FLINT_PLATE || USE_FLINT_HALL
 static int test_astra(unsigned block, unsigned id, unsigned code) {
     const EffectVTable_t *vt = NativeFxLookup(block, id);
@@ -604,20 +608,24 @@ class TestExtSlotsAndNativeFX(unittest.TestCase):
                 f"-I{EFFECTS_DIR}",
                 str(harness_c),
                 "-ffp-contract=off",
-                *[str(EFFECTS_DIR / "Custom/Astra" / name) for name in
-                  (EFFECTS_DIR / "Custom/Astra/generated/sources.mk").read_text().split(":=")[1].split()],
+                *[str(EFFECTS_DIR / "ThirdParty/Strymon" / name) for name in
+                  (EFFECTS_DIR / "ThirdParty/Strymon/Shared/generated/sources.mk").read_text().split(":=")[1].split()],
                 str(NATIVE_DIR / "native_arena.c"),
-                str(NATIVE_DIR / "native_fx_engines.c"),
-                str(EFFECTS_DIR / "Custom" / "Sky" / "sky_cloud.c"),
-                str(EFFECTS_DIR / "Custom" / "Sky" / "sky_banks.c"),
+                str(EFFECTS_DIR / "ThirdParty/Custom/FDNReverb/FDNReverb.c"),
+                str(EFFECTS_DIR / "ThirdParty/Custom/DualTapeDelay/DualTapeDelay.c"),
+                str(EFFECTS_DIR / "ThirdParty/Custom/AsymmetricOverdrive/AsymmetricOverdrive.c"),
+                str(EFFECTS_DIR / "ThirdParty/Custom/ParametricEQ/ParametricEQ.c"),
+                str(EFFECTS_DIR / "ThirdParty/Custom/NoiseGate/NoiseGate.c"),
+                str(EFFECTS_DIR / "ThirdParty/Strymon/BigSky" / "sky_cloud.c"),
+                str(EFFECTS_DIR / "ThirdParty/Strymon/BigSky" / "sky_banks.c"),
                 str(NATIVE_DIR / "native_fx_registry.c"),
-                str(STONE_DIR / "stone_pha.c"),
-                str(STONE_DIR / "zoom_rack_comp.c"),
-                str(STONE_DIR / "zoom_vibrato.c"),
-                str(STONE_DIR / "zoom_pitch_shft.c"),
-                str(STONE_DIR / "zoom_lofi_delay.c"),
-                str(EFFECTS_DIR / "Custom" / "poly_whammy.c"),
-                str(EFFECTS_DIR / "Custom" / "barber_pha.c"),
+                str(STONE_DIR / "StonePha/stone_pha.c"),
+                str(STONE_DIR / "RackComp/zoom_rack_comp.c"),
+                str(STONE_DIR / "Vibrato/zoom_vibrato.c"),
+                str(STONE_DIR / "PitchShft/zoom_pitch_shft.c"),
+                str(STONE_DIR / "LoFiDelay/zoom_lofi_delay.c"),
+                str(EFFECTS_DIR / "ThirdParty/Custom/PolyWhammy/poly_whammy.c"),
+                str(EFFECTS_DIR / "ThirdParty/Custom/DualBarberpolePhaser/barber_pha.c"),
                 "-lm",
                 "-o",
                 str(binary),

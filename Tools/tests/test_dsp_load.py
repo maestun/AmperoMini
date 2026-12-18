@@ -14,9 +14,27 @@ C_TEST_SOURCE = r'''
 #include <stdio.h>
 #include <string.h>
 #include "dsp_load_calc.h"
+#include "audio_pendsv.h"
 
 int main(void) {
     char buf[16];
+    uint8_t misses = 0, good = 0;
+    for (int i = 0; i < 100; ++i) {
+        misses = DspMissUpdate(misses, &good, 1);
+        assert(misses == 1);
+        for (int j = 0; j < 64; ++j)
+            misses = DspMissUpdate(misses, &good, 0);
+        assert(!misses);
+    }
+    for (int i = 1; i <= 5; ++i) {
+        misses = DspMissUpdate(misses, &good, 1);
+        assert(misses == i);
+        for (int j = 0; j < 63; ++j)
+            misses = DspMissUpdate(misses, &good, 0);
+        assert(misses == i);
+    }
+    for (int j = 0; j < 1000; ++j)
+        assert(DspMissUpdate(misses, &good, 0) == 5);
 
     /* Percentage conversion against 1451 us frame budget (64 / 44.1 kHz) */
     assert(DspLoadCalcPercent(0) == 0);
@@ -75,7 +93,7 @@ class TestDspLoadCalc(unittest.TestCase):
 
             res = subprocess.run(
                 [cc, "-std=c99", "-Wall", "-Wextra", "-Werror",
-                 f"-I{DSP_LOAD_HDR_DIR}", str(src), "-o", str(exe)],
+                 f"-I{DSP_LOAD_HDR_DIR}", f"-I{REPO_ROOT / 'MainDSP/Core'}", str(src), "-o", str(exe)],
                 capture_output=True,
                 text=True,
                 check=False,

@@ -4,12 +4,12 @@ Complete technical reference and C99 decompilation for all **151 unique stock DS
 
 - **Extraction & disassembly tool:** [`Tools/extract_algor.py`](../../Tools/extract_algor.py) (outputs raw `.bin` and annotated `.asm` under gitignored `bin/hotone-mini/`)
 - **Shared C99 header:** [`Components/Effects/Decompiled/decompiled_effect_common.h`](../../Components/Effects/Decompiled/decompiled_effect_common.h)
-- **Custom effects:**
+- **[Additional effects by manufacturer](../../Components/Effects/ThirdParty/README.md)**
   - [Selectable Strymon effects](Custom/astra.md) — firmware selection, controls, memory and testing
   - [Sky Cloud](Custom/sky_cloud.md) — 48 kHz Cloud wet engine with stereo 44.1 kHz return (`REVB[13]`)
   - [Sky Bloom through Sky Swell](Custom/sky_banks.md) — eleven additional reverbs (`REVB[14..24]`)
-  - [`Stone Pha`](../../Components/Effects/Custom/ZoomMS70-CDR/stone_pha.c) — Zoom MS-70CDR Small Stone phaser port (`FX3_MOD[30]`)
-  - [`Poly Whammy`](Custom/poly_whammy.md) ([`poly_whammy.c`](../../Components/Effects/Custom/poly_whammy.c)) — Low-latency 4096-pt phase-locked polyphonic pitch shifter, ±2 octaves & Dive Bomb (`FX1[60]`, `FX2[60]`, `FX3_MOD[31]`)
+  - [`Stone Pha`](../../Components/Effects/ThirdParty/Zoom/MS-70CDR/StonePha/stone_pha.c) — Zoom MS-70CDR Small Stone phaser port (`FX3_MOD[30]`)
+  - [`Poly Whammy`](ThirdParty/Custom/PolyWhammy/poly_whammy.md) ([`poly_whammy.c`](../../Components/Effects/ThirdParty/Custom/PolyWhammy/poly_whammy.c)) — Low-latency 4096-pt phase-locked polyphonic pitch shifter, ±2 octaves & Dive Bomb (`FX1[60]`, `FX2[60]`, `FX3_MOD[31]`)
 
 ## Summary by Category
 

@@ -229,7 +229,7 @@ const uint16_t FX2_Z_Pitch_SHFT_ParaDefaultValue[] = {19, 7, 40, 25, 100};
 const uint16_t FX2_Z_Vibrato_ParaDefaultValue[] = {40, 30, 72, 7, 120, 0};
 const uint16_t FX2_Z_RackComp_ParaDefaultValue[] = {40, 5, 100, 6};
 
-#include "../../Components/Effects/Custom/Astra/generated/FX2_defaults.inc"
+#include "../../Components/Effects/ThirdParty/Strymon/Shared/generated/FX2_defaults.inc"
 const uint16_t *const FX2_ParaDefaultValue[] = {
 	FX2_Green_Drive_ParaDefaultValue,
 	FX2_Super_Drive_ParaDefaultValue,
@@ -303,7 +303,7 @@ const uint16_t *const FX2_ParaDefaultValue[] = {
 	FX2_Z_Pitch_SHFT_ParaDefaultValue,
 	FX2_Z_Vibrato_ParaDefaultValue,
 	FX2_Z_RackComp_ParaDefaultValue,
-#include "../../Components/Effects/Custom/Astra/generated/FX2_values.inc"
+#include "../../Components/Effects/ThirdParty/Strymon/Shared/generated/FX2_values.inc"
 };
 
 const uint16_t AMP_Tweed_Lux_ParaDefaultValue[] = {33, 60, 50};
@@ -663,7 +663,7 @@ const uint16_t FX3_Barber_Pha_ParaDefaultValue[] = {25, 55, 0, 100, 0};
 const uint16_t FX3_Z_Pitch_SHFT_ParaDefaultValue[] = {19, 7, 40, 25, 100};
 const uint16_t FX3_Z_Vibrato_ParaDefaultValue[] = {40, 30, 72, 7, 120, 0};
 
-#include "../../Components/Effects/Custom/Astra/generated/FX3_defaults.inc"
+#include "../../Components/Effects/ThirdParty/Strymon/Shared/generated/FX3_defaults.inc"
 const uint16_t *const FX3_ParaDefaultValue[] = {
 	FX3_Aozora_Chorus_ParaDefaultValue,
 	FX3_Grand_Choruium_ParaDefaultValue,
@@ -701,7 +701,7 @@ const uint16_t *const FX3_ParaDefaultValue[] = {
 	FX3_Barber_Pha_ParaDefaultValue,
 	FX3_Z_Pitch_SHFT_ParaDefaultValue,
 	FX3_Z_Vibrato_ParaDefaultValue,
-#include "../../Components/Effects/Custom/Astra/generated/FX3_values.inc"
+#include "../../Components/Effects/ThirdParty/Strymon/Shared/generated/FX3_values.inc"
 };
 
 const uint16_t DLY_Sweetie_ParaDefaultValue[] = {40, 50, 450-20, 0, 0};
@@ -724,7 +724,7 @@ const uint16_t DLY_2290_Mod_ParaDefaultValue[] = {20, 20, 500-20, 9, 50, 2, 0, 0
 const uint16_t DLY_Dual_Tape_ParaDefaultValue[] = {35, 45, 35, 60, 20, 50, 0, 1};
 const uint16_t DLY_Z_LoFi_Dly_ParaDefaultValue[] = {50, 25, 248, 5, 10, 60, 0, 2, 0, 0, 1};
 
-#include "../../Components/Effects/Custom/Astra/generated/DLY_defaults.inc"
+#include "../../Components/Effects/ThirdParty/Strymon/Shared/generated/DLY_defaults.inc"
 const uint16_t *const DLY_ParaDefaultValue[] = {
 	DLY_Sweetie_ParaDefaultValue,
 	DLY_Recaller_ParaDefaultValue,
@@ -745,7 +745,7 @@ const uint16_t *const DLY_ParaDefaultValue[] = {
 	DLY_2290_Mod_ParaDefaultValue,
 	DLY_Dual_Tape_ParaDefaultValue,
 	DLY_Z_LoFi_Dly_ParaDefaultValue,
-#include "../../Components/Effects/Custom/Astra/generated/DLY_values.inc"
+#include "../../Components/Effects/ThirdParty/Strymon/Shared/generated/DLY_values.inc"
 };
 
 const uint16_t RVB_Room_ParaDefaultValue[] = {50, 40, 60, 0};
@@ -762,7 +762,7 @@ const uint16_t RVB_Cloud_ParaDefaultValue[] = {25, 30, 90, 0, 0, 100, 0};
 const uint16_t RVB_FDN_Plate_ParaDefaultValue[] = {35, 55, 40, 1};
 const uint16_t RVB_FDN_Shimmer_ParaDefaultValue[] = {40, 25, 65, 45, 35, 1};
 
-#include "../../Components/Effects/Custom/Astra/generated/REVB_defaults.inc"
+#include "../../Components/Effects/ThirdParty/Strymon/Shared/generated/REVB_defaults.inc"
 const uint16_t * const RVB_ParaDefaultValue[]={
 	RVB_Room_ParaDefaultValue,
 	RVB_Hall_ParaDefaultValue,
@@ -777,7 +777,7 @@ const uint16_t * const RVB_ParaDefaultValue[]={
 	RVB_Cloud_ParaDefaultValue,
 	RVB_FDN_Plate_ParaDefaultValue,
 	RVB_FDN_Shimmer_ParaDefaultValue,
-#include "../../Components/Effects/Custom/Astra/generated/REVB_values.inc"
+#include "../../Components/Effects/ThirdParty/Strymon/Shared/generated/REVB_values.inc"
 };
 
 const uint16_t * const * const ParaDefaultValue[MAX_ALGOR_NUM]={

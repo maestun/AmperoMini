@@ -12,7 +12,7 @@ import unittest
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-ZOOM_DIR = REPO_ROOT / "Components" / "Effects" / "Custom" / "ZoomMS70-CDR"
+ZOOM_DIR = REPO_ROOT / "Components" / "Effects" / "ThirdParty/Zoom/MS-70CDR"
 
 C_HARNESS = r"""
 #include <math.h>
@@ -21,10 +21,10 @@ C_HARNESS = r"""
 #include <stdlib.h>
 #include <string.h>
 
-#include "zoom_rack_comp.h"
-#include "zoom_vibrato.h"
-#include "zoom_pitch_shft.h"
-#include "zoom_lofi_delay.h"
+#include "RackComp/zoom_rack_comp.h"
+#include "Vibrato/zoom_vibrato.h"
+#include "PitchShft/zoom_pitch_shft.h"
+#include "LoFiDelay/zoom_lofi_delay.h"
 
 #define SR 44100.0
 #define PI 3.14159265358979323846
@@ -345,10 +345,10 @@ class TestZoomMS70Effects(unittest.TestCase):
                 "-Werror",
                 f"-I{ZOOM_DIR}",
                 str(harness_c),
-                str(ZOOM_DIR / "zoom_rack_comp.c"),
-                str(ZOOM_DIR / "zoom_vibrato.c"),
-                str(ZOOM_DIR / "zoom_pitch_shft.c"),
-                str(ZOOM_DIR / "zoom_lofi_delay.c"),
+                str(ZOOM_DIR / "RackComp/zoom_rack_comp.c"),
+                str(ZOOM_DIR / "Vibrato/zoom_vibrato.c"),
+                str(ZOOM_DIR / "PitchShft/zoom_pitch_shft.c"),
+                str(ZOOM_DIR / "LoFiDelay/zoom_lofi_delay.c"),
                 "-lm",
                 "-o",
                 str(binary),

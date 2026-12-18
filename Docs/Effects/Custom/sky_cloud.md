@@ -19,7 +19,7 @@ The MCU sends percentages as floor(255 × value / 100). Trail Off bypasses
 immediately and invalidates the old tail on restart. A topology change can
 also reset an instance. The dry path stays at 44.1 kHz. The mono excitation
 and stereo wet return use causal 32-tap Blackman-windowed sinc filters at a
-160/147 ratio. Run `python3 Components/Effects/Custom/Sky/generate_fir.py` to
+160/147 ratio. Run `python3 Components/Effects/ThirdParty/Strymon/BigSky/generate_fir.py` to
 rebuild the coefficient include. Eight frames of wet latency match Twelve Study.
 The circular pre-delay, float libm controls and LFO, native float operations,
 and mix/trail handling are target adaptations.

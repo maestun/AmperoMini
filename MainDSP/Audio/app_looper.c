@@ -5,7 +5,7 @@
 
 #include "app.h"
 #include "memory_layout.h"
-#include "Custom/Astra/generated/selection.h"
+#include "ThirdParty/Strymon/Shared/generated/selection.h"
 
 #define LOOPER_MAX_RECORD_SAMPLES (AUDIO_FRAME_LEN * 689 * 50)
 /* Reserve only the unused tail of the physical looper region, with a guard block. */

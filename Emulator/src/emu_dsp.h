@@ -2,9 +2,9 @@
 #ifndef EMU_DSP_H_
 #define EMU_DSP_H_
 
-#include "Custom/Sky/sky_cloud.h"
-#include "Custom/Sky/sky_banks.h"
-#include "Custom/Astra/astra.h"
+#include "ThirdParty/Strymon/BigSky/sky_cloud.h"
+#include "ThirdParty/Strymon/BigSky/sky_banks.h"
+#include "ThirdParty/Strymon/Shared/strymon.h"
 #include <stdint.h>
 #include "generated_dsp_registry.h"
 

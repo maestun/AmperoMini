@@ -38,7 +38,7 @@ void DspLoadReset(void)
 
 uint32_t DspLoadConsumeReportUs(void)
 {
-	if ((_param.audio_process_time == DSP_LOAD_OVERLOAD_US) || (overload_cnt >= 5))
+	if ((_param.audio_process_time == DSP_LOAD_OVERLOAD_US) || (overload_cnt >= DSP_MISS_LIMIT))
 	{
 		return DSP_LOAD_OVERLOAD_US;
 	}
@@ -60,7 +60,7 @@ uint32_t DspLoadConsumeReportUs(void)
 		}
 		dsp_window_peak_us = 0;
 		dsp_window_valid = 0;
-		if (overload_cnt < 5)
+		if (overload_cnt < DSP_MISS_LIMIT)
 		{
 			_param.audio_process_time = dsp_smoothed_us;
 		}
@@ -86,7 +86,7 @@ void PendSV_Handler(void)
 
 	if (!_param.input_gradual_step && !_param.output_gradual_step &&
 	    (_param.audio_process_time != DSP_LOAD_OVERLOAD_US) &&
-	    (overload_cnt < 5) &&
+	    (overload_cnt < DSP_MISS_LIMIT) &&
 	    (audioProcessTime < 10000ULL))
 	{
 		uint32_t frame_us = (uint32_t)audioProcessTime;

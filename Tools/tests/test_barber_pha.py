@@ -7,7 +7,7 @@ import unittest
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-CUSTOM_DIR = REPO_ROOT / "Components" / "Effects" / "Custom"
+CUSTOM_DIR = REPO_ROOT / "Components" / "Effects" / "ThirdParty/Custom/DualBarberpolePhaser"
 
 C_HARNESS = r'''
 #include <assert.h>

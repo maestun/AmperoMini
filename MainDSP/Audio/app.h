@@ -345,7 +345,7 @@ extern uint8_t preset_force_flag;
 
 extern float old_algor_vol;
 
-extern uint8_t overload_cnt;
+extern volatile uint8_t overload_cnt;
 void remarks_task(void);
 
 void init_param(void);

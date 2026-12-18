@@ -1,5 +1,7 @@
 # Selectable Strymon effects on Ampero Mini
 
+See [ARM workload measurements](arm_workload.md) for limitations before testing on hardware.
+
 Edit [StrymonEffects.conf](../../../StrymonEffects.conf) in the repository root.
 Use `[x]` to include a model and `[ ]` to omit it. Keep every line exactly once.
 Comments begin with `#`. The GCC Makefiles generate tables for both processors

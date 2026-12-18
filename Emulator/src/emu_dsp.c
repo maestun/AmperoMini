@@ -2,14 +2,14 @@
 #include "emu_dsp.h"
 #include "emu_cab_ir.h"
 #include "ext_slots.h"
-#include "Custom/Astra/metadata.h"
-#include "../../Components/Effects/Custom/poly_whammy.h"
-#include "../../Components/Effects/Custom/barber_pha.h"
-#include "../../Components/Effects/Custom/ZoomMS70-CDR/stone_pha.h"
-#include "../../Components/Effects/Custom/ZoomMS70-CDR/zoom_rack_comp.h"
-#include "../../Components/Effects/Custom/ZoomMS70-CDR/zoom_vibrato.h"
-#include "../../Components/Effects/Custom/ZoomMS70-CDR/zoom_pitch_shft.h"
-#include "../../Components/Effects/Custom/ZoomMS70-CDR/zoom_lofi_delay.h"
+#include "ThirdParty/Strymon/Shared/metadata.h"
+#include "../../Components/Effects/ThirdParty/Custom/PolyWhammy/poly_whammy.h"
+#include "../../Components/Effects/ThirdParty/Custom/DualBarberpolePhaser/barber_pha.h"
+#include "../../Components/Effects/ThirdParty/Zoom/MS-70CDR/StonePha/stone_pha.h"
+#include "../../Components/Effects/ThirdParty/Zoom/MS-70CDR/RackComp/zoom_rack_comp.h"
+#include "../../Components/Effects/ThirdParty/Zoom/MS-70CDR/Vibrato/zoom_vibrato.h"
+#include "../../Components/Effects/ThirdParty/Zoom/MS-70CDR/PitchShft/zoom_pitch_shft.h"
+#include "../../Components/Effects/ThirdParty/Zoom/MS-70CDR/LoFiDelay/zoom_lofi_delay.h"
 
 #include <math.h>
 #include <stdio.h>

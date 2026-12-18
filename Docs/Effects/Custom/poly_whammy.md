@@ -1,16 +1,20 @@
 # Poly Whammy
 
-**Poly Whammy** is a high-quality, low-latency **polyphonic pitch shifter, Whammy expression pedal, and Dive Bomb** effect inspired by the DigiTech Whammy V (Chords mode) and Boss XS-1. Unlike single-voice time-domain granular pitch shifters (such as the stock `Pitch Shift`), `Poly Whammy` operates in the frequency domain with a **4096-point asymmetric Tukey-Hann STFT**, **valley-split Scaled Identity Phase Locking (Laroche & Dolson)**, **spectral-flux transient phase reset**, and **zero-phase brickwall STFT anti-aliasing**, enabling rock-solid chord tracking across **-24 to +24 semitones** (±2 octaves) plus a **-4 octave Dive Bomb** mode with **~15.8 ms** total latency.
+Poly Whammy is a polyphonic pitch shifter with expression and Dive Bomb controls.
+It uses a 2048-point asymmetric Tukey-Hann STFT at 22.05 kHz with peak phase
+locking and spectral-flux transient detection.
 
 ## Metadata & Slot Mapping
 
 | Block | Effect Index | MCU Enum | Display Name | DTCM State | SDRAM Working Buffer |
 | :--- | ---: | :--- | :--- | :--- | :--- |
-| `FX1` | `60` (`FX1_POLY_WHAMMY_ID`) | `FX1_TYPE_Poly_Whammy` | `Poly Whammy` | `FX1_Memory` (~300 B) | `FX1_SDRAM_Memory` (~110 KB / 512 KB) |
-| `FX2` | `60` (`FX2_POLY_WHAMMY_ID`) | `FX2_TYPE_Poly_Whammy` | `Poly Whammy` | `FX2_DRV_Memory` (~300 B) | `FX2_DRV_SDRAM_Memory` (~110 KB / 256 KB) |
-| `FX3 / MOD` | `31` (`FX3_MOD_POLY_WHAMMY_ID`) | `FX3_TYPE_Poly_Whammy` | `Poly Whammy` | `FX3_MOD_Memory` (~300 B) | `FX3_MOD_MEMORY_SDRAM` (~110 KB / 128 KB) |
+| `FX1` | `60` (`FX1_POLY_WHAMMY_ID`) | `FX1_TYPE_Poly_Whammy` | `Poly Whammy` | `FX1_Memory` (~300 B) | `FX1_SDRAM_Memory` (~48 KiB / 512 KB) |
+| `FX2` | `60` (`FX2_POLY_WHAMMY_ID`) | `FX2_TYPE_Poly_Whammy` | `Poly Whammy` | `FX2_DRV_Memory` (~300 B) | `FX2_DRV_SDRAM_Memory` (~48 KiB / 256 KB) |
+| `FX3 / MOD` | `31` (`FX3_MOD_POLY_WHAMMY_ID`) | `FX3_TYPE_Poly_Whammy` | `Poly Whammy` | `FX3_MOD_Memory` (~300 B) | `FX3_MOD_MEMORY_SDRAM` (~48 KiB / 128 KB) |
 
-Each block owns its own isolated DTCM state (`PolyWhammyState_t`) and SDRAM workspace (`PolyWhammySdram_t`), consuming **0 bytes** of `FIRMWARE_RAM` and allowing independent instances in FX1, FX2, and FX3 simultaneously (for example, placing `Poly Whammy` pre-amp in FX1 for authentic Whammy tracking or post-cab in FX3 for synth-like stereo harmonies).
+Each slot owns its synthesis history and DTCM state. The firmware runs slots
+sequentially and reuses the two shared 8 KiB FFT scratch buffers and transform
+tables. The host implementation provides private FFT scratch per instance.
 
 ## Parameters (Knobs)
 
@@ -42,11 +46,11 @@ Each block owns its own isolated DTCM state (`PolyWhammyState_t`) and SDRAM work
 ## DSP Signal Flow & Algorithm
 
 ```text
-Stereo In (L, R) ─┬─► 0.5*(L+R) ─► 4096-pt Circular Ring ─► Asymmetric Tukey-Hann Window
-                  │                                           (1536 rise + 2304 flat + 256 fall)
+Stereo In (L, R) ─┬─► 0.5*(L+R) ─► 2:1 decimator → 2048-pt ring ─► Asymmetric Tukey-Hann Window
+                  │                                           (768 rise + 1152 flat + 128 fall)
                   │                                                        │
                   │                                                        ▼
-                  │                                          4096-pt Real FFT (10.77 Hz/bin)
+                  │                                          2048-pt Real FFT (10.77 Hz/bin)
                   │                                                        │
                   │                                                        ▼
                   │                                     Polar + Spectral-Flux Transient Detector
@@ -57,13 +61,13 @@ Stereo In (L, R) ─┬─► 0.5*(L+R) ─► 4096-pt Circular Ring ─► Asym
                   │                                                        │
                   │                                                        ▼
                   │                                   Zero-Phase Brickwall STFT Anti-Aliasing
-                  │                                      (24-bin cosine taper above 2048/ratio)
+                  │                                      (16-bin smoothstep below 1024/ratio)
                   │                                                        │
                   │                                                        ▼
-                  │                                             4096-pt Inverse Real FFT
+                  │                                             2048-pt Inverse Real FFT
                   │                                                        │
                   │                                                        ▼
-                  │                              Low-Latency 512-pt Hann OLA on newest [3584..4095]
+                  │                              Low-Latency 256-pt Hann OLA on newest [1792..2047]
                   │                                  Exact Normalization (ola_acc / ola_norm)
                   │                                                        │
                   │                                                        ▼
@@ -79,23 +83,20 @@ Stereo In (L, R) ─┬─► 0.5*(L+R) ─► 4096-pt Circular Ring ─► Asym
 
 ### Stage-by-Stage Breakdown
 
-1. **Asymmetric Low-Latency Analysis Window (`N = 4096`, `fs = 44.1 kHz`)**:
-   - `n = 0..1535` (34.8 ms): rising half-Hann taper (`ana_rise[1536]`).
-   - `n = 1536..3839` (52.2 ms): flat unity plateau (`1.0f`, zero multiplies during windowing).
-   - `n = 3840..4095` (5.8 ms): short falling half-Hann taper (`ana_fall[256]`).
-   - This decouples frequency resolution from latency: the 2304-sample plateau yields `10.77 Hz/bin` resolution capable of isolating individual fundamentals of low guitar chords (e.g., E3 `164.8 Hz`, G#3 `207.7 Hz`, B3 `246.9 Hz`), while the 256-sample right taper keeps lookahead latency to only **5.8 ms**.
-2. **Valley-Split Scaled Identity Phase Locking (IPL)**:
-   - Local magnitude maxima (`mag[k] > mag[k-1] && mag[k] >= mag[k+1]`) are detected as harmonic peaks (up to `512` peaks).
-   - Each peak advances its synthesis phase by its exact instantaneous frequency $\omega_p = \frac{2\pi p}{N} + \frac{\operatorname{wrap}(\Delta\phi_p - \frac{2\pi p H_a}{N})}{H_a}$.
-   - Regions of influence between adjacent peaks are split at the **true minimum-magnitude valley bin** rather than the arithmetic midpoint, and every non-peak bin locks rigidly to its governing peak's phase rotation $\phi_{\text{syn}}[k] = \phi_{\text{ana}}[k] + (\phi_{\text{syn}}[p] - \phi_{\text{ana}}[p])$.
-3. **Spectral-Flux Transient Reset**:
-   - Computes half-wave rectified spectral flux across bins `k >= 24` (> ~250 Hz). When frame energy jumps `> 2.6x` and positive flux exceeds `36%` of total spectral magnitude (with a 4-hop refractory cooldown), synthesis phases reset directly to analysis phases (`phase_syn = phase_ana`) to preserve crisp pick attacks.
-4. **Zero-Phase Brickwall STFT Anti-Aliasing**:
-   - Whenever `ratio > 1.01`, spectrum bins above $k_{\text{cut}} = 2048 / \text{ratio}$ are smoothly tapered over 24 bins (~260 Hz) with a raised cosine and zeroed before IFFT, preventing fold-back aliasing during resampling up to `+24 st` (`ratio = 4.0`).
-5. **Exact Normalized Low-Latency OLA + Cubic-Hermite Resampling**:
-   - Only the newest 512 samples (`[3584..4095]`) are multiplied by a 512-pt Hann `syn_win` and overlap-added into `ola_acc`, while `ana_win[3584+n] * syn_win[n]` is accumulated into `ola_norm`. Finalized samples are normalized via `ola_acc / ola_norm` for exact unity gain across static shifts and rapid pedal sweeps.
-   - A 4-point Catmull-Rom Cubic-Hermite resampler reads the stretched FIFO at `step = ratio_sm * trim`, with adaptive `target_fill` (`192` samples for `r <= 1.0`, `192 + 48*(r - 1)` for `r > 1.0`) and gentle proportional lock (`±0.2%` max transient trim, `0%` steady-state) to guarantee zero underruns or clicks.
-   - In `Dive` mode, sweeping `pos_sm` from `0.0` to `1.0` sweeps pitch smoothly from `0 st` down to `-48 st` (`ratio = 0.0625`), with a smooth quadratic mute fade (`dive_gain_sm`) over the final 6% of pedal travel (`pos_sm > 0.94`).
+1. A half-band filter decimates the mono input to 22.05 kHz. A 2048-sample
+   analysis window has a 768-sample rise and a 128-sample fall. The last 256
+   samples use a periodic Hann synthesis window. Bin spacing is 10.77 Hz.
+2. The two analysis buffers retain adjacent spectra. Magnitudes are replaced
+   after the flux calculation. The synthesis pass reads all previous peak
+   phases before replacing the bins. The previous cutoff marks invalid bins
+   when a pitch change expands the band. Each slot saves 12,292 bytes.
+3. At ratios up to 2, the forward and inverse transforms run on alternating
+   blocks. Above 2, a block can contain both transforms. The ratio-4 case
+   needs a separate hardware stress test.
+4. The GCC firmware keeps FFT scratch in DTCM. Shared read-only twiddles
+   occupy 16 KiB of ITCM and the bit reversal table uses 3,600 bytes in DTCM.
+   See [ARM measurements](arm_workload.md). Instruction counts do not measure
+   cache misses, SDRAM stalls or timing of a complete preset.
 
 ## Measured DSP Performance (Host Unit Tests)
 
@@ -112,6 +113,6 @@ Verified via [`Tools/tests/test_poly_whammy.py`](../../../Tools/tests/test_poly_
 
 ## Source Code
 
-- Header: [`Components/Effects/Custom/poly_whammy.h`](../../../Components/Effects/Custom/poly_whammy.h)
-- Implementation: [`Components/Effects/Custom/poly_whammy.c`](../../../Components/Effects/Custom/poly_whammy.c)
+- Header: [`Components/Effects/ThirdParty/Custom/PolyWhammy/poly_whammy.h`](../../../Components/Effects/ThirdParty/Custom/PolyWhammy/poly_whammy.h)
+- Implementation: [`Components/Effects/ThirdParty/Custom/PolyWhammy/poly_whammy.c`](../../../Components/Effects/ThirdParty/Custom/PolyWhammy/poly_whammy.c)
 - Unit tests: [`Tools/tests/test_poly_whammy.py`](../../../Tools/tests/test_poly_whammy.py)

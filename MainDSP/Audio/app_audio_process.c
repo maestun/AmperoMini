@@ -25,7 +25,8 @@ int32_t looper_audio_buff[AUDIO_FRAME_LEN];
 
 float gain_detector[3][AUDIO_FRAME_LEN/2];
 
-uint8_t overload_cnt = 0;
+volatile uint8_t overload_cnt = 0;
+static uint8_t healthy_blocks;
 
 void init_codec(void)
 {   
@@ -517,6 +518,7 @@ void I2S1_receive_ISR(int i2s_rec_cont)
 
     if(!audio_ready_flag)
     {
+        overload_cnt = DspMissUpdate(overload_cnt, &healthy_blocks, 0);
         audio_ready_flag = 1;
 
         trigger_PendSV();
@@ -525,10 +527,10 @@ void I2S1_receive_ISR(int i2s_rec_cont)
     {
         if(!_param.input_gradual_step && !_param.output_gradual_step)
         {
-            if(++overload_cnt >= 5)
+            overload_cnt = DspMissUpdate(overload_cnt, &healthy_blocks, 1);
+            if(overload_cnt >= DSP_MISS_LIMIT)
             {
-                overload_cnt = 5;
-                _param.audio_process_time = 1500;
+                _param.audio_process_time = DSP_LOAD_OVERLOAD_US;
             }
         }
     }

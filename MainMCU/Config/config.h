@@ -133,7 +133,7 @@
 #define ALGOR_TYPE_NUM	12
 #define ALGOR_PARA_NUM	15
 
-#include "../../Components/Effects/Custom/Astra/generated/selection.h"
+#include "../../Components/Effects/ThirdParty/Strymon/Shared/generated/selection.h"
 #define FX1_ALGOR_AMOUNT		(7+13+13+14+3+4+1+5+1+1+1+1+3)
 #define FX2_DRV_ALGOR_AMOUNT (67+ASTRA_FX2_COUNT)
 #define AMP_ALGOR_AMOUNT		(8+19+18+5+2+2+1+5+8)

@@ -2,7 +2,7 @@
 ifneq ($(shell python3 ../Tools/strymon.py && echo OK),OK)
 $(error Invalid StrymonEffects.conf or generation failed)
 endif
-ASTRA_CONFIG := ../Components/Effects/Custom/Astra/generated/selection.h
+ASTRA_CONFIG := ../Components/Effects/ThirdParty/Strymon/Shared/generated/selection.h
 # Multiplatform Makefile for the Hotone Ampero Mini Desktop Emulator
 # Primary target: macOS (Apple Silicon & Intel via SDL3 + CoreAudio + CoreMIDI)
 # Also portable to Linux (SDL3 + PipeWire/ALSA) and Windows/MinGW (SDL3 + WASAPI)
@@ -18,7 +18,7 @@ CFLAGS   := -std=c99 -O2 -fPIC -Wall -Wextra \
             -Wno-unused-parameter -Wno-unused-function -Wno-unused-variable -Wno-missing-field-initializers \
             -DPOLY_WHAMMY_HOST_TEST \
             -Isrc/host_compat -Isrc -I../MainDSP/Audio -I../Components/Effects \
-            -I../Components/Effects/Custom -I../Components/Effects/Custom/ZoomMS70-CDR \
+            -I../Components/Effects/ThirdParty \
             $(SDL3_CFLAGS)
 
 LDFLAGS  := $(SDL3_LIBS) -lm
@@ -39,24 +39,24 @@ DSP_CORE_SRCS := \
 	src/generated_dsp_registry.c \
 	../MainDSP/Audio/global.c \
 	../MainDSP/Audio/GlobalEQ.c \
-	../Components/Effects/Custom/Sky/sky_cloud.c \
-	../Components/Effects/Custom/Sky/sky_banks.c \
-	../Components/Effects/Custom/poly_whammy.c \
-	../Components/Effects/Custom/barber_pha.c \
-	../Components/Effects/Custom/ZoomMS70-CDR/stone_pha.c \
-	../Components/Effects/Custom/ZoomMS70-CDR/zoom_rack_comp.c \
-	../Components/Effects/Custom/ZoomMS70-CDR/zoom_vibrato.c \
-	../Components/Effects/Custom/ZoomMS70-CDR/zoom_pitch_shft.c \
-	../Components/Effects/Custom/ZoomMS70-CDR/zoom_lofi_delay.c
+	../Components/Effects/ThirdParty/Strymon/BigSky/sky_cloud.c \
+	../Components/Effects/ThirdParty/Strymon/BigSky/sky_banks.c \
+	../Components/Effects/ThirdParty/Custom/PolyWhammy/poly_whammy.c \
+	../Components/Effects/ThirdParty/Custom/DualBarberpolePhaser/barber_pha.c \
+	../Components/Effects/ThirdParty/Zoom/MS-70CDR/StonePha/stone_pha.c \
+	../Components/Effects/ThirdParty/Zoom/MS-70CDR/RackComp/zoom_rack_comp.c \
+	../Components/Effects/ThirdParty/Zoom/MS-70CDR/Vibrato/zoom_vibrato.c \
+	../Components/Effects/ThirdParty/Zoom/MS-70CDR/PitchShft/zoom_pitch_shft.c \
+	../Components/Effects/ThirdParty/Zoom/MS-70CDR/LoFiDelay/zoom_lofi_delay.c
 
 APP_ONLY_SRCS := \
 	src/main.c \
 	src/emu_audio.c \
 	src/emu_ui.c
 
-include ../Components/Effects/Custom/Astra/generated/sources.mk
-DSP_CORE_SRCS += $(addprefix ../Components/Effects/Custom/Astra/,$(ASTRA_FILES))
-$(BUILD_DIR)/up/Components/Effects/Custom/Astra/%.o: CFLAGS += -ffp-contract=off -fno-strict-aliasing
+include ../Components/Effects/ThirdParty/Strymon/Shared/generated/sources.mk
+DSP_CORE_SRCS += $(addprefix ../Components/Effects/ThirdParty/Strymon/,$(ASTRA_FILES))
+$(BUILD_DIR)/up/Components/Effects/ThirdParty/Strymon/%.o: CFLAGS += -ffp-contract=off -fno-strict-aliasing
 ALL_DSP_SRCS := $(DSP_CORE_SRCS) $(DECOMPILED_SRCS)
 DSP_OBJS     := $(patsubst %.c,$(BUILD_DIR)/%.o,$(subst ../,up/,$(ALL_DSP_SRCS)))
 APP_OBJS     := $(patsubst %.c,$(BUILD_DIR)/%.o,$(subst ../,up/,$(APP_ONLY_SRCS)))
@@ -65,15 +65,22 @@ AU_CFLAGS := -O2 -fPIC -Wall -Wextra \
              -Wno-unused-parameter -Wno-unused-function -Wno-unused-variable -Wno-missing-field-initializers \
              -DPOLY_WHAMMY_HOST_TEST \
              -Isrc/host_compat -Isrc -Iplugin -I../MainDSP/Audio -I../Components/Effects \
-             -I../Components/Effects/Custom -I../Components/Effects/Custom/ZoomMS70-CDR
+             -I../Components/Effects/ThirdParty
 AU_LDFLAGS := -bundle -lm -framework AudioToolbox -framework AudioUnit -framework CoreAudio -framework CoreFoundation -framework Cocoa
 
+TP := ../Components/Effects/ThirdParty
+TP_OBJ := $(BUILD_DIR)/up/Components/Effects/ThirdParty
+$(TP_OBJ)/Strymon/Deco/deco.o: $(wildcard $(TP)/Strymon/Deco/*.inc)
+$(TP_OBJ)/Strymon/ElCapistan/capistan.o: $(TP)/Strymon/ElCapistan/tape_pages.h
+$(TP_OBJ)/Strymon/Shared/strymon.o $(TP_OBJ)/Strymon/BigSky/sky_banks.o: $(TP)/Strymon/Shared/stereo_fir.h
+$(APP_OBJS) $(BUILD_DIR)/src/emu_dsp.o $(BUILD_DIR)/plugin/ampero_au.o $(BUILD_DIR)/plugin/ampero_au_ui.o $(TP_OBJ)/Custom/PolyWhammy/poly_whammy.o: $(TP)/Custom/PolyWhammy/poly_whammy.h
+
 # Rebuild existing emulators when the embedded per-engine state changes.
-$(APP_OBJS) $(BUILD_DIR)/src/emu_dsp.o $(BUILD_DIR)/plugin/ampero_au.o $(BUILD_DIR)/plugin/ampero_au_ui.o: src/emu_dsp.h ../Components/Effects/Custom/Sky/sky_cloud.h ../Components/Effects/Custom/Sky/sky_banks.h
-$(BUILD_DIR)/up/Components/Effects/Custom/Sky/sky_banks.o: CFLAGS += -ffp-contract=off -fno-strict-aliasing
-$(BUILD_DIR)/up/Components/Effects/Custom/Sky/sky_banks.o: ../Components/Effects/Custom/Sky/sky_banks.h $(wildcard ../Components/Effects/Custom/Sky/banks/*)
-$(BUILD_DIR)/up/Components/Effects/Custom/Sky/sky_cloud.o: CFLAGS += -ffp-contract=off -fno-strict-aliasing
-$(BUILD_DIR)/up/Components/Effects/Custom/Sky/sky_cloud.o: ../Components/Effects/Custom/Sky/fir.inc ../Components/Effects/Custom/Sky/sky_cloud.h
+$(APP_OBJS) $(BUILD_DIR)/src/emu_dsp.o $(BUILD_DIR)/plugin/ampero_au.o $(BUILD_DIR)/plugin/ampero_au_ui.o: src/emu_dsp.h ../Components/Effects/ThirdParty/Strymon/BigSky/sky_cloud.h ../Components/Effects/ThirdParty/Strymon/BigSky/sky_banks.h
+$(BUILD_DIR)/up/Components/Effects/ThirdParty/Strymon/BigSky/sky_banks.o: CFLAGS += -ffp-contract=off -fno-strict-aliasing
+$(BUILD_DIR)/up/Components/Effects/ThirdParty/Strymon/BigSky/sky_banks.o: ../Components/Effects/ThirdParty/Strymon/BigSky/sky_banks.h $(wildcard ../Components/Effects/ThirdParty/Strymon/BigSky/banks/*)
+$(BUILD_DIR)/up/Components/Effects/ThirdParty/Strymon/BigSky/sky_cloud.o: CFLAGS += -ffp-contract=off -fno-strict-aliasing
+$(BUILD_DIR)/up/Components/Effects/ThirdParty/Strymon/BigSky/sky_cloud.o: ../Components/Effects/ThirdParty/Strymon/BigSky/fir.inc ../Components/Effects/ThirdParty/Strymon/BigSky/sky_cloud.h
 
 .PHONY: all au install-au clean regenerate test run
 

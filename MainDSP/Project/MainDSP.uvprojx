@@ -847,37 +847,37 @@
             <File>
               <FileName>stone_pha.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\Components\Effects\Custom\ZoomMS70-CDR\stone_pha.c</FilePath>
+              <FilePath>..\..\Components\Effects\ThirdParty\Zoom\MS-70CDR\StonePha\stone_pha.c</FilePath>
             </File>
             <File>
               <FileName>poly_whammy.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\Components\Effects\Custom\poly_whammy.c</FilePath>
+              <FilePath>..\..\Components\Effects\ThirdParty\Custom\PolyWhammy\poly_whammy.c</FilePath>
             </File>
             <File>
               <FileName>barber_pha.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\Components\Effects\Custom\barber_pha.c</FilePath>
+              <FilePath>..\..\Components\Effects\ThirdParty\Custom\DualBarberpolePhaser\barber_pha.c</FilePath>
             </File>
             <File>
               <FileName>zoom_rack_comp.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\Components\Effects\Custom\ZoomMS70-CDR\zoom_rack_comp.c</FilePath>
+              <FilePath>..\..\Components\Effects\ThirdParty\Zoom\MS-70CDR\RackComp\zoom_rack_comp.c</FilePath>
             </File>
             <File>
               <FileName>zoom_vibrato.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\Components\Effects\Custom\ZoomMS70-CDR\zoom_vibrato.c</FilePath>
+              <FilePath>..\..\Components\Effects\ThirdParty\Zoom\MS-70CDR\Vibrato\zoom_vibrato.c</FilePath>
             </File>
             <File>
               <FileName>zoom_pitch_shft.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\Components\Effects\Custom\ZoomMS70-CDR\zoom_pitch_shft.c</FilePath>
+              <FilePath>..\..\Components\Effects\ThirdParty\Zoom\MS-70CDR\PitchShft\zoom_pitch_shft.c</FilePath>
             </File>
             <File>
               <FileName>zoom_lofi_delay.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\Components\Effects\Custom\ZoomMS70-CDR\zoom_lofi_delay.c</FilePath>
+              <FilePath>..\..\Components\Effects\ThirdParty\Zoom\MS-70CDR\LoFiDelay\zoom_lofi_delay.c</FilePath>
             </File>
             <File>
               <FileName>native_arena.c</FileName>
@@ -887,17 +887,37 @@
             <File>
               <FileName>sky_banks.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\Components\Effects\Custom\Sky\sky_banks.c</FilePath>
+              <FilePath>..\..\Components\Effects\ThirdParty\Strymon\BigSky\sky_banks.c</FilePath>
             </File>
             <File>
               <FileName>sky_cloud.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\Components\Effects\Custom\Sky\sky_cloud.c</FilePath>
+              <FilePath>..\..\Components\Effects\ThirdParty\Strymon\BigSky\sky_cloud.c</FilePath>
             </File>
             <File>
-              <FileName>native_fx_engines.c</FileName>
+              <FileName>FDNReverb.c</FileName>
               <FileType>1</FileType>
-              <FilePath>..\..\Components\Effects\NativeFX\native_fx_engines.c</FilePath>
+              <FilePath>..\..\Components\Effects\ThirdParty\Custom\FDNReverb\FDNReverb.c</FilePath>
+            </File>
+            <File>
+              <FileName>DualTapeDelay.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Components\Effects\ThirdParty\Custom\DualTapeDelay\DualTapeDelay.c</FilePath>
+            </File>
+            <File>
+              <FileName>AsymmetricOverdrive.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Components\Effects\ThirdParty\Custom\AsymmetricOverdrive\AsymmetricOverdrive.c</FilePath>
+            </File>
+            <File>
+              <FileName>ParametricEQ.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Components\Effects\ThirdParty\Custom\ParametricEQ\ParametricEQ.c</FilePath>
+            </File>
+            <File>
+              <FileName>NoiseGate.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Components\Effects\ThirdParty\Custom\NoiseGate\NoiseGate.c</FilePath>
             </File>
             <File>
               <FileName>native_fx_registry.c</FileName>
