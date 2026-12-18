@@ -26,6 +26,8 @@ PREFIX_TO_BLOCK = {
 
 
 def strip_c_comments(text: str) -> str:
+    # The Strymon rows are appended directly from the shared catalog below.
+    text = re.sub(r'^#include .*Astra/generated/.*$', '', text, flags=re.M)
     text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
     text = re.sub(r"//.*", "", text)
     return text
@@ -186,6 +188,10 @@ def parse_ir_names():
 
 def load_block_metadata():
     """Extract names, param names, defaults, and maxes for all 9 blocks from MainMCU/Audio/."""
+    import sys
+    sys.path.insert(0, str(REPO_ROOT / 'Tools'))
+    from strymon import parse, catalog, base
+    selected = parse(REPO_ROOT / 'StrymonEffects.conf')
     audio_dir = REPO_ROOT / "MainMCU" / "Audio"
     defaults_txt = (audio_dir / "effect_parameter_defaults.c").read_text(encoding="utf-8", errors="replace")
     synctab_txt = (audio_dir / "SyncTab.c").read_text(encoding="utf-8", errors="replace")
@@ -287,6 +293,9 @@ def load_block_metadata():
                     if idx == 4:  # Para EQ
                         pmaxs = [35, 99, 100, 100, 99, 100, 90, 99, 100, 110, 99, 100, 100, 100, 100][:len(pnames)]
                 elif blk == 8:  # REVB (Trail switch is last param = 0..1)
+                    if idx == 14: pmaxs[3:5] = [17, 17]
+                    if idx == 15: pmaxs[3:6] = [6, 2, 127]
+                    if idx == 16: pmaxs[3:7] = [27, 28, 18, 2]
                     if len(pmaxs) > 0:
                         pmaxs[-1] = 1
             npar = min(len(pnames), 15)
@@ -304,6 +313,15 @@ def load_block_metadata():
                 "param_defaults": pdefs,
                 "param_max": pmaxs,
             })
+        category = BLOCK_NAMES[blk]
+        if category in base:
+            assert len(entries) == base[category], (category, len(entries))
+            for key in selected:
+                cat, code, label, params, defaults, limits, _ = catalog[key]
+                if cat == category:
+                    entries.append(dict(idx=len(entries), name=label, pc_encode=code,
+                                        num_params=len(params), param_names=params,
+                                        param_defaults=defaults, param_max=limits))
         result[blk] = entries
     return result
 
@@ -491,6 +509,10 @@ uint16_t emu_decode_algor_id(uint8_t block, uint16_t pc_encode);
                 is_custom = 1
             elif blk == 2 and idx >= 60:
                 init_sym, proc_sym = "emu_nam_a2_init", "emu_nam_a2_process"
+                is_custom = 1
+            elif blk == 8 and 13 <= idx <= 24:
+                # The per-engine adapter is called directly by emu_dsp.c.
+                init_sym, proc_sym = "NULL", "NULL"
                 is_custom = 1
             elif (blk, idx) in slot_map:
                 _, init_sym, proc_sym = slot_map[(blk, idx)]

@@ -885,6 +885,16 @@
               <FilePath>..\..\Components\Effects\NativeFX\native_arena.c</FilePath>
             </File>
             <File>
+              <FileName>sky_banks.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Components\Effects\Custom\Sky\sky_banks.c</FilePath>
+            </File>
+            <File>
+              <FileName>sky_cloud.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\..\Components\Effects\Custom\Sky\sky_cloud.c</FilePath>
+            </File>
+            <File>
               <FileName>native_fx_engines.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\..\Components\Effects\NativeFX\native_fx_engines.c</FilePath>

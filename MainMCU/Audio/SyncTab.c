@@ -435,6 +435,7 @@ const uint8_t *FX2_SyncTab[] = {
 	FX2_Z_Pitch_SHFT_SyncTab,
 	FX2_Z_Vibrato_SyncTab,
 	FX2_Z_RackComp_SyncTab,
+#include "../../Components/Effects/Custom/Astra/generated/FX2_sync.inc"
 };
 
 const uint16_t FX2_Green_Drive_Max[] = {100, 100, 100};
@@ -579,6 +580,7 @@ const uint16_t *FX2_Max[] = {
 	FX2_Z_Pitch_SHFT_Max,
 	FX2_Z_Vibrato_Max,
 	FX2_Z_RackComp_Max,
+#include "../../Components/Effects/Custom/Astra/generated/FX2_max.inc"
 };
 const uint8_t FX3_Aozora_Chorus[] = {0, 0, 0, 2};
 const uint8_t FX3_Grand_Choruium[] = {0, 0, 0, 2};
@@ -653,6 +655,7 @@ const uint8_t *FX3_SyncTab[] = {
 	FX3_Barber_Pha,
 	FX3_Z_Pitch_SHFT,
 	FX3_Z_Vibrato,
+#include "../../Components/Effects/Custom/Astra/generated/FX3_sync.inc"
 };
 
 const uint16_t FX3_Aozora_Chorus_Max[] = {100, 100, 100, 1};
@@ -728,6 +731,7 @@ const uint16_t *FX3_Max[] = {
 	FX3_Barber_Pha_Max,
 	FX3_Z_Pitch_SHFT_Max,
 	FX3_Z_Vibrato_Max,
+#include "../../Components/Effects/Custom/Astra/generated/FX3_max.inc"
 };
 
 const uint8_t Delay_Sweetie[] = {0, 0, 0, 3, 0};
@@ -770,6 +774,7 @@ const uint8_t *Delay_SyncTab[] = {
 	Delay_2290_Mod,
 	Delay_Dual_Tape,
 	Delay_Z_LoFi_Dly,
+#include "../../Components/Effects/Custom/Astra/generated/DLY_sync.inc"
 };
 
 const uint16_t Delay_Sweetie_Max[] = {100, 100, 3980, 1, 1};
@@ -812,6 +817,7 @@ const uint16_t *Delay_Max[] = {
 	Delay_2290_Mod_Max,
 	Delay_Dual_Tape_Max,
 	Delay_Z_LoFi_Dly_Max,
+#include "../../Components/Effects/Custom/Astra/generated/DLY_max.inc"
 };
 
 const uint16_t algorithmParaAlgorCun1[MAX_ALGOR_NUM] = {

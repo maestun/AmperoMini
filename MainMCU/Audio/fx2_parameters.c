@@ -212,6 +212,8 @@ const uint8_t * FX2_Z_RackComp_Name[] = {
 (uint8_t*)"Thresh",(uint8_t*)"Ratio",(uint8_t*)"Level",(uint8_t*)"Attack"
 };
 
+#include "../../Components/Effects/Custom/Astra/generated/FX2_definitions.inc"
+#include "../../Components/Effects/Custom/Astra/metadata.h"
 const uint8_t **FX2_AlgorParaName[FX2_DRV_ALGOR_AMOUNT] = {
 	FX2_Green_Drive_Name,
 	FX2_Super_Drive_Name,
@@ -280,6 +282,7 @@ const uint8_t **FX2_AlgorParaName[FX2_DRV_ALGOR_AMOUNT] = {
 	FX2_Z_Pitch_SHFT_Name,
 	FX2_Z_Vibrato_Name,
 	FX2_Z_RackComp_Name,
+#include "../../Components/Effects/Custom/Astra/generated/FX2_params.inc"
 };
 
 #define FX2_GET_PARA_NUM(x)	(sizeof((x))/sizeof((x)[0]))
@@ -352,6 +355,7 @@ const uint8_t FX2_AlgorParaNum[FX2_DRV_ALGOR_AMOUNT] = {
 	FX2_GET_PARA_NUM(FX2_Z_Pitch_SHFT_Name),
 	FX2_GET_PARA_NUM(FX2_Z_Vibrato_Name),
 	FX2_GET_PARA_NUM(FX2_Z_RackComp_Name),
+#include "../../Components/Effects/Custom/Astra/generated/FX2_counts.inc"
 };
 
 const uint8_t *GetParaNameFX2(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
@@ -415,6 +419,13 @@ uint8_t paraNameFX2[32];
 
 uint8_t *GetParaValDisplayFX2(uint16_t algorType, uint16_t algor, uint8_t ParaNum, uint32_t val)
 {
+    if (algor >= 67) {
+        const char *label = AstraLabel(1,algor,ParaNum,val);
+        if(label) StrCopy(paraNameFX2,(uint8_t*)label);
+        else ValToStr6(val,paraNameFX2);
+        return paraNameFX2;
+    }
+
 	uint16_t para;
 	uint16_t Flag = ((((uint16_t)algor)<<8) | ((uint16_t)ParaNum));
 
@@ -590,6 +601,7 @@ uint32_t GetParaMainValFX2(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
 
 uint32_t GetParaMaxValFX2(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
 {
+    if (algor >= 67) return AstraLimit(1,algor,ParaNum);
 	uint16_t para;
 	uint32_t MaxVal=0;
 	uint16_t Flag = ((((uint16_t)algor)<<8) | ((uint16_t)ParaNum));
@@ -765,12 +777,14 @@ const uint8_t *FX2_AlgorName[FX2_DRV_ALGOR_AMOUNT] = {
 	(uint8_t *)"Pitch Shift",
 
 	(uint8_t *)"Precise Attack",
+#include "../../Components/Effects/Custom/Astra/generated/FX2_names.inc"
 };
 
 uint32_t CLONE_FX2_NAME[CLONE_NAME_MAX_NUM>>2];
 
 const uint8_t *GetAlgorNameFX2(uint16_t algorType, uint16_t algor)
 {
+    if(algorType==FX2_DRV_ALGOR_NUM && algor>=67 && algor<FX2_DRV_ALGOR_AMOUNT)return FX2_AlgorName[algor];
 	int SoundCloneName = (int)algor - AMP_CLONE_BASE;
 	if(algorType == FX2_DRV_ALGOR_NUM)
 	{

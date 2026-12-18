@@ -1,6 +1,8 @@
 /* Ampero Mini Full 9-Block DSP Engine (Host Multiplatform Emulation) */
 #include "emu_dsp.h"
 #include "emu_cab_ir.h"
+#include "ext_slots.h"
+#include "Custom/Astra/metadata.h"
 #include "../../Components/Effects/Custom/poly_whammy.h"
 #include "../../Components/Effects/Custom/barber_pha.h"
 #include "../../Components/Effects/Custom/ZoomMS70-CDR/stone_pha.h"
@@ -305,6 +307,29 @@ void emu_format_param_value(int block, uint16_t model, int param, uint16_t val, 
     if (param < 0 || param >= desc->num_params) {
         snprintf(out, (size_t)out_sz, "%u", (unsigned)val);
         return;
+    }
+
+    if (AstraCost(block,model)) {
+        const char *label=AstraLabel(block,model,param,val);
+        if(label)snprintf(out,(size_t)out_sz,"%s",label);
+        else snprintf(out,(size_t)out_sz,"%u",(unsigned)val);
+        return;
+    }
+    if (block == EXT_CAT_REVB && (model == REVB_NATIVE_SKY_CLOUD_ID || SkyBankId(model))) {
+        const char *choice = sky_choice(model, param, val);
+        if (choice) {
+            snprintf(out, (size_t)out_sz, "%s", choice);
+            return;
+        }
+        if (param == 1) {
+            snprintf(out, (size_t)out_sz, "%u ms", (unsigned)val);
+            return;
+        }
+        if (param == 2 && desc->num_params > 3) {
+            float t = (val * 255U / 100U) / 255.f;
+            snprintf(out, (size_t)out_sz, "%.2f s", model == REVB_NATIVE_SKY_CLOUD_ID ? 1.f + 49.f * t * t : .2f + 18.8f * t * t);
+            return;
+        }
     }
 
     /* Poly Whammy special displays */
@@ -648,7 +673,28 @@ static void init_block_dsp(EmuDspEngine_t *eng, int b)
         emu_cab_select_slot((int)m);
     }
     const EmuEffectDesc_t *d = &g_emu_block_effects[b][m];
-    if (d->fn_init) {
+    if (AstraCost(b,m)) {
+        void *mem = eng->sky_memory;
+#if ASTRA_FX2_COUNT
+        if(b==1)mem=eng->fx2_astra;
+#endif
+#if ASTRA_FX3_COUNT
+        if(b==6)mem=eng->fx3_astra;
+#endif
+#if ASTRA_DLY_COUNT
+        if(b==7)mem=eng->cap_astra;
+#endif
+#define BIND(key,block,idx,code,n,cost) if (b==block && m==idx) astra_##key(eng->astra_state[b],mem,n,eng->dsp_knobs[b],&eng->tap_tempo_ms);
+        ASTRA_MODELS(BIND)
+#undef BIND
+        (void)mem;
+    } else if (b == EXT_CAT_REVB && m == REVB_NATIVE_SKY_CLOUD_ID) {
+        sky_cloud_init(eng->sky_state, eng->sky_memory, sizeof eng->sky_memory,
+                       eng->dsp_knobs[b], &eng->tap_tempo_ms);
+    } else if (b == EXT_CAT_REVB && SkyBankId(m)) {
+        sky_inits[m-REVB_NATIVE_SKY_FIRST](eng->sky_state, eng->sky_memory, sizeof eng->sky_memory,
+                                          eng->dsp_knobs[b], &eng->tap_tempo_ms);
+    } else if (d->fn_init) {
         d->fn_init(eng->dsp_knobs[b], &eng->tap_tempo_ms);
     }
     eng->loaded_model[b] = (int)m;
@@ -1053,13 +1099,27 @@ void emu_dsp_process_64(EmuDspEngine_t *eng, const float *in_lr, float *out_lr)
             uint16_t m = eng->cur.model[b];
             if (m >= g_emu_block_effect_counts[b]) continue;
             const EmuEffectDesc_t *d = &g_emu_block_effects[b][m];
-            if (!d->fn_process) continue;
+            int sky = b == EXT_CAT_REVB && m == REVB_NATIVE_SKY_CLOUD_ID;
+            int bank = b == EXT_CAT_REVB && SkyBankId(m);
+            int astra = AstraCost(b,m);
+            if (!astra && !sky && !bank && !d->fn_process) continue;
 
             uint8_t sw = eng->cur.enabled[b];
             /* For non-trail effects, skip cleanly when disabled; Delay/Reverb still run for Trails */
             if (!sw && b != 7 && b != 8) continue;
 
-            d->fn_process(buf, (uint16_t)(EMU_BLOCK_FRAMES * 2),
+            if (astra) {
+#if ASTRA_FX2_COUNT || ASTRA_FX3_COUNT || ASTRA_DLY_COUNT || USE_FLINT_SPRING || USE_FLINT_PLATE || USE_FLINT_HALL
+                astra_process(eng->astra_state[b],buf,EMU_BLOCK_FRAMES*2,eng->dsp_knobs[b],&eng->bypass_type,&sw,&eng->tap_tempo_ms,NULL);
+#endif
+            } else if (sky)
+                sky_cloud_process(eng->sky_state, buf, EMU_BLOCK_FRAMES * 2, eng->dsp_knobs[b],
+                                  &eng->bypass_type, &sw, &eng->tap_tempo_ms, NULL);
+            else if (bank)
+                sky_banks_process(eng->sky_state, buf, EMU_BLOCK_FRAMES * 2, eng->dsp_knobs[b],
+                                  &eng->bypass_type, &sw, &eng->tap_tempo_ms, NULL);
+            else
+                d->fn_process(buf, (uint16_t)(EMU_BLOCK_FRAMES * 2),
                           eng->dsp_knobs[b], &eng->bypass_type, &sw,
                           &eng->tap_tempo_ms, NULL);
 
@@ -1127,6 +1187,23 @@ int emu_dsp_self_test_all(EmuDspEngine_t *eng)
                     if (!isfinite(out_lr[i])) { ok = 0; break; }
                 }
                 if (!ok) break;
+            }
+#if ASTRA_FX2_COUNT || ASTRA_FX3_COUNT || ASTRA_DLY_COUNT || USE_FLINT_SPRING || USE_FLINT_PLATE || USE_FLINT_HALL
+            if(AstraCost(b,m)&&!astra_ok(eng->astra_state[b]))ok=0;
+#endif
+            if (b == EXT_CAT_REVB && (m == REVB_NATIVE_SKY_CLOUD_ID || SkyBankId(m))) {
+                /* The default 35 ms pre-delay exceeds the 16-block smoke test. */
+                memset(in_lr, 0, sizeof in_lr);
+                float tail = 0.f;
+                for (int blk = 0; blk < 512; ++blk) {
+                    emu_dsp_process_64(eng, in_lr, out_lr);
+                    for (int i = 0; i < EMU_BLOCK_FRAMES * 2; ++i) {
+                        if (!isfinite(out_lr[i])) ok = 0;
+                        if (blk > 100) tail += fabsf(out_lr[i]);
+                    }
+                }
+                if (!(tail > 1e-5f)) ok = 0;
+                if (SkyBankId(m) && !sky_banks_ok(eng->sky_state)) ok = 0;
             }
             if (!ok) {
                 fprintf(stderr, "SELF-TEST FAIL: block %s[%u] (%s)\n",

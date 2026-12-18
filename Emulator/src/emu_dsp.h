@@ -2,6 +2,9 @@
 #ifndef EMU_DSP_H_
 #define EMU_DSP_H_
 
+#include "Custom/Sky/sky_cloud.h"
+#include "Custom/Sky/sky_banks.h"
+#include "Custom/Astra/astra.h"
 #include <stdint.h>
 #include "generated_dsp_registry.h"
 
@@ -67,6 +70,19 @@ typedef struct {
     /* Built-in DI Guitar Test Riff Synth (Karplus-Strong) */
     uint8_t     test_synth_on;
     uint32_t    synth_sample_cnt;
+    /* Per-engine lifetime, including independent AU instances. */
+    uint64_t sky_state[SKY_CLOUD_STATE_BYTES / sizeof(uint64_t)];
+    uint64_t sky_memory[SKY_MAX_BYTES / sizeof(uint64_t)];
+    uint64_t astra_state[9][ASTRA_STATE_BYTES / 8];
+#if ASTRA_FX2_COUNT
+    uint64_t fx2_astra[656384/8];
+#endif
+#if ASTRA_FX3_COUNT
+    uint64_t fx3_astra[656384/8];
+#endif
+#if ASTRA_DLY_COUNT
+    uint64_t cap_astra[6553600/8];
+#endif
 } EmuDspEngine_t;
 
 /* Lifecycle */

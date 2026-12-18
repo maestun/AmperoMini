@@ -1,3 +1,8 @@
+# Generate a consistent selection before make reads the dependency graph.
+ifneq ($(shell python3 Tools/strymon.py && echo OK),OK)
+$(error Invalid StrymonEffects.conf or generation failed)
+endif
+ASTRA_CONFIG := Components/Effects/Custom/Astra/generated/selection.h
 # Open-source Linux & macOS build system for Ampero Mini V2.2 firmware
 # Requires: arm-none-eabi-gcc (GNU Arm Embedded Toolchain), GNU Make, Python 3.8+
 #
@@ -138,9 +143,12 @@ $(shell $(PYTHON) Tools/uvprojx_to_mk.py MainMCU/Project/MainMCU.uvprojx --prefi
 -include $(MCU_MANIFEST)
 endif
 
+include Components/Effects/Custom/Astra/generated/sources.mk
+ASTRA_OBJS := $(addprefix $(DSP_BUILD_DIR)/obj/Components/Effects/Custom/Astra/,$(ASTRA_FILES:.c=.o))
+$(ASTRA_OBJS): COMMON_CFLAGS += -O2 -ffp-contract=off -fno-math-errno -fno-strict-aliasing
 # Object lists
 DSP_OBJS := \
-	$(DSP_C_OBJS) \
+	$(DSP_C_OBJS) $(ASTRA_OBJS) \
 	$(DSP_BUILD_DIR)/obj/$(GCC_COMPAT_SRC:.c=.o) \
 	$(DSP_BUILD_DIR)/obj/$(GCC_FASTMEM_SRC:.S=.o) \
 	$(DSP_BUILD_DIR)/obj/$(GCC_STARTUP_SRC:.S=.o)
@@ -162,6 +170,8 @@ $(DSP_LD): $(DSP_LD_TMPL) MainDSP/Project/Memory/memory_layout.h
 	@mkdir -p $(dir $@)
 	$(CC) -E -P -x c -IMainDSP/Project/Memory $< -o $@
 
+$(DSP_BUILD_DIR)/obj/Components/Effects/Custom/Sky/sky_cloud.o: COMMON_CFLAGS += -O3 -ffp-contract=off -fno-math-errno
+$(DSP_BUILD_DIR)/obj/Components/Effects/Custom/Sky/sky_banks.o: COMMON_CFLAGS += -ffp-contract=off -fstrict-aliasing
 # Compile hot DSP kernels with -O3 + hardware FP math (overrides -Os from COMMON_CFLAGS)
 $(DSP_BUILD_DIR)/obj/Components/Effects/Custom/poly_whammy.o: COMMON_CFLAGS += -O3 -fno-math-errno -fno-trapping-math
 $(DSP_BUILD_DIR)/obj/Components/Effects/Custom/barber_pha.o: COMMON_CFLAGS += -O3 -fno-math-errno -fno-trapping-math
@@ -273,3 +283,5 @@ clean:
 # Include auto-generated header dependency files
 -include $(DSP_OBJS:.o=.d)
 -include $(MCU_OBJS:.o=.d)
+
+$(DSP_OBJS) $(MCU_OBJS): $(ASTRA_CONFIG)

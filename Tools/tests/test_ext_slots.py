@@ -22,6 +22,7 @@ C_HARNESS = r"""
 #include "NativeFX/native_arena.h"
 #include "NativeFX/native_fx_registry.h"
 #include "NativeFX/native_fx_engines.h"
+#include "Custom/Sky/sky_banks.h"
 #include "Custom/ZoomMS70-CDR/stone_pha.h"
 
 static int check_finite_bounded(const float *buf, int n, float limit) {
@@ -425,8 +426,149 @@ static int test_two_consecutive_delays_and_other_native_fx(void) {
     return 0;
 }
 
+static int test_sky_cloud(void) {
+    const EffectVTable_t *vt = NativeFxLookup(EXT_CAT_REVB, REVB_NATIVE_SKY_CLOUD_ID);
+    if (!vt || !ExtEffectIsNative(EXT_CAT_REVB, REVB_NATIVE_SKY_CLOUD_ID)) return 80;
+    void *state = malloc(vt->dtcm_bytes);
+    void *memory = malloc(vt->sdram_bytes);
+    if (!state || !memory) return 81;
+    memset(memory, 0xff, vt->sdram_bytes);
+    uint16_t k[8] = {255,255,96,127,219,173,122,1};
+    uint8_t enabled = 1;
+    float buf[128];
+    double energy = 0, stereo = 0;
+    vt->init(state, memory, vt->sdram_bytes, k, NULL);
+    for (unsigned block = 0; block < 5200; block++) {
+        memset(buf, 0, sizeof buf);
+        if (!block) buf[0] = buf[1] = .25f;
+        if (block == 20) enabled = 0; /* Trail must pass the pending 100 ms delay. */
+        vt->process(state, buf, 128, k, NULL, &enabled, NULL, NULL);
+        for (int j = 0; j < 128; j += 2) {
+            if (!isfinite(buf[j]) || !isfinite(buf[j+1])) return 82;
+            if (block < 68 && (buf[j] != 0 || buf[j+1] != 0)) return 83;
+            if (block > 100) {
+                energy += buf[j]*buf[j];
+                stereo += fabsf(buf[j]-buf[j+1]);
+            }
+        }
+    }
+    if (!(energy > 1e-10 && stereo > 1e-6)) return 84;
+    k[7] = 0;
+    for (int i = 0; i < 128; i++) buf[i] = i / 256.f;
+    vt->process(state, buf, 128, k, NULL, &enabled, NULL, NULL);
+    for (int i = 0; i < 128; i++) if (buf[i] != i / 256.f) return 85;
+    enabled = 1;
+    memset(buf, 0, sizeof buf);
+    for (int i = 0; i < 500; i++) {
+        k[1] = i & 255;
+        k[2] = 255 - k[1];
+        vt->process(state, buf, 128, k, NULL, &enabled, NULL, NULL);
+        for (int j = 0; j < 128; ++j) if (buf[j] != 0) return 86;
+    }
+    free(state);
+    free(memory);
+    return 0;
+}
+
+static int test_sky_banks(void) {
+    static const uint16_t limits[][8] = {
+        {255,255,255,17,17,1}, {255,255,255,6,2,127,1},
+        {255,255,255,27,28,18,2,1}, {255,255,1,100,24}, {255,255,255,1}
+    };
+    for (unsigned id = REVB_NATIVE_SKY_FIRST; id <= REVB_NATIVE_SKY_LAST; ++id) {
+        const EffectVTable_t *vt = NativeFxLookup(EXT_CAT_REVB, id);
+        if (!vt || !ExtEffectIsNative(EXT_CAT_REVB,id) || vt->sdram_bytes > SKY_MAX_BYTES)
+            return 90;
+        void *s = malloc(vt->dtcm_bytes);
+        void *m = malloc(vt->sdram_bytes);
+        if (!s || !m) return 91;
+        memset(m, 0xff, vt->sdram_bytes);
+        uint16_t k[8];
+        memcpy(k, limits[id == MODEL_SKY_BLOOM ? 0 : id == MODEL_SKY_CHORALE ? 1 : id == MODEL_SKY_SHIMMER ? 2 : id == MODEL_SKY_SWELL ? 4 : 3], sizeof k);
+        vt->init(s, m, vt->sdram_bytes-1, k, NULL);
+        if (sky_banks_ok(s)) return 92;
+        vt->init(s, m, vt->sdram_bytes, k, NULL);
+        float buf[128];
+        double energy = 0;
+        uint8_t enabled = 1;
+        for (int b = 0; b < 4096; ++b) {
+            memset(buf, 0, sizeof buf);
+            if (b < 100) buf[0] = .125f;
+            if (b == 128) enabled = 0;
+            if (b == 768) {
+                enabled = 1;
+                k[1] = 0;
+                if (id == MODEL_SKY_SHIMMER) { k[3] = 14; k[4] = 0; k[6] = 1; }
+            }
+            vt->process(s, buf, 128, k, NULL, &enabled, NULL, NULL);
+            if (!sky_banks_ok(s)) { fprintf(stderr, "REVB %u stopped at %d\n",id,b); return 93; }
+            for (int j = 0; j < 128; ++j) {
+                if (!isfinite(buf[j])) return 94;
+                if (b > 128 && b < 768) energy += buf[j]*buf[j];
+            }
+        }
+        if (!(energy > 1e-14)) { fprintf(stderr, "Silent REVB %u\n", id); return 95; }
+        enabled = 0;
+        k[id == MODEL_SKY_BLOOM ? 5 : id == MODEL_SKY_CHORALE ? 6 : id == MODEL_SKY_SHIMMER ? 7 : id == MODEL_SKY_SWELL ? 3 : 2] = 0;
+        buf[0] = .375f;
+        vt->process(s, buf, 128, k, NULL, &enabled, NULL, NULL);
+        if (buf[0] != .375f) return 96;
+        enabled = 1;
+        memset(buf, 0, sizeof buf);
+        vt->process(s, buf, 128, k, NULL, &enabled, NULL, NULL);
+        for (int j = 0; j < 128; ++j) if (buf[j] != 0.f) return 97;
+        free(m);
+        free(s);
+    }
+    return 0;
+}
+
+#include "Custom/Astra/astra.h"
+#if ASTRA_FX2_COUNT || ASTRA_FX3_COUNT || ASTRA_DLY_COUNT || USE_FLINT_SPRING || USE_FLINT_PLATE || USE_FLINT_HALL
+static int test_astra(unsigned block, unsigned id, unsigned code) {
+    const EffectVTable_t *vt = NativeFxLookup(block, id);
+    if (!vt || !ExtEffectIsNative(block,id)) return 101;
+    void *s = malloc(vt->dtcm_bytes);
+    void *m = malloc(vt->sdram_bytes);
+    if (!s || !m) return 102;
+    uint16_t k[15] = {106,114,128,96,1,54,0,124,111,120,128,0,0,1};
+    uint16_t tempo = 450;
+    vt->init(s,m,vt->sdram_bytes-1,k,&tempo);
+    if (astra_ok(s)) return 103;
+    for (unsigned mode=0; mode<(block==7?3u:1u); ++mode) {
+        memset(m,0xff,vt->sdram_bytes);
+        k[6]=mode;
+        k[12]=0;
+        vt->init(s,m,vt->sdram_bytes,k,&tempo);
+        double energy=0, diff=0;
+        for(int b=0;b<512;++b) {
+            uint8_t on=b<420 || b>=480;
+            if (b==180) { k[0]=255-k[0]; k[12]=1; }
+            float buf[128], ref[128];
+            for(int j=0;j<128;++j) ref[j]=buf[j]=.12f*sinf(.025f*(128*b+j));
+            vt->process(s,buf,128,k,NULL,&on,&tempo,NULL);
+            if(!astra_ok(s)) { fprintf(stderr,"Astra %x mode %u block %d\n",code,mode,b); return 104; }
+            for(int j=0;j<128;++j) {
+                if(!isfinite(buf[j])) return 105;
+                if(on && b>32) {
+                    energy+=buf[j]*buf[j];
+                    diff+=(buf[j]-ref[j])*(buf[j]-ref[j]);
+                }
+            }
+        }
+        if(!(energy>1e-8 && diff>1e-8)) { fprintf(stderr,"Silent or bypassed %x\n",code); return 106; }
+    }
+    free(s); free(m);
+    return 0;
+}
+#endif
 int main(void) {
+#define CHECK_ASTRA(key,b,i,code,bytes,cost) {int err=test_astra(b,i,code);if(err)return err;}
+    ASTRA_MODELS(CHECK_ASTRA)
+#undef CHECK_ASTRA
     int rc;
+    if (USE_SKY_CLOUD && (rc = test_sky_cloud()) != 0) return rc;
+    if ((rc = test_sky_banks()) != 0) return rc;
     if ((rc = test_ext_slots_model_and_conflicts()) != 0) return rc;
     if ((rc = test_dynamic_arena_allocator()) != 0) return rc;
     if ((rc = test_two_identical_stone_pha_consecutive()) != 0) return rc;
@@ -461,8 +603,13 @@ class TestExtSlotsAndNativeFX(unittest.TestCase):
                 "-DPOLY_WHAMMY_HOST_TEST",
                 f"-I{EFFECTS_DIR}",
                 str(harness_c),
+                "-ffp-contract=off",
+                *[str(EFFECTS_DIR / "Custom/Astra" / name) for name in
+                  (EFFECTS_DIR / "Custom/Astra/generated/sources.mk").read_text().split(":=")[1].split()],
                 str(NATIVE_DIR / "native_arena.c"),
                 str(NATIVE_DIR / "native_fx_engines.c"),
+                str(EFFECTS_DIR / "Custom" / "Sky" / "sky_cloud.c"),
+                str(EFFECTS_DIR / "Custom" / "Sky" / "sky_banks.c"),
                 str(NATIVE_DIR / "native_fx_registry.c"),
                 str(STONE_DIR / "stone_pha.c"),
                 str(STONE_DIR / "zoom_rack_comp.c"),

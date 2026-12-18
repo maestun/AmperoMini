@@ -144,6 +144,7 @@ const uint16_t FX2_TYPE_Encode[FX2_DRV_ALGOR_AMOUNT] = {
 	FX2_TYPE_Z_Pitch_SHFT_PC_Encode,
 	FX2_TYPE_Z_Vibrato_PC_Encode,
 	FX2_TYPE_Z_RackComp_PC_Encode,
+#include "../../Components/Effects/Custom/Astra/generated/FX2_codes.inc"
 };
 
 const uint16_t AMP_TYPE_Encode[AMP_ALGOR_AMOUNT] = {
@@ -344,6 +345,7 @@ const uint16_t FX3_TYPE_Encode[FX3_MOD_ALGOR_AMOUNT] = {
 	FX3_TYPE_Barber_Pha_PC_Encode,
 	FX3_TYPE_Z_Pitch_SHFT_PC_Encode,
 	FX3_TYPE_Z_Vibrato_PC_Encode,
+#include "../../Components/Effects/Custom/Astra/generated/FX3_codes.inc"
 };
 
 const uint16_t DLY_TYPE_Encode[DLY_ALGOR_AMOUNT] = {
@@ -366,6 +368,7 @@ const uint16_t DLY_TYPE_Encode[DLY_ALGOR_AMOUNT] = {
 	DLY_TYPE_2290_MOD_PC_Encode,
 	DLY_TYPE_Dual_Tape_PC_Encode,
 	DLY_TYPE_Z_LoFi_Dly_PC_Encode,
+#include "../../Components/Effects/Custom/Astra/generated/DLY_codes.inc"
 };
 
 const uint16_t REB_TYPE_Encode[REVB_ALGOR_AMOUNT] = {
@@ -382,6 +385,7 @@ const uint16_t REB_TYPE_Encode[REVB_ALGOR_AMOUNT] = {
 	RVB_TYPE_Cloud_PC_Encode,
 	RVB_TYPE_FDN_Plate_PC_Encode,
 	RVB_TYPE_FDN_Shimmer_PC_Encode,
+#include "../../Components/Effects/Custom/Astra/generated/REVB_codes.inc"
 };
 
 const uint16_t *EncodeTab[MAX_ALGOR_NUM] = {

@@ -9,6 +9,8 @@
 #include "nam_a2_engine.h"
 #include "Custom/ZoomMS70-CDR/stone_pha.h"
 #include "Custom/poly_whammy.h"
+#include "Custom/Sky/sky_cloud.h"
+#include "Custom/Sky/sky_banks.h"
 #include "ext_slots.h"
 #include "NativeFX/native_arena.h"
 #include "NativeFX/native_fx_registry.h"
@@ -61,7 +63,7 @@ static uint32_t check_sum2 = 0;
 static NativeArena_t s_native_dtcm_arena;
 static NativeArena_t s_native_sdram_arena;
 static uint8_t s_native_dtcm_pool[12U * 1024U] __attribute__((aligned(8)));
-MP1000_SECTION_INIT(static uint8_t s_native_sdram_pool[512U * 1024U], "NATIVE_FX_SDRAM");
+MP1000_SECTION_INIT(static uint8_t s_native_sdram_pool[ASTRA_POOL_BYTES], "NATIVE_FX_SDRAM");
 
 static void dsp_rebuild_native_arenas(uint16_t legacy_cat_mask, uint8_t nam_a2_active)
 {
@@ -325,9 +327,25 @@ void algorithm_list_load(void)
     /* Pass 3: Bind and initialize each of the 9 generic slots */
     {
         uint16_t legacy_loaded_mask = 0U;
-
-        for (i = 0; i < ALGOR_MODULE_NUM; i++)
+        /* Bind the largest native effect before smaller allocations fragment the arena.
+         * This changes allocation order only, never the audio processing order. */
+        int first = 0;
+        uint32_t largest = 0;
+        if (topology_changed)
         {
+            for (int j = 0; j < ALGOR_MODULE_NUM; ++j)
+            {
+                if (slot_is_native[j] && slot_vt[j] &&
+                    slot_vt[j]->sdram_bytes > largest)
+                {
+                    first = j;
+                    largest = slot_vt[j]->sdram_bytes;
+                }
+            }
+        }
+        for (int pos = 0; pos < ALGOR_MODULE_NUM; pos++)
+        {
+            i = pos == 0 ? first : (pos <= first ? pos - 1 : pos);
             uint8_t cat = algorithm_list[i].slot_category;
             uint16_t alg = algorithm_list[i].algor;
 

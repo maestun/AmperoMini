@@ -133,15 +133,16 @@
 #define ALGOR_TYPE_NUM	12
 #define ALGOR_PARA_NUM	15
 
+#include "../../Components/Effects/Custom/Astra/generated/selection.h"
 #define FX1_ALGOR_AMOUNT		(7+13+13+14+3+4+1+5+1+1+1+1+3)
-#define FX2_DRV_ALGOR_AMOUNT	(13+7+13+14+3+4+1+5+1+1+1+1+3)
+#define FX2_DRV_ALGOR_AMOUNT (67+ASTRA_FX2_COUNT)
 #define AMP_ALGOR_AMOUNT		(8+19+18+5+2+2+1+5+8)
 #define NR_ALGOR_AMOUNT			(2+1)
 #define IR_CAB_ALGOR_AMOUNT		(50+10+10)
 #define EQ_ALGOR_AMOUNT			(7+1)
-#define FX3_MOD_ALGOR_AMOUNT	(17+12+1+1+1+1+2)
-#define DLY_ALGOR_AMOUNT		(16+1+1+1)
-#define REVB_ALGOR_AMOUNT		(10+1+2)
+#define FX3_MOD_ALGOR_AMOUNT (35+ASTRA_FX3_COUNT)
+#define DLY_ALGOR_AMOUNT (19+ASTRA_DLY_COUNT)
+#define REVB_ALGOR_AMOUNT (13+ASTRA_REVB_COUNT)
 #define DRUM_ALGOR_AMOUNT		(1)
 #define LOOP_ALGOR_AMOUNT		(1)
 #define Tuner_ALGOR_AMOUNT		(1)

@@ -113,6 +113,8 @@ const uint8_t * FX3_MOD_Z_Pitch_SHFT_ParaName[] = {
 const uint8_t * FX3_MOD_Z_Vibrato_ParaName[] = {
 (uint8_t*)"Depth",(uint8_t*)"Rate",(uint8_t*)"Bal",(uint8_t*)"Tone",(uint8_t*)"Level",(uint8_t*)"Sync"
 };
+#include "../../Components/Effects/Custom/Astra/generated/FX3_definitions.inc"
+#include "../../Components/Effects/Custom/Astra/metadata.h"
 const uint8_t **FX3_MOD_AlgorParaName[FX3_MOD_ALGOR_AMOUNT] = {
 	FX3_MOD_Aozora_Chorus_ParaName,
 	FX3_MOD_Grand_Choruium_ParaName,
@@ -149,6 +151,7 @@ const uint8_t **FX3_MOD_AlgorParaName[FX3_MOD_ALGOR_AMOUNT] = {
 	FX3_MOD_Barber_Pha_ParaName,
 	FX3_MOD_Z_Pitch_SHFT_ParaName,
 	FX3_MOD_Z_Vibrato_ParaName,
+#include "../../Components/Effects/Custom/Astra/generated/FX3_params.inc"
 };
 
 #define FX3_MOD_GET_PARA_NUM(x)	(sizeof((x))/sizeof((x)[0]))
@@ -189,6 +192,7 @@ const uint8_t FX3_MOD_AlgorParaNum[FX3_MOD_ALGOR_AMOUNT] = {
 	FX3_MOD_GET_PARA_NUM(FX3_MOD_Barber_Pha_ParaName),
 	FX3_MOD_GET_PARA_NUM(FX3_MOD_Z_Pitch_SHFT_ParaName),
 	FX3_MOD_GET_PARA_NUM(FX3_MOD_Z_Vibrato_ParaName),
+#include "../../Components/Effects/Custom/Astra/generated/FX3_counts.inc"
 };
 
 const uint8_t *GetParaNameFX3_MOD(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
@@ -246,6 +250,13 @@ uint8_t paraNameFX3_MOD[32];
 
 uint8_t *GetParaValDisplayFX3_MOD(uint16_t algorType, uint16_t algor, uint8_t ParaNum, uint32_t val)
 {
+    if (algor >= 35) {
+        const char *label = AstraLabel(6,algor,ParaNum,val);
+        if(label) StrCopy(paraNameFX3_MOD,(uint8_t*)label);
+        else ValToStr6(val,paraNameFX3_MOD);
+        return paraNameFX3_MOD;
+    }
+
 	uint16_t para;
 	uint16_t Flag = ((((uint16_t)algor)<<8) | ((uint16_t)ParaNum));
 	switch(Flag)
@@ -444,6 +455,7 @@ uint32_t GetParaMainValFX3_MOD(uint16_t algorType, uint16_t algor, uint8_t ParaN
 
 uint32_t GetParaMaxValFX3_MOD(uint16_t algorType, uint16_t algor, uint8_t ParaNum)
 {
+    if (algor >= 35) return AstraLimit(6,algor,ParaNum);
 	uint16_t para;
 	uint32_t MaxVal=0;
 	uint16_t Flag = ((((uint16_t)algor)<<8) | ((uint16_t)ParaNum));
@@ -588,6 +600,7 @@ const uint8_t *FX3_AlgorName[FX3_MOD_ALGOR_AMOUNT] = {
 	(uint8_t *)"Barber Pha",
 	(uint8_t *)"Pitch SHFT",
 	(uint8_t *)"Z-Vibrato",
+#include "../../Components/Effects/Custom/Astra/generated/FX3_names.inc"
 };
 
 const uint8_t *GetAlgorNameFX3_MOD(uint16_t algorType, uint16_t algor)

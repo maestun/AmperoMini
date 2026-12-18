@@ -71,7 +71,7 @@ SECTIONS
 
     .text : ALIGN(4)
     {
-        *(.text .text.* ". text" i.* .rev16_text .revsh_text .rrx_text)
+        EXCLUDE_FILE (*Astra*.o) *(.text .text.* ". text" i.* .rev16_text .revsh_text .rrx_text)
         *(.glue_7)
         *(.glue_7t)
         *(.eh_frame)
@@ -215,6 +215,10 @@ SECTIONS
     .sdram_rodata : ALIGN(4)
     {
         *(.rodata .rodata.* .constdata .constdata.* .conststring .conststring.*)
+        /* Cached executable SDRAM, included in the existing second load image. */
+        . = ALIGN(32);
+        *(.sky_kernels)
+        *Astra*.o(.text .text.*)
         . = ALIGN(4);
     } > VOIDEO_SDRAM
 
@@ -226,13 +230,6 @@ SECTIONS
         *sai2_edma.o(.data .data.*)
         . = ALIGN(4);
     } > OCRAM AT> VOIDEO_SDRAM
-
-    /* Dedicated fallback SDRAM pool for multi-instance native DSP effects (NOLOAD, zero binary size impact) */
-    .native_sdram (NOLOAD) : ALIGN(8)
-    {
-        KEEP(*(NATIVE_FX_SDRAM))
-        . = ALIGN(8);
-    } > VOIDEO_SDRAM
 
     .ocram_bss (NOLOAD) : ALIGN(4)
     {
@@ -280,6 +277,13 @@ SECTIONS
     .fx1_sdram     (NOLOAD) : { KEEP(*(FX1_MEMORY_SDRAM)) }     > FX1_SDRAM
     .fx3_mod_sdram (NOLOAD) : { KEEP(*(FX3_MOD_MEMORY_SDRAM)) } > FX3_MOD_SDRAM
     .loop_sdram    (NOLOAD) : { KEEP(*(LOOP_MEMORY_SDRAM)) }    > LOOP_SDRAM
+    /* Dedicated fallback SDRAM pool for multi-instance native DSP effects (NOLOAD, zero binary size impact) */
+    .native_sdram (NOLOAD) : ALIGN(8)
+    {
+        KEEP(*(NATIVE_FX_SDRAM))
+        . = ALIGN(8);
+    } > LOOP_SDRAM
+
     .amp_sdram     (NOLOAD) : { KEEP(*(AMP_MEMORY_SDRAM)) }     > AMP_SDRAM
 
     /DISCARD/ :

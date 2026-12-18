@@ -4,8 +4,13 @@
  */
 
 #include "app.h"
+#include "memory_layout.h"
+#include "Custom/Astra/generated/selection.h"
 
 #define LOOPER_MAX_RECORD_SAMPLES (AUDIO_FRAME_LEN * 689 * 50)
+/* Reserve only the unused tail of the physical looper region, with a guard block. */
+typedef char check_native_pool[(LOOPER_MAX_RECORD_SAMPLES + AUDIO_FRAME_LEN) * sizeof(int32_t)
+    + ASTRA_POOL_BYTES <= LOOP_MEMORY_SIZE ? 1 : -1];
 #define LOOPER_MIN_RECORD_SAMPLES (AUDIO_FRAME_LEN * 689)
 
 #define LOOPER_MAX_SYNC_WINDOW_US 500000U

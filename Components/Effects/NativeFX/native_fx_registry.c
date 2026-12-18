@@ -12,6 +12,9 @@
 #include "Custom/ZoomMS70-CDR/zoom_lofi_delay.h"
 #include "Custom/poly_whammy.h"
 #include "Custom/barber_pha.h"
+#include "Custom/Sky/sky_cloud.h"
+#include "Custom/Sky/sky_banks.h"
+#include "Custom/Astra/astra.h"
 
 #ifndef NATIVE_FX_HOST_TEST
 #include "cabinet_ir.h"
@@ -222,6 +225,21 @@ static const EffectVTable_t s_native_fx_table[] = {
 		(uint32_t)sizeof(NativeReverbState_t), NATIVE_REVB_SHIMMER_SDRAM_BYTES, 10U,
 		native_revb_shimmer_init, native_revb_process
 	},
+#if USE_SKY_CLOUD
+	{
+		EXT_CAT_REVB, REVB_NATIVE_SKY_CLOUD_ID,
+		SKY_CLOUD_STATE_BYTES, SKY_CLOUD_BYTES, SKY_CLOUD_CPU_PCT,
+		sky_cloud_init, sky_cloud_process
+	},
+#endif
+#define SKY_ENTRY(name, i, extra) \
+    { EXT_CAT_REVB, ASTRA_SKY_ID_##name, SKY_STATE_BYTES, SKY_BYTES(extra), \
+      SKY_BANK_CPU_PCT, sky_##name##_init, sky_banks_process },
+    SKY_MODELS(SKY_ENTRY)
+#undef SKY_ENTRY
+#define ASTRA_ENTRY(key,b,i,code,bytes,cost) { b,i,ASTRA_STATE_BYTES,bytes,cost,astra_##key,astra_process },
+    ASTRA_MODELS(ASTRA_ENTRY)
+#undef ASTRA_ENTRY
 #ifndef NATIVE_FX_HOST_TEST
 	/* CAB: Native Multi-Instance Partitioned FFT Cabinet IR (all 70 models) */
 	{

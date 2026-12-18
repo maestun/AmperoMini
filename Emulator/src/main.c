@@ -22,7 +22,7 @@ static void print_usage(const char *prog) {
     printf("  --wav <file.wav>        Load and play WAV file on startup\n");
     printf("  --live                  Start directly in real-time sound card input mode\n");
     printf("  --render <in> <out>     Offline headless render of <in.wav> to <out.wav>\n");
-    printf("  --self-test             Run headless DSP self-test across all 329 effect slots\n");
+    printf("  --self-test             Run headless DSP self-test across all effect slots\n");
     printf("  --help                  Show this message\n");
 }
 

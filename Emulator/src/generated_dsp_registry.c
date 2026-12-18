@@ -420,7 +420,7 @@ static const EmuEffectDesc_t k_block_0_effects[67] = {
     { "RackComp", 517U, 4U, 1U, { "Thresh", "Ratio", "Level", "Attack" }, { 40, 5, 100, 6 }, { 50, 9, 150, 9 }, emu_z_rackcomp_fx1_init, emu_z_rackcomp_fx1_process },
 };
 
-static const EmuEffectDesc_t k_block_1_effects[67] = {
+static const EmuEffectDesc_t k_block_1_effects[69] = {
     { "Green Drive", 0U, 3U, 0U, { "Gain", "Tone", "Volume" }, { 50, 80, 50 }, { 100, 100, 100 }, Green_Drive_init, Green_Drive_process },
     { "Super Drive", 1U, 3U, 0U, { "Gain", "Tone", "Volume" }, { 50, 70, 50 }, { 100, 100, 100 }, Super_Drive_init, Super_Drive_process },
     { "Screamood", 2U, 5U, 0U, { "Gain", "Tone", "Volume", "Fat", "Air" }, { 40, 80, 50, 0, 1 }, { 100, 100, 100, 1, 1 }, Screamood_init, Screamood_process },
@@ -488,6 +488,8 @@ static const EmuEffectDesc_t k_block_1_effects[67] = {
     { "Pitch SHFT", 515U, 5U, 1U, { "Shift", "Tone", "Bal", "Fine", "Level" }, { 19, 7, 40, 25, 100 }, { 25, 10, 100, 50, 150 }, emu_z_pitch_fx2_init, emu_z_pitch_fx2_process },
     { "Z-Vibrato", 516U, 6U, 1U, { "Depth", "Rate", "Bal", "Tone", "Level", "Sync" }, { 40, 30, 72, 7, 120, 0 }, { 100, 50, 100, 10, 150, 1 }, emu_z_vibrato_fx2_init, emu_z_vibrato_fx2_process },
     { "RackComp", 517U, 4U, 1U, { "Thresh", "Ratio", "Level", "Attack" }, { 40, 5, 100, 6 }, { 50, 9, 150, 9 }, emu_z_rackcomp_fx2_init, emu_z_rackcomp_fx2_process },
+    { "Deco Classic", 816U, 4U, 0U, { "Saturation", "Volume", "Tone", "Low Trim" }, { 43, 56, 50, 0 }, { 100, 100, 100, 100 }, emu_bypass_init, emu_bypass_process },
+    { "Deco Cassette", 817U, 4U, 0U, { "Saturation", "Volume", "Tone", "Low Trim" }, { 43, 56, 50, 0 }, { 100, 100, 100, 100 }, emu_bypass_init, emu_bypass_process },
 };
 
 static const EmuEffectDesc_t k_block_2_effects[68] = {
@@ -651,7 +653,7 @@ static const EmuEffectDesc_t k_block_5_effects[8] = {
     { "Native PEQ", 512U, 5U, 0U, { "Low 100Hz", "LoMid 400", "HiMid 1.6k", "Hi 4.8kHz", "Level" }, { 50, 50, 50, 50, 50 }, { 100, 100, 100, 100, 100 }, emu_bypass_init, emu_bypass_process },
 };
 
-static const EmuEffectDesc_t k_block_6_effects[35] = {
+static const EmuEffectDesc_t k_block_6_effects[42] = {
     { "Aozora Chorus", 0U, 4U, 0U, { "Depth", "Rate", "Tone", "Sync" }, { 70, 20, 50, 0 }, { 100, 100, 100, 1 }, Aozora_Chorus_init, Aozora_Chorus_process },
     { "Grand Choruium", 1U, 4U, 0U, { "Depth", "Rate", "E. Level", "Sync" }, { 70, 10, 60, 0 }, { 100, 100, 100, 1 }, Grand_Choruium_init, Grand_Choruium_process },
     { "Liquid C", 2U, 1U, 0U, { "Mode" }, { 0 }, { 3 }, Liquid_C_init, Liquid_C_process },
@@ -687,9 +689,16 @@ static const EmuEffectDesc_t k_block_6_effects[35] = {
     { "Barber Pha", 19U, 5U, 1U, { "Rate", "Regen", "Mode", "Blend", "Sync" }, { 25, 55, 0, 100, 0 }, { 100, 100, 2, 100, 1 }, emu_barber_pha_fx3_init, emu_barber_pha_fx3_process },
     { "Pitch SHFT", 20U, 5U, 1U, { "Shift", "Tone", "Bal", "Fine", "Level" }, { 19, 7, 40, 25, 100 }, { 25, 10, 100, 50, 150 }, emu_z_pitch_fx3_init, emu_z_pitch_fx3_process },
     { "Z-Vibrato", 21U, 6U, 1U, { "Depth", "Rate", "Bal", "Tone", "Level", "Sync" }, { 40, 30, 72, 7, 120, 0 }, { 100, 50, 100, 10, 150, 1 }, emu_z_vibrato_fx3_init, emu_z_vibrato_fx3_process },
+    { "Flint Harm", 784U, 3U, 0U, { "Speed", "Intensity", "Boost" }, { 48, 60, 50 }, { 100, 100, 100 }, emu_bypass_init, emu_bypass_process },
+    { "Flint Tube", 785U, 3U, 0U, { "Speed", "Intensity", "Boost" }, { 48, 60, 50 }, { 100, 100, 100 }, emu_bypass_init, emu_bypass_process },
+    { "Flint Photo", 786U, 3U, 0U, { "Speed", "Intensity", "Boost" }, { 48, 60, 50 }, { 100, 100, 100 }, emu_bypass_init, emu_bypass_process },
+    { "Deco Sum", 832U, 5U, 0U, { "Lag", "Wobble", "Blend", "Boost", "Wide" }, { 44, 31, 50, 50, 0 }, { 100, 100, 100, 100, 1 }, emu_bypass_init, emu_bypass_process },
+    { "Deco Invert", 833U, 5U, 0U, { "Lag", "Wobble", "Blend", "Boost", "Wide" }, { 44, 31, 50, 50, 0 }, { 100, 100, 100, 100, 1 }, emu_bypass_init, emu_bypass_process },
+    { "Deco Bounce", 834U, 5U, 0U, { "Lag", "Wobble", "Blend", "Boost", "Wide" }, { 44, 31, 50, 50, 0 }, { 100, 100, 100, 100, 1 }, emu_bypass_init, emu_bypass_process },
+    { "Deco Flange", 835U, 5U, 0U, { "Lag", "Wobble", "Blend", "Boost", "Wide" }, { 44, 31, 50, 50, 0 }, { 100, 100, 100, 100, 1 }, emu_bypass_init, emu_bypass_process },
 };
 
-static const EmuEffectDesc_t k_block_7_effects[19] = {
+static const EmuEffectDesc_t k_block_7_effects[22] = {
     { "Sweetie", 0U, 5U, 0U, { "Mix", "Feedback", "Time", "Sync", "Trail" }, { 40, 50, 430, 0, 0 }, { 100, 100, 3980, 1, 1 }, Sweetie_init, Sweetie_process },
     { "Recaller", 1U, 5U, 0U, { "Mix", "Feedback", "Time", "Sync", "Trail" }, { 40, 50, 430, 0, 0 }, { 100, 100, 3980, 1, 1 }, Recaller_init, Recaller_process },
     { "Pure Eko", 2U, 5U, 0U, { "Mix", "Feedback", "Time", "Sync", "Trail" }, { 20, 40, 430, 0, 0 }, { 100, 100, 3980, 1, 1 }, Pure_Eko_init, Pure_Eko_process },
@@ -709,9 +718,12 @@ static const EmuEffectDesc_t k_block_7_effects[19] = {
     { "2290 Mod", 16U, 11U, 0U, { "Mix", "Feedback", "Time", "Mod Rate", "Mod Depth", "Phase Reverse", "Low Cut", "High Cut", "Level", "Sync", "Trail" }, { 20, 20, 480, 9, 50, 2, 0, 0, 50, 0, 0 }, { 100, 100, 3980, 99, 100, 3, 3, 3, 100, 1, 1 }, fx_2290_Mod_init, fx_2290_Mod_process },
     { "Dual Tape", 512U, 8U, 0U, { "Mix", "Feedback", "Time", "Tone", "Mod", "PingPong", "Sync", "Trail" }, { 35, 45, 35, 60, 20, 50, 0, 1 }, { 100, 100, 100, 100, 100, 100, 1, 1 }, emu_bypass_init, emu_bypass_process },
     { "Lo-Fi Delay", 513U, 11U, 1U, { "Mix", "Feedback", "Time", "Sample", "Bits", "Blend", "Damp", "Filter", "Vinyl", "Sync", "Trail" }, { 50, 25, 248, 5, 10, 60, 0, 2, 0, 0, 1 }, { 100, 100, 1980, 14, 20, 100, 10, 8, 18, 1, 1 }, emu_z_lofi_dly_init, emu_z_lofi_dly_process },
+    { "Cap Fixed", 848U, 14U, 0U, { "Time", "Mix", "Repeats", "Age", "Wow", "Spring", "Mode", "Crinkle", "Bias", "Contour", "Boost", "Hold", "Tap", "Trail" }, { 50, 40, 45, 38, 28, 25, 0, 50, 50, 50, 50, 0, 0, 1 }, { 100, 100, 100, 100, 100, 100, 2, 100, 100, 100, 100, 1, 1, 1 }, emu_bypass_init, emu_bypass_process },
+    { "Cap Multi", 849U, 14U, 0U, { "Time", "Mix", "Repeats", "Age", "Wow", "Spring", "Mode", "Crinkle", "Bias", "Contour", "Boost", "Hold", "Tap", "Trail" }, { 50, 40, 45, 38, 28, 25, 0, 50, 50, 50, 50, 0, 0, 1 }, { 100, 100, 100, 100, 100, 100, 2, 100, 100, 100, 100, 1, 1, 1 }, emu_bypass_init, emu_bypass_process },
+    { "Cap Single", 850U, 14U, 0U, { "Time", "Mix", "Repeats", "Age", "Wow", "Spring", "Mode", "Crinkle", "Bias", "Contour", "Boost", "Hold", "Tap", "Trail" }, { 50, 40, 45, 38, 28, 25, 0, 50, 50, 50, 50, 0, 0, 1 }, { 100, 100, 100, 100, 100, 100, 2, 100, 100, 100, 100, 1, 1, 1 }, emu_bypass_init, emu_bypass_process },
 };
 
-static const EmuEffectDesc_t k_block_8_effects[13] = {
+static const EmuEffectDesc_t k_block_8_effects[28] = {
     { "Room", 0U, 4U, 0U, { "Mix", "Pre Delay", "Decay", "Trail" }, { 50, 40, 60, 0 }, { 100, 100, 100, 1 }, Room_init, Room_process },
     { "Hall", 1U, 4U, 0U, { "Mix", "Pre Delay", "Decay", "Trail" }, { 40, 40, 70, 0 }, { 100, 100, 100, 1 }, Hall_init, Hall_process },
     { "Church", 2U, 4U, 0U, { "Mix", "Pre Delay", "Decay", "Trail" }, { 40, 40, 70, 0 }, { 100, 100, 100, 1 }, Church_init, Church_process },
@@ -725,6 +737,21 @@ static const EmuEffectDesc_t k_block_8_effects[13] = {
     { "Cloud", 10U, 7U, 0U, { "Mix", "Pre Delay", "Decay", "Low Damp", "Hi Damp", "Mod", "Trail" }, { 25, 30, 90, 0, 0, 100, 0 }, { 100, 100, 100, 100, 100, 100, 1 }, Cloud_init, Cloud_process },
     { "FDN Plate", 512U, 4U, 0U, { "Mix", "Decay", "High Damp", "Trail" }, { 35, 55, 40, 1 }, { 100, 100, 100, 1 }, emu_bypass_init, emu_bypass_process },
     { "FDN Shimmer", 513U, 6U, 0U, { "Mix", "Pre Delay", "Decay", "Shimmer", "High Damp", "Trail" }, { 40, 25, 65, 45, 35, 1 }, { 100, 100, 100, 100, 100, 1 }, emu_bypass_init, emu_bypass_process },
+    { "Sky Cloud", 514U, 8U, 1U, { "Mix", "Pre Delay", "Decay", "Low End", "Diffusion", "Tone", "Mod", "Trail" }, { 35, 35, 38, 50, 86, 68, 48, 1 }, { 100, 100, 100, 100, 100, 100, 100, 1 }, NULL, NULL },
+    { "Sky Bloom", 515U, 6U, 1U, { "Mix", "Pre Delay", "Decay", "Length", "Feedback", "Trail" }, { 35, 0, 39, 8, 6, 1 }, { 100, 100, 100, 17, 17, 1 }, NULL, NULL },
+    { "Sky Chorale", 516U, 7U, 1U, { "Mix", "Pre Delay", "Decay", "Vowel", "Reso", "Mod", "Trail" }, { 35, 0, 39, 0, 1, 64, 1 }, { 100, 100, 100, 6, 2, 127, 1 }, NULL, NULL },
+    { "Sky Shimmer", 517U, 8U, 1U, { "Mix", "Pre Delay", "Decay", "Shift 1", "Shift 2", "Amount", "Mode", "Trail" }, { 35, 0, 39, 25, 0, 9, 0, 1 }, { 100, 100, 100, 27, 28, 18, 2, 1 }, NULL, NULL },
+    { "Sky Magneto", 518U, 5U, 1U, { "Mix", "Pre Delay", "Trail", "Width", "Wet dB" }, { 35, 0, 1, 100, 24 }, { 100, 100, 1, 200, 42 }, NULL, NULL },
+    { "Sky Nonlinear", 519U, 5U, 1U, { "Mix", "Pre Delay", "Trail", "Width", "Wet dB" }, { 35, 0, 1, 100, 24 }, { 100, 100, 1, 200, 42 }, NULL, NULL },
+    { "Sky Reflections", 520U, 5U, 1U, { "Mix", "Pre Delay", "Trail", "Width", "Wet dB" }, { 35, 0, 1, 100, 24 }, { 100, 100, 1, 200, 42 }, NULL, NULL },
+    { "Sky Room", 521U, 5U, 1U, { "Mix", "Pre Delay", "Trail", "Width", "Wet dB" }, { 35, 0, 1, 100, 24 }, { 100, 100, 1, 200, 42 }, NULL, NULL },
+    { "Sky Hall", 522U, 5U, 1U, { "Mix", "Pre Delay", "Trail", "Width", "Wet dB" }, { 35, 0, 1, 100, 24 }, { 100, 100, 1, 200, 42 }, NULL, NULL },
+    { "Sky Plate", 523U, 5U, 1U, { "Mix", "Pre Delay", "Trail", "Width", "Wet dB" }, { 35, 0, 1, 100, 24 }, { 100, 100, 1, 200, 42 }, NULL, NULL },
+    { "Sky Spring", 524U, 5U, 1U, { "Mix", "Pre Delay", "Trail", "Width", "Wet dB" }, { 35, 0, 1, 100, 24 }, { 100, 100, 1, 200, 42 }, NULL, NULL },
+    { "Sky Swell", 525U, 4U, 1U, { "Mix", "Pre Delay", "Decay", "Trail" }, { 35, 0, 39, 1 }, { 100, 100, 100, 1 }, NULL, NULL },
+    { "Flint Spring", 800U, 5U, 0U, { "Mix", "Decay", "Color", "Boost", "Trail" }, { 35, 48, 50, 50, 1 }, { 100, 100, 100, 100, 1 }, emu_bypass_init, emu_bypass_process },
+    { "Flint Plate", 801U, 5U, 0U, { "Mix", "Decay", "Color", "Boost", "Trail" }, { 35, 48, 50, 50, 1 }, { 100, 100, 100, 100, 1 }, emu_bypass_init, emu_bypass_process },
+    { "Flint Hall", 802U, 5U, 0U, { "Mix", "Decay", "Color", "Boost", "Trail" }, { 35, 48, 50, 50, 1 }, { 100, 100, 100, 100, 1 }, emu_bypass_init, emu_bypass_process },
 };
 
 const char *const g_emu_block_names[EMU_NUM_BLOCKS] = {
@@ -736,7 +763,7 @@ const EmuEffectDesc_t *const g_emu_block_effects[EMU_NUM_BLOCKS] = {
 };
 
 const uint16_t g_emu_block_effect_counts[EMU_NUM_BLOCKS] = {
-    67U, 67U, 68U, 3U, 70U, 8U, 35U, 19U, 13U
+    67U, 69U, 68U, 3U, 70U, 8U, 42U, 22U, 28U
 };
 
 uint16_t emu_decode_algor_id(uint8_t block, uint16_t pc_encode)

@@ -63,6 +63,16 @@
 #define DLY_NATIVE_TAPE_ID       17U     /* Native Stereo Dual Tape Delay (multi-instance) */
 #define DLY_NATIVE_Z_LOFI_ID     18U     /* Zoom MS-70CDR Lo-Fi Delay (multi-instance) */
 #define REVB_NATIVE_PLATE_ID     11U     /* Native 8-ch FDN Plate Reverb (multi-instance) */
+#include "Custom/Astra/generated/selection.h"
+static inline uint8_t AstraCost(uint8_t category,uint16_t effect_id){
+#include "Custom/Astra/generated/cpu.inc"
+ (void)category;(void)effect_id;return 0;
+}
+#define SKY_BANK_CPU_PCT 55U /* Provisional; measure each kernel on target. */
+static inline uint8_t SkyBankId(uint16_t model) {
+    return model >= REVB_NATIVE_SKY_FIRST && model <= REVB_NATIVE_SKY_LAST;
+}
+#define SKY_CLOUD_CPU_PCT        40U /* Provisional budget pending target measurements */
 #define REVB_NATIVE_SHIMMER_ID   12U     /* Native 8-ch FDN Shimmer Reverb (multi-instance) */
 
 /* Portable C99 compile-time assertion (GCC & Keil ARMCC5 compatible) */
@@ -96,6 +106,7 @@ EXT_SLOTS_STATIC_ASSERT(preset_ext_slots_size, sizeof(PresetExtSlots_t) == 64U);
  * (including 2x identical effects in consecutive blocks), bounded only by arena & CPU. */
 static inline uint8_t ExtEffectIsNative(uint8_t category, uint16_t effect_id)
 {
+    if(AstraCost(category,effect_id))return 1;
 	switch (category)
 	{
 	case EXT_CAT_FX1:
@@ -132,7 +143,9 @@ static inline uint8_t ExtEffectIsNative(uint8_t category, uint16_t effect_id)
 		return ((effect_id == DLY_NATIVE_TAPE_ID) ||
 		        (effect_id == DLY_NATIVE_Z_LOFI_ID)) ? 1U : 0U;
 	case EXT_CAT_REVB:
-		return ((effect_id == REVB_NATIVE_PLATE_ID) || (effect_id == REVB_NATIVE_SHIMMER_ID)) ? 1U : 0U;
+		if (SkyBankId(effect_id)) return 1U;
+		return ((effect_id == REVB_NATIVE_PLATE_ID) || (effect_id == REVB_NATIVE_SHIMMER_ID) ||
+                (USE_SKY_CLOUD && effect_id == REVB_NATIVE_SKY_CLOUD_ID)) ? 1U : 0U;
 	default:
 		return 0U;
 	}
@@ -151,6 +164,7 @@ static inline uint8_t ExtEffectIsLegacyClone(uint8_t category, uint16_t effect_i
 /* Static conservative DSP CPU % estimate for UI budgeting */
 static inline uint8_t ExtEffectEstCpuPct(uint8_t category, uint16_t effect_id)
 {
+    if(AstraCost(category,effect_id))return AstraCost(category,effect_id);
 	switch (category)
 	{
 	case EXT_CAT_FX1:
@@ -192,6 +206,8 @@ static inline uint8_t ExtEffectEstCpuPct(uint8_t category, uint16_t effect_id)
 		if (effect_id == DLY_NATIVE_Z_LOFI_ID) return 6U;
 		return 8U;
 	case EXT_CAT_REVB:
+		if (SkyBankId(effect_id)) return SKY_BANK_CPU_PCT;
+		if (USE_SKY_CLOUD && effect_id == REVB_NATIVE_SKY_CLOUD_ID) return SKY_CLOUD_CPU_PCT;
 		if (effect_id == REVB_NATIVE_SHIMMER_ID)
 		{
 			return 10U;

@@ -383,6 +383,20 @@ enum {
 	RVB_TYPE_FDN_Shimmer,
 };
 
+#define RVB_TYPE_Sky_Cloud MODEL_SKY_CLOUD
+#define RVB_TYPE_Sky_Bloom MODEL_SKY_BLOOM
+#define RVB_TYPE_Sky_Chorale MODEL_SKY_CHORALE
+#define RVB_TYPE_Sky_Shimmer MODEL_SKY_SHIMMER
+#define RVB_TYPE_Sky_Magneto MODEL_SKY_MAGNETO
+#define RVB_TYPE_Sky_Nonlinear MODEL_SKY_NONLINEAR
+#define RVB_TYPE_Sky_Reflections MODEL_SKY_REFLECTIONS
+#define RVB_TYPE_Sky_Room MODEL_SKY_ROOM
+#define RVB_TYPE_Sky_Hall MODEL_SKY_HALL
+#define RVB_TYPE_Sky_Plate MODEL_SKY_PLATE
+#define RVB_TYPE_Sky_Spring MODEL_SKY_SPRING
+#define RVB_TYPE_Sky_Swell MODEL_SKY_SWELL
+
+
 #define FX1_CATEGORY_Dynamic 0x0000
 #define FX1_CATEGORY_Freq 0x0020
 #define FX1_CATEGORY_OD 0x0040
@@ -781,6 +795,18 @@ enum {
 	RVB_TYPE_Cloud_PC_Encode,
 	RVB_TYPE_FDN_Plate_PC_Encode = 0x0200,
 	RVB_TYPE_FDN_Shimmer_PC_Encode,
+	RVB_TYPE_Sky_Cloud_PC_Encode,
+	RVB_TYPE_Sky_Bloom_PC_Encode,
+	RVB_TYPE_Sky_Chorale_PC_Encode,
+	RVB_TYPE_Sky_Shimmer_PC_Encode,
+	RVB_TYPE_Sky_Magneto_PC_Encode,
+	RVB_TYPE_Sky_Nonlinear_PC_Encode,
+	RVB_TYPE_Sky_Reflections_PC_Encode,
+	RVB_TYPE_Sky_Room_PC_Encode,
+	RVB_TYPE_Sky_Hall_PC_Encode,
+	RVB_TYPE_Sky_Plate_PC_Encode,
+	RVB_TYPE_Sky_Spring_PC_Encode,
+	RVB_TYPE_Sky_Swell_PC_Encode,
 };
 
 extern const uint16_t FX1_TYPE_Encode[FX1_ALGOR_AMOUNT];
